@@ -1,6 +1,6 @@
 XƯỞNG FIRMWARE {BAN}: HƯỚNG DẪN NGẮN
 Tác giả: Nguyễn Duy Tùng, duytung.vn
-Bản đầy đủ có hình và video: https://github.com/gabeohp91/edt-os
+Bản đầy đủ có hình và video: https://github.com/gabeohp91/xuong-firmware-metalio
 
 1. DÙNG THỬ TRÊN MÁY TÍNH, CHƯA CẦN MÁY THẬT
    Mở phần Giả lập, bấm Bật. Chuột thay ngón tay, các phím trên vỏ máy bấm được.

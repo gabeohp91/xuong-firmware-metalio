@@ -44,4 +44,4 @@ Phần Kiểm thử có nút **Dọn bản cũ**. Bản mới nhất, bản đan
 
 ## Tệp để nạp bằng công cụ khác
 
-[`firmware/edt-os-1.5.0`](../firmware/edt-os-1.5.0) có bốn tệp, ghi vào các địa chỉ: `bootloader.bin` 0x2000, `partitions.bin` 0x8000, `boot_app0.bin` 0xE000, `firmware.bin` 0x10000. Nên dùng ứng dụng, vì ứng dụng có sao lưu, kiểm thử và đối chiếu.
+[`firmware/edt-os/edt-os-1.5.0`](../firmware/edt-os/edt-os-1.5.0) có bốn tệp, ghi vào các địa chỉ: `bootloader.bin` 0x2000, `partitions.bin` 0x8000, `boot_app0.bin` 0xE000, `firmware.bin` 0x10000. Nên dùng ứng dụng, vì ứng dụng có sao lưu, kiểm thử và đối chiếu.

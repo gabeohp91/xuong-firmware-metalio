@@ -16,7 +16,7 @@ Bốn tệp và vị trí trong bộ nhớ máy:
   firmware.bin    0x10000
 
 Tệp đã dựng theo giấy phép GPL 3.0 vì có wolfSSL.
-Mã nguồn đầy đủ: https://github.com/gabeohp91/edt-os, thư mục firmware
+Mã nguồn đầy đủ: https://github.com/gabeohp91/xuong-firmware-metalio, thư mục firmware/edt-os
 """
 def goi(ten, ds):
     f = R / ten

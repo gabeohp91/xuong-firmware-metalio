@@ -14,7 +14,7 @@ use std::sync::atomic::{AtomicU16, Ordering};
 use tokio::io::AsyncWriteExt;
 
 /// Trang ngoài mà mục Giới thiệu được phép mở bằng trình duyệt của máy.
-const LIEN_KET: [(&str, &str); 2] = [("tac-gia", "https://duytung.vn"), ("ma-nguon", "https://github.com/gabeohp91/edt-os")];
+const LIEN_KET: [(&str, &str); 2] = [("tac-gia", "https://duytung.vn"), ("ma-nguon", "https://github.com/gabeohp91/xuong-firmware-metalio")];
 const CSP: &str = "default-src 'self' data: blob:; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; worker-src 'self'; frame-ancestors 'none'";
 #[derive(Clone)]
 struct Web { x: Arc<Xuong>, cong: Arc<AtomicU16> }

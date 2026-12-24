@@ -1,5 +1,10 @@
 # Nhật ký thay đổi · Xưởng firmware
 
+## 1.1.1 — 2026-12-25
+
+### Sửa
+- Giới thiệu và bộ cài ghi rõ: ứng dụng dành cho máy Metalio E-Ink, hiện hỗ trợ bản 4 Plus, EDT-OS là firmware đi kèm. Nút Mã nguồn mở đúng trang mới.
+
 ## 1.1.0 — 2026-12-25
 
 ### Thêm

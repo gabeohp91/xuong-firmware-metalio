@@ -28,7 +28,7 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && ngan && !$('hop')
 $('usb').onclick = () => mo('nap');
 const lienKet = (toi, chu) => h('button', { onclick: () => gui('/api/lien-ket', { toi }) }, chu);
 $('gioithieu').onclick = () => hienHop(h('div', { class: 'gtieu' }, h('img', { src: '/bieu_tuong.svg', alt: '' }), h('div', {}, h('h2', {}, 'Xưởng firmware'), h('p', { class: 'mo' }, $('banung').textContent))),
-  h('p', {}, 'Chạy thử, kiểm, nạp, sao lưu và cứu máy đọc sách Metalio E-Ink 4 Plus. Đi cùng firmware EDT-OS.'), h('dl', {}, dong('Tác giả', 'Nguyễn Duy Tùng'), dong('Trang', 'duytung.vn')),
+  h('p', {}, 'Chạy thử, kiểm, nạp, sao lưu và cứu máy đọc sách Metalio E-Ink. Hiện hỗ trợ bản 4 Plus. Kèm sẵn firmware EDT-OS.'), h('dl', {}, dong('Tác giả', 'Nguyễn Duy Tùng'), dong('Trang', 'duytung.vn')),
   h('p', { class: 'mo nho' }, 'EDT-OS dựa trên CrossPoint Reader (MIT). Chip ảo là esp-emu của Espressif. Ứng dụng độc lập, không thuộc Metalio hay CloudZao.'), h('div', { class: 'hang' }, lienKet('tac-gia', 'Mở duytung.vn'), lienKet('ma-nguon', 'Mã nguồn'), nutDong()));
 
 // ---------------------------------------------------------------- cỡ các phần: kéo giãn, thu gọn, thuận tay

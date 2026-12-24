@@ -1,6 +1,6 @@
 [package]
 name = "xuong-firmware"
-description = "Xưởng firmware 4 Plus"
+description = "Xưởng firmware cho máy Metalio E-Ink"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true

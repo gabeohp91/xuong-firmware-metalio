@@ -1,6 +1,6 @@
 # Xưởng firmware
 
-Ứng dụng Windows để chạy thử, kiểm, nạp, sao lưu, khôi phục và cứu máy Metalio E-Ink 4 Plus.
+Ứng dụng Windows để chạy thử, kiểm, nạp, sao lưu, khôi phục và cứu máy đọc sách Metalio E-Ink. Hiện hỗ trợ E-Ink 4 Plus.
 
 | Thư mục | Nội dung |
 | :--- | :--- |
@@ -23,6 +23,6 @@ cargo test -p xuong-loi
 cargo build --release -p xuong-firmware
 ```
 
-Tệp chạy ở `target/release/xuong-firmware.exe`. Ứng dụng cất dữ liệu ở `%LOCALAPPDATA%\XuongFirmware`; chỉ định chỗ khác bằng `--goc <thư mục>`. Muốn có sẵn EDT-OS để chạy thử thì cài bằng bộ cài ở [trang phát hành](https://github.com/gabeohp91/edt-os/releases/latest).
+Tệp chạy ở `target/release/xuong-firmware.exe`. Ứng dụng cất dữ liệu ở `%LOCALAPPDATA%\XuongFirmware`; chỉ định chỗ khác bằng `--goc <thư mục>`. Muốn có sẵn EDT-OS để chạy thử thì cài bằng bộ cài ở [trang phát hành](https://github.com/gabeohp91/xuong-firmware-metalio/releases/latest).
 
 Có gì mới ở từng bản: [xuong-fw/CHANGELOG.md](xuong-fw/CHANGELOG.md).

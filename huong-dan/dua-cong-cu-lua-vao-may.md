@@ -2,7 +2,7 @@
 
 Công cụ và trò chơi của EDT-OS là tệp chữ đuôi `.lua`. Đưa vào máy chỉ là chép một tệp, không phải nạp lại firmware.
 
-Repo có sẵn bảy tệp trong [`firmware/cong-cu-lua`](../firmware/cong-cu-lua): 2048, Cờ ca rô, Dò mìn, Sudoku, Xếp số 15, Ô ăn quan, Việc cần làm. Bấm vào tệp, rồi bấm nút tải về của GitHub.
+Repo có sẵn bảy tệp trong [`firmware/edt-os/cong-cu-lua`](../firmware/edt-os/cong-cu-lua): 2048, Cờ ca rô, Dò mìn, Sudoku, Xếp số 15, Ô ăn quan, Việc cần làm. Bấm vào tệp, rồi bấm nút tải về của GitHub.
 
 ## Bước 1. Chạy thử trên máy ảo
 
@@ -35,7 +35,7 @@ Chép tệp `.lua` vào thư mục `CongCu` ở gốc thẻ nhớ, bằng đầu
 
 ## Tự viết công cụ
 
-Đọc [firmware/cong-cu-lua/HUONG_DAN.md](../firmware/cong-cu-lua/HUONG_DAN.md). Muốn nhờ AI viết thì gửi cho AI tệp đó, kèm một tệp `.lua` mẫu và mô tả bạn cần gì. Thả kết quả vào ứng dụng để thử.
+Đọc [firmware/edt-os/cong-cu-lua/HUONG_DAN.md](../firmware/edt-os/cong-cu-lua/HUONG_DAN.md). Muốn nhờ AI viết thì gửi cho AI tệp đó, kèm một tệp `.lua` mẫu và mô tả bạn cần gì. Thả kết quả vào ứng dụng để thử.
 
 Công cụ chỉ vẽ lên màn, nhận bấm và cất dữ liệu của riêng nó. Nó không đọc được thẻ nhớ, mạng hay cài đặt của máy, nên thử tệp của người khác không làm lộ dữ liệu của bạn.
 
