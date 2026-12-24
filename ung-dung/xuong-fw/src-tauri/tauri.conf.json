@@ -1,0 +1,8 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Xuong firmware",
+  "identifier": "vn.duytung.xuong-firmware",
+  "build": { "frontendDist": "../khoi-dong" },
+  "app": { "windows": [], "security": { "csp": null } },
+  "bundle": { "active": false, "publisher": "Nguyễn Duy Tùng", "icon": ["icons/icon.ico"], "shortDescription": "Xưởng firmware 4 Plus", "copyright": "Nguyễn Duy Tùng, duytung.vn" }
+}

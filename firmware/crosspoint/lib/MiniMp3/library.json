@@ -1,0 +1,14 @@
+{
+  "name": "MiniMp3",
+  "version": "0.0.1",
+  "description": "Bộ giải mã MP3 minimp3 (lieff/minimp3, CC0-1.0, commit 0dd168c), vùng nháp cấp ngoài stack",
+  "license": "CC0-1.0",
+  "frameworks": "*",
+  "platforms": "*",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src",
+    "unflags": ["-Os"],
+    "flags": ["-O2"]
+  }
+}

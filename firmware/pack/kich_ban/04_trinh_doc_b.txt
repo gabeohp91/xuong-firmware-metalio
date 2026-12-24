@@ -1,0 +1,16 @@
+0:WAIT:Entering activity: Home
+900:TEXT:Cài đặt
+900:TEXT:Trình đọc
+1000:SHOT:0
+1000:TEXT:Hình ảnh
+1100:SHOT:hinh
+1200:TAP:44,92
+2300:TEXT:Kiểu menu đọc
+1100:SHOT:menu
+1200:TEXT:Tùy chỉnh thanh trạng thái
+1100:SHOT:thanh
+1200:TAP:44,92
+2300:TEXT:Xóa bộ nhớ đệm đọc
+1100:SHOT:xoa_dem
+1200:TAP:44,92
+2300:QUIT

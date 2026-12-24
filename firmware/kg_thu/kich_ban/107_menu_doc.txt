@@ -1,0 +1,51 @@
+# phím Menu khi đang đọc chữ và truyện: mở menu của trang, bấm lần nữa thì đóng; đang gõ thì không làm gì; máy tắt màn mà còn phát thì dừng
+bam Đọc
+man doc
+bam Chữ
+man tailieu
+phim NEXT
+nghi 500
+bam Người giữ thư viện
+man chu
+nghi 700
+phim ENTER
+man chumenu
+nghi 400
+chup menu
+phim ENTER
+man chu
+phim HOME:900
+man nha
+bam Đọc
+man tailieu
+bam Tranh
+man doc
+bam Kho 13 bộ
+man kho
+bam Bến đò cũ
+man ve
+bam Mở đọc
+man tranh
+nghi 700
+phim ENTER
+nghi 900
+chup truyen
+phim ENTER
+man tranh
+phim HOME:900
+bam Nghe
+man khonghe
+nghi 500
+bam Bến sông đêm
+man chuong
+bam Người lái đò
+man nghe
+nghi 1000
+phim POWER
+man cho
+phim! ENTER
+nghi 1200
+chup cho
+phim POWER
+nghi 900
+thay Dừng,

@@ -1,0 +1,9 @@
+# chuyển truyện sang thư mục khác bằng máy tính: chỗ đọc đi theo tệp, không mất
+#the .may/ganday.json=[{"m":3411876517,"d":"/Truyen/Thư mục cũ/Chợ nổi.cbz","t":"Chợ nổi","l":1,"p":2,"n":9}]
+nghi 3500
+thay Chợ nổi
+chup nha
+bam Đọc tiếp
+man tranh
+nghi 700
+chup doc

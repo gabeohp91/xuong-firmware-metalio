@@ -1,0 +1,60 @@
+# màn chờ: tạo mã mới tại chỗ, lấy mã từ ảnh, đặt nguyên một tấm ảnh
+bam Cài đặt
+man caidat
+bam Màn chờ
+man tccho
+nghi 700
+cham 96,496
+nghi 1200
+bam Mã và chữ
+man thongtincho
+bam Mã thứ nhất
+nghi 700
+chup ds
+bam Tạo mã mới
+nghi 700
+chup tao
+bam Đường dẫn hoặc chữ
+man go
+go metalio.vn
+bam Xong
+nghi 700
+bam Xong
+man thongtincho
+nghi 900
+chup co1
+bam Mã thứ hai
+nghi 700
+bam Lấy từ ảnh
+nghi 700
+bam Mã ngân hàng
+nghi 2500
+chup co2
+bam Xem thử
+man cho
+nghi 700
+chup cho2
+phim POWER
+nghi 1200
+bam Mã thứ hai
+nghi 700
+bam Lấy từ ảnh
+nghi 700
+bam Bờ sông
+nghi 2500
+chup co3
+bam Xem thử
+man cho
+nghi 700
+chup cho3
+phim POWER
+nghi 1200
+bam Mã thứ nhất
+nghi 700
+bam Không có
+nghi 900
+bam Xem thử
+man cho
+nghi 700
+chup cho4
+#tep TheNhanh/Mã QR\.txt

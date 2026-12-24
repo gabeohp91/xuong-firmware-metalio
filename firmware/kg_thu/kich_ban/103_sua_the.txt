@@ -1,0 +1,49 @@
+# thẻ nhanh: xem danh thiếp, sửa, thêm thẻ nhận tiền VietQR
+phim HOME:900
+man thenhanh
+chup ds
+bam Danh thiếp
+man qr
+nghi 500
+thay Kiến trúc sư
+chup danhthiep
+cham 596,140
+man suathe
+chup sua
+bam Trang web
+man go
+go vidu.vn
+bam Xong
+nghi 800
+bam Lưu
+nghi 1200
+man qr
+nghi 400
+phim HOME:900
+man nha
+phim HOME:900
+man thenhanh
+cham 588,140
+nghi 600
+chup them
+bam Nhận tiền
+man suathe
+bam Lưu
+nghi 500
+thay Chọn ngân hàng
+nghi 1900
+bam Ngân hàng
+nghi 700
+chup nganhang
+bam BIDV
+nghi 700
+bam Số tài khoản
+man go
+go 00000000000000
+bam Xong
+nghi 900
+chup tien
+bam Lưu
+nghi 400
+thay Đã lưu Nhận tiền BIDV
+#tep ^TheNhanh/Nhận tiền BIDV.txt$

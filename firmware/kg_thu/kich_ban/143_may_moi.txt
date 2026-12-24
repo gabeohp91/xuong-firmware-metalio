@@ -1,0 +1,18 @@
+# như máy mới: hỏi hai lần, xoá phần máy ghi, sách và thẻ nhanh còn nguyên, máy tự mở lại
+#the .may/congcu/Việc cần làm.json={"viec":"0Mua sữa"}
+bam Cài đặt
+man caidat
+bam Hệ thống
+man hethong
+bam Dọn dữ liệu
+man dondep
+bam Như máy mới
+nghi 500
+bam Tiếp
+nghi 500
+chup hoi2
+bam! Xoá và mở lại
+nghi 3000
+#ktep ^.may/congcu/
+#tep ^Truyen/Chợ nổi.cbz$
+#tep ^TheNhanh/

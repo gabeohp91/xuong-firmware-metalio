@@ -1,0 +1,47 @@
+# hết tập thì mở tập kế, đọc xong thì đánh dấu xong, đọc tiếp từ màn chính
+bam Đọc
+man doc
+
+bam Kho 13 bộ
+man kho
+bam Tên
+nghi 400
+phim NEXT
+nghi 400
+bam Phố núi
+man ve
+thay 0 / 3
+bam Mở đọc
+man tranh
+phim NEXT:900
+nghi 700
+thay 6 / 6
+phim NEXT
+thay Đọc tiếp tập 2?
+chup hoi
+bam Đọc tiếp
+nghi 1200
+thay Phố núi, tập 2
+phim PREV
+thay Đang ở trang đầu
+phim NEXT
+nghi 500
+thay 2 / 6
+phim HOME:900
+man nha
+thay Phố núi, tập 2
+chup nha
+bam Đọc
+man doc
+thay Đọc tiếp trang 2
+chup doc
+bam Kho 13 bộ
+man kho
+bam Tên
+nghi 400
+phim NEXT
+nghi 400
+bam Phố núi
+man ve
+thay 1 / 3
+chup ve

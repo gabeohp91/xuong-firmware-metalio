@@ -1,0 +1,41 @@
+# quản lý tệp: vào thư mục, sao chép, dán, đổi tên, xoá, chọn nhiều
+bam Công cụ
+man congcu
+bam Tệp
+man tep
+chup goc
+bam Ảnh
+nghi 500
+thay Bờ sông.jpg
+giu Bờ sông.jpg
+man tepmenu
+chup menu
+bam Sao chép
+man tep
+bam Chép vào đây
+nghi 800
+thay Bờ sông (2).jpg
+giu Bờ sông (2).jpg
+man tepmenu
+bam Đổi tên
+man go
+cham 588,140
+nghi 300
+go song_que
+bam Xong
+nghi 800
+thay song que.jpg
+chup doiten
+bam Chọn nhiều
+nghi 400
+bam song que.jpg
+nghi 400
+bam Làm gì với 1
+nghi 400
+bam Xoá vào Thùng rác
+nghi 400
+bam Xoá
+nghi 900
+khong song que.jpg
+#ktep ^Anh/song que.jpg$
+#tep ^.may/thungrac/

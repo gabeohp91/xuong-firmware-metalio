@@ -1,0 +1,28 @@
+# thẻ trống trơn: máy vẫn mở, chỉ cách chép truyện
+#bo Truyen
+#bo TaiLieu
+#bo Nghe
+#bo TheNhanh
+#bo Anh
+#bo Phong
+#bo TuDien
+#bo .may
+nghi 1500
+chup nha
+bam Đọc
+man doc
+thay Chưa có truyện
+chup doc
+bam Chữ
+nghi 400
+thay Chưa có truyện chữ, tài liệu
+phim HOME:900
+man nha
+bam Nghe
+man khonghe
+thay Chưa có gì để nghe
+phim HOME:900
+man nha
+phim HOME:900
+man thenhanh
+chup the

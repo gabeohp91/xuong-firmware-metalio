@@ -1,0 +1,32 @@
+# DOCX, TXT UTF-16, đổi cỡ chữ từ menu
+bam Đọc
+man doc
+bam Chữ
+man tailieu
+bam Biên bản khảo sát
+man chu
+nghi 600
+thay Biên bản khảo sát bến
+chup docx
+cham 340,600
+man chumenu
+bam Mục lục
+man mucluc
+thay Mục 5
+bam Mục 5
+man chu
+nghi 500
+thay Mục 5
+chup muc5
+phim HOME:900
+man nha
+bam Đọc
+man tailieu
+phim NEXT
+nghi 400
+phim NEXT
+nghi 400
+bam Tệp cũ UTF-16
+man chu
+nghi 500
+chup utf16

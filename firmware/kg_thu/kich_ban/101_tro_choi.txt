@@ -1,0 +1,98 @@
+# lưới công cụ 3 x 4, mở từng trò chơi và công cụ cài thêm
+# (vuot! là không đợi vẽ lại: 2048 chia ô ngẫu nhiên, có ván vuốt không ô nào nhúc nhích)
+bam Công cụ
+man congcu
+chup luoi
+khong Đổi đơn vị
+bam Việc cần
+man lua
+nghi 500
+chup viec0
+bam Thêm việc
+man go
+go Mua_sachs
+bam Xong
+nghi 900
+thay Còn 1 việc
+chup viec
+phim HOME:900
+bam Công cụ
+man congcu
+bam Trò chơi
+man trochoi
+nghi 400
+chup ds
+bam 2048
+man lua
+nghi 500
+vuot! 500,650,150,650
+nghi 500
+vuot! 340,500,340,850
+nghi 600
+chup 2048
+phim HOME:900
+bam Công cụ
+man congcu
+bam Trò chơi
+man trochoi
+bam Sudoku
+man lua
+nghi 700
+phim NEXT
+nghi 400
+cham 220,890
+nghi 600
+chup sudoku
+phim HOME:900
+bam Công cụ
+man congcu
+bam Trò chơi
+man trochoi
+bam Cờ ca rô
+man lua
+nghi 500
+cham 310,670
+nghi 500
+cham 372,670
+nghi 500
+cham 310,608
+nghi 700
+chup caro
+phim HOME:900
+bam Công cụ
+man congcu
+bam Trò chơi
+man trochoi
+bam Dò mìn
+man lua
+nghi 500
+cham 350,680
+nghi 600
+cham 80,310,900
+nghi 700
+chup min
+phim HOME:900
+bam Công cụ
+man congcu
+bam Trò chơi
+man trochoi
+bam Ô ăn quan
+man lua
+nghi 500
+phim NEXT
+nghi 500
+chup quan0
+bam Rải sang phải
+nghi 700
+chup quan
+phim HOME:900
+bam Công cụ
+man congcu
+bam Trò chơi
+man trochoi
+bam Xếp số 15
+man lua
+nghi 600
+chup xep
+#tep ^.may/congcu/Sudoku.json$
+#tep ^.may/congcu/Việc cần làm.json$

@@ -1,0 +1,28 @@
+# công cụ viết sai, chạy mãi, đòi làm việc cấm: báo lỗi chứ không sập
+#the CongCu/A sai cú pháp.lua=-- ten: Sai cú pháp\nfunction ve( end
+#the CongCu/B chạy mãi.lua=-- ten: Chạy mãi
+#the CongCu/C cấm.lua=function ve() os.execute("x") end
+#the CongCu/D ngốn.lua=local t={} function ve() while true do t[#t+1]=string.rep("x",100000)..#t end end
+bam Công cụ
+man congcu
+bam Sai cú pháp
+man lua
+nghi 500
+thay Công cụ này gặp lỗi
+chup loi
+phim HOME:900
+bam Công cụ
+man congcu
+bam cấm
+man lua
+nghi 500
+thay Công cụ này gặp lỗi
+phim HOME:900
+bam Công cụ
+man congcu
+bam D ngốn
+nghi 3000
+thay Công cụ này gặp lỗi
+chup ngon
+phim HOME:900
+man nha

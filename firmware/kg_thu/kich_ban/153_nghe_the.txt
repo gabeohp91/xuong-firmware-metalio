@@ -1,0 +1,26 @@
+# mục Nghe: đủ thanh dưới, ba thẻ; sang mục khác bằng thanh dưới; chạm bài đang phát thì về thẻ Phát
+bam Nghe
+man khonghe
+thay Cài đặt
+chup kho
+bam Phim
+man khophim
+chup phim
+bam Phát
+man nghe
+thay Chưa phát gì
+chup trong
+bam Công cụ
+man congcu
+bam Nghe
+man khonghe
+bam Lời chào
+man nghe
+nghi 1200
+thay Một bài
+bam Kho
+man khonghe
+thay Đang phát
+chup kho2
+bam Lời chào
+man nghe

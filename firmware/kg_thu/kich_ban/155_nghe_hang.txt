@@ -1,0 +1,44 @@
+# kiểu hàng nút: chọn trong Cài đặt, bấm được đủ nút, đổi lại từ menu
+bam Cài đặt
+man caidat
+bam Phím và tay cầm
+man phim
+chup phim
+bam Hàng nút
+nghi 400
+phim HOME:900
+man nha
+bam Nghe
+man khonghe
+bam Bến sông đêm
+man chuong
+bam Người lái đò
+man nghe
+nghi 1500
+thay Trước
+thay Chương 2 / 5
+chup hang
+cham 476,898
+nghi 900
+thay Chương 3 / 5
+cham 92,898
+man chuong
+phim HOME
+man nghe
+cham 592,898
+nghi 500
+bam Sau 20 phút
+nghi 600
+thay 20 phút
+cham 342,898
+nghi 600
+thay Dừng,
+chup hang2
+phim ENTER
+man menuman
+chup menu
+bam Kiểu bánh xe
+nghi 900
+man nghe
+khong Trước
+chup xe

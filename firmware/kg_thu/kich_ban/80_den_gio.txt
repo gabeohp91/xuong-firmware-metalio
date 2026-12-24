@@ -1,0 +1,60 @@
+# đèn theo giờ: 18h30 -> 19h05 ấm lên, 23h05 mờ đi, 7h05 tắt; tắt lịch thì đứng yên
+bam Cài đặt
+man caidat
+bam Hệ thống
+man hethong
+bam Ngày giờ
+nghi 400
+bam Gõ tay
+man go
+go 24/12/2026_18:30
+bam Xong
+nghi 6500
+bam Ngày giờ
+nghi 400
+bam Gõ tay
+man go
+go 24/12/2026_19:05
+bam Xong
+nghi 6500
+phim HOME:900
+man nha
+vuot 340,20,340,700
+nghi 700
+chup toi
+phim HOME:900
+nghi 600
+bam Cài đặt
+man caidat
+bam Hệ thống
+man hethong
+bam Ngày giờ
+nghi 400
+bam Gõ tay
+man go
+go 24/12/2026_23:05
+bam Xong
+nghi 6500
+phim HOME:900
+man nha
+vuot 340,20,340,700
+nghi 700
+chup khuya
+phim HOME:900
+nghi 600
+bam Cài đặt
+man caidat
+bam Hệ thống
+man hethong
+bam Ngày giờ
+nghi 400
+bam Gõ tay
+man go
+go 25/12/2026_7:05
+bam Xong
+nghi 6500
+phim HOME:900
+man nha
+vuot 340,20,340,700
+nghi 700
+chup sang

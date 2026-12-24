@@ -1,0 +1,32 @@
+# đọc theo khung: trang 5 khung phải ra đủ 5 bước, đúng thứ tự
+bam Đọc
+man doc
+bam Kho 13 bộ
+man kho
+bam Tên
+nghi 400
+bam Làng gốm
+man tranh
+phim NEXT
+nghi 400
+cham 340,600
+man tranhmenu
+bam Khung
+nghi 900
+cham 340,200
+man khung
+thay Khung 1 / 5
+chup k1
+phim NEXT
+thay Khung 2 / 5
+chup k2
+phim NEXT
+phim NEXT
+phim NEXT
+thay Khung 5 / 5
+chup k5
+phim NEXT
+nghi 500
+thay 3 / 5
+phim PREV
+thay Khung 5 / 5

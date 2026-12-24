@@ -1,0 +1,9 @@
+{
+  "name": "Quirc",
+  "version": "1.2.0",
+  "description": "Đọc mã QR trong ảnh (dlbeer/quirc, ISC); vùng nháp giải mã đặt ngoài ngăn xếp",
+  "license": "ISC",
+  "frameworks": "*",
+  "platforms": "*",
+  "build": { "srcDir": "src", "includeDir": "src" }
+}

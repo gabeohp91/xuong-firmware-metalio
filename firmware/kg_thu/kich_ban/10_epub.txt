@@ -1,0 +1,40 @@
+# EPUB: lật, mục lục, tìm, dấu trang, cỡ chữ, chép ghi chú
+bam Đọc
+man doc
+bam Chữ
+man tailieu
+chup ds
+phim NEXT
+nghi 400
+chup ds2
+bam Người giữ thư viện
+man chu
+nghi 700
+chup t1
+phim NEXT
+nghi 500
+phim NEXT
+nghi 500
+chup t3
+cham 340,600
+man chumenu
+chup menu
+bam Đánh dấu
+nghi 500
+thay Đã đánh dấu trang này
+cham 340,600
+man chumenu
+bam Mục lục
+man mucluc
+chup mucluc
+bam Dấu, ghi chú
+nghi 500
+thay Dấu trang
+bam Chép ghi chú ra thẻ
+nghi 600
+thay Đã chép vào thư mục TaiLieu
+phim HOME:900
+man nha
+thay Người giữ thư viện
+chup nha
+#tep ^TaiLieu/Ghi chú Người giữ thư viện.txt$

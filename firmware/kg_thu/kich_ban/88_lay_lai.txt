@@ -1,0 +1,41 @@
+# sao lưu cài đặt, đổi, rồi lấy lại
+bam Cài đặt
+man caidat
+bam Hệ thống
+man hethong
+bam Sao lưu cài đặt
+nghi 400
+bam Sao lưu ngay
+nghi 2600
+phim HOME:900
+man nha
+bam Cài đặt
+man caidat
+bam Pin và ngủ
+man pin
+cham 590,530
+nghi 300
+cham 590,530
+nghi 300
+phim HOME:900
+man nha
+bam Cài đặt
+man caidat
+bam Hệ thống
+man hethong
+bam Sao lưu cài đặt
+nghi 400
+bam Lấy lại bản đã sao lưu
+nghi 300
+thay Đã lấy lại
+nghi 2000
+bam Cập nhật
+nghi 500
+chup capnhat
+phim HOME:900
+man nha
+bam Cài đặt
+man caidat
+bam Pin và ngủ
+man pin
+chup pin

@@ -1,0 +1,20 @@
+# nghe thử giọng khi chưa đọc gì
+bam Nghe
+man khonghe
+nghi 500
+chup trong
+phim ENTER
+man menuman
+bam Giọng đọc
+man giong
+bam Nghe thử
+nghi 1500
+thay Dừng nghe thử
+chup thu
+bam Giọng nữ 2
+nghi 900
+bam Nghe thử
+nghi 1200
+bam Dừng nghe thử
+nghi 700
+thay Nghe thử

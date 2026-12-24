@@ -1,0 +1,9 @@
+# tệp cài đặt và mục lục hỏng: tự về mặc định, không sập
+#the .may/caidat.json={hong
+#the .may/gan.json=[[[
+#the .may/mucluc/truyen.bin=xxxx
+nghi 2500
+bam Đọc
+man doc
+bam Kho 13 bộ
+man kho

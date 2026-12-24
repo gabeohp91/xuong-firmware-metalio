@@ -1,0 +1,43 @@
+# đang phát thì Tăng, Giảm chỉnh loa ở mọi màn, giữ là đèn; yên lặng thì chỉnh đèn, giữ là độ ấm
+phim UP
+nghi 300
+thay Sáng
+bam Nghe
+man khonghe
+bam Bến sông đêm
+man chuong
+bam Người lái đò
+man nghe
+nghi 1200
+thay Loa 5
+phim! UP
+nghi 500
+thay Loa 6
+vuot! 340,900,340,600
+nghi 500
+thay Loa 7
+chup loa
+bam Cài đặt
+man caidat
+phim DOWN
+nghi 300
+thay Loa
+thay 6
+chup loa2
+nghi 2500
+phim UP:900
+nghi 300
+thay Sáng
+nghi 1800
+bam Nghe
+man nghe
+cham 342,874
+nghi 600
+thay Dừng,
+phim UP
+nghi 300
+thay Sáng
+nghi 1800
+phim UP:900
+nghi 300
+thay Ấm

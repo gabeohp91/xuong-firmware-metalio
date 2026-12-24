@@ -1,0 +1,7 @@
+{
+  "name": "WebpDec",
+  "version": "1.6.0",
+  "description": "Phần giải mã của libwebp 1.6.0 (BSD-3-Clause), chỉ gồm mã C thường",
+  "license": "BSD-3-Clause",
+  "build": { "srcDir": "src", "includeDir": ".", "flags": ["-DHAVE_CONFIG_H", "-I."] }
+}

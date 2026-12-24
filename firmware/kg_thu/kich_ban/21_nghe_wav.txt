@@ -1,0 +1,26 @@
+# WAV lẻ và nghe nền khi đang đọc; phím Menu có hàng dừng, nghe tiếp
+bam Nghe
+man khonghe
+nghi 500
+bam Lời chào
+nghi 1200
+thay Một bài
+chup wav
+phim ENTER
+man menuman
+chup menuman
+phim HOME:900
+man nha
+phim ENTER
+man menuphim
+thay Đang nghe
+chup menu
+bam Lời chào
+nghi 600
+thay Đang dừng
+bam Lời chào
+nghi 600
+thay Đang nghe
+phim ENTER
+man nha
+log \[ERR\]|KG

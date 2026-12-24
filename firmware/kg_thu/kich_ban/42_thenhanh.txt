@@ -1,0 +1,20 @@
+# thẻ nhanh: QR, mã vạch, giữ khi tắt màn, thêm thẻ
+phim HOME:900
+man thenhanh
+chup ds
+bam Wi-Fi nhà
+man qr
+nghi 400
+thay Quét để vào mạng
+chup wifi
+vuot 560,700,150,700
+nghi 600
+chup ke
+phim HOME:900
+man nha
+phim HOME:900
+man thenhanh
+bam Thẻ siêu thị
+man qr
+nghi 400
+chup vach

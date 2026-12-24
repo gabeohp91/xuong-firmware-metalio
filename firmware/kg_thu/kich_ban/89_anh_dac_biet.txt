@@ -1,0 +1,52 @@
+# truyện với các loại ảnh: luỹ tiến, CMYK, xám, bảng màu, trong suốt, 1 bit, rất lớn, trang đôi, webp, gif
+#chep 1_input/sach_thu/anh_dac_biet.cbz=Truyen/Thử ảnh/01.cbz
+bam Đọc
+man doc
+bam Kho
+man kho
+bam Tên
+nghi 400
+phim NEXT
+nghi 500
+bam Thử ảnh
+nghi 600
+nghi 1500
+chup t01
+phim NEXT
+nghi 1500
+chup t02
+phim NEXT
+nghi 1500
+chup t03
+phim NEXT
+nghi 1500
+chup t04
+phim NEXT
+nghi 1500
+chup t05
+phim NEXT
+nghi 1500
+chup t06
+phim NEXT
+nghi 1500
+chup t07
+phim NEXT
+nghi 1500
+chup t08
+phim NEXT
+nghi 1500
+chup t09
+phim NEXT
+nghi 1500
+chup t10
+phim NEXT
+nghi 1500
+chup t11
+phim NEXT
+nghi 1500
+khong không mở được
+chup t12
+phim NEXT
+nghi 1500
+chup t13
+thay Hết truyện

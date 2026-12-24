@@ -1,0 +1,17 @@
+0:WAIT:Entering activity: Home
+900:TEXT:Cài đặt
+900:TEXT:Hệ thống
+1000:SHOT:0
+1000:TEXT:Ngôn ngữ
+1100:SHOT:ngon_ngu
+1200:TAP:44,92
+2300:TEXT:Bố cục bàn phím
+1100:SHOT:ban_phim
+1200:TAP:44,92
+2300:TEXT:Đồng hồ
+1100:SHOT:dong_ho
+1200:TAP:44,92
+2300:TEXT:Giới thiệu
+1100:SHOT:gioi_thieu
+1200:TAP:44,92
+2300:QUIT

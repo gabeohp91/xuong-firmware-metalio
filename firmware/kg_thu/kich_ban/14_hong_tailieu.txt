@@ -1,0 +1,20 @@
+# tài liệu hỏng, có mật khẩu, bị cụt: báo rõ, không sập
+bam Đọc
+man doc
+bam Chữ
+man tailieu
+phim NEXT
+nghi 500
+chup ds2
+bam Sách hỏng
+nghi 900
+thay Không mở được tài liệu
+chup hong
+bam Đã rõ
+nghi 400
+phim PREV
+nghi 400
+bam Có mật khẩu
+nghi 900
+thay mật khẩu
+chup mk

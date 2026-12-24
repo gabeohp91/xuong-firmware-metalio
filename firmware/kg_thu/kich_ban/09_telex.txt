@@ -1,0 +1,23 @@
+# bàn phím: Telex, bỏ dấu, chữ hoa, số, dấu, con trỏ
+bam Đọc
+man doc
+
+cham 588,140
+man go
+go Nguwowif_giuwx_thuw_vieejn
+thay Người giữ thư viện
+go _dduwowfng_12/3
+thay Người giữ thư viện đường 12/3
+chup go
+phim PREV:900
+go A
+thay ANgười
+phim NEXT:900
+cham 626,1014
+cham 626,1014,900
+nghi 300
+thay ANgười giữ thư viện đường
+cham 178,1136
+go aa_river
+thay đường aa riv
+chup en

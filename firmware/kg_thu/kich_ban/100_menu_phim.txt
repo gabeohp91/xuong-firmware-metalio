@@ -1,0 +1,40 @@
+# phím Menu: mở sáu ô, chọn bằng phím Trước Sau, sửa ô, giữ phím thì nghe
+phim ENTER
+man menuphim
+chup menu
+phim NEXT
+nghi 500
+phim NEXT
+nghi 700
+thay Bấm phím Menu để mở
+chup chon
+phim ENTER
+man thenhanh
+phim ENTER
+man menuman
+chup nguc_canh
+phim HOME:900
+man nha
+phim ENTER
+man menuphim
+bam Sửa
+man suamenu
+chup sua
+bam Ô 6
+nghi 700
+chup dsviec
+phim NEXT
+nghi 500
+bam Trò chơi
+nghi 900
+thay Trò chơi
+phim HOME:900
+man nha
+phim ENTER
+man menuphim
+bam Trò chơi
+man trochoi
+phim HOME:900
+man nha
+phim ENTER:900
+man khonghe

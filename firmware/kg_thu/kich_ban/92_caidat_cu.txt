@@ -1,0 +1,13 @@
+# cài đặt của bản 0.3.0 giữ mã QR ở màn chờ (kieuCho 4) đọc thành tờ lịch và mã; cỡ chữ 64 giữ nguyên sau khi tắt mở
+#the .may/caidat.json={"kieuCho":4,"qrCho":"/TheNhanh/2 Wi-Fi nhà.txt","co":64}
+bam Cài đặt
+man caidat
+thay Tờ lịch và mã
+thay 64
+chup caidat
+phim POWER
+man cho
+nghi 600
+chup cho
+phim POWER
+nghi 800

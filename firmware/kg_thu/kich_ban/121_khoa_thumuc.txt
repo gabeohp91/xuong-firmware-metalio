@@ -1,0 +1,73 @@
+# khoá thư mục từ Cài đặt; bỏ khoá; mục Tệp không thấy
+bam Cài đặt
+man caidat
+bam Thẻ nhớ
+man the
+bam Khoá truyện
+man khoatruyen
+thay Chưa khoá gì
+chup trong
+bam Chọn thứ cần khoá
+man chonkhoa
+bam TaiLieu
+nghi 400
+chup chon
+bam Khoá cả thư mục này
+nghi 400
+bam Đặt mã PIN
+man mapin
+bam 1
+bam 2
+bam 3
+bam 4
+nghi 300
+bam 1
+bam 2
+bam 3
+bam 4
+nghi 900
+thay Đã khoá TaiLieu
+man! khoatruyen
+nghi 1900
+thay Đang khoá 1 mục
+chup dang
+phim HOME:900
+man nha
+bam Đọc
+man doc
+bam Chữ
+nghi 500
+khong Báo cáo hai cột
+phim HOME:900
+man nha
+bam Cài đặt
+man caidat
+bam Thẻ nhớ
+man the
+bam Tài liệu
+man tep
+nghi 300
+thay Thư mục trống
+phim HOME:900
+man nha
+bam Đọc
+nghi 700
+cham 470,140
+man mapin
+bam 1
+bam 2
+bam 3
+bam 4
+nghi 900
+thay Báo cáo hai cột
+cham 470,140
+nghi 400
+bam Sửa danh sách khoá
+man khoatruyen
+nghi 300
+chup ds
+bam TaiLieu
+nghi 400
+bam Bỏ khoá
+nghi 900
+thay Chưa khoá gì

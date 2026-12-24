@@ -1,0 +1,14 @@
+# thanh tiến độ màn Nghe tự nhích năm giây một lần
+bam Nghe
+man khonghe
+nghi 500
+bam Bến sông đêm
+man chuong
+bam Người lái đò
+man nghe
+nghi 6500
+thay 0:05
+chup mot
+nghi 5000
+thay 0:10
+chup hai

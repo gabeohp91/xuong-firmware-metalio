@@ -1,0 +1,59 @@
+# xem ảnh lần lượt bằng nút ảo, mép màn, vuốt, phím; hết thì báo; chạm giữa ẩn hiện thanh nút
+bam Công cụ
+man congcu
+bam Tệp
+man tep
+bam Ảnh
+nghi 500
+chup ds
+bam Bờ sông.jpg
+man xemanh
+nghi 300
+thay / 3
+chup a1
+cham 500,1140
+nghi 500
+chup a2
+cham 640,500
+nghi 500
+chup a3
+cham 500,1140
+nghi 300
+thay Đã hết, đây là ảnh cuối
+chup het
+nghi 2200
+vuot 120,600,560,600
+nghi 500
+phim PREV
+nghi 500
+phim PREV
+nghi 300
+thay Đang ở ảnh đầu
+nghi 2200
+phim NEXT:900
+nghi 600
+khong Đang ở ảnh đầu
+cham 340,500
+nghi 500
+khong / 3
+chup kin
+cham 340,500
+nghi 500
+thay / 3
+cham 342,1140
+man chonmot
+chup moianh
+bam Mã ngân hàng
+man xemanh
+thay / 3
+cham 607,1140
+man menuman
+chup menu
+bam Xoá
+man hoilai
+bam Xoá
+nghi 1200
+thay / 2
+cham 76,1140
+man tep
+#ktep ^Anh/Mã ngân hàng.jpg$

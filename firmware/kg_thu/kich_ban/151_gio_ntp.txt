@@ -1,0 +1,9 @@
+# máy chủ giờ trả lời sau hai giây: tự lấy giờ, màn chính tự đổi
+#env CROSSPOINT_SIM_RTC_LOST=1
+#env CROSSPOINT_SIM_NTP=2
+#the .may/sim_bimat.json={"wifi":"[{\"s\":\"Simulator WiFi (fake)\",\"p\":\"\"}]"}
+thay Đặt giờ
+cho tu lay gio: dat .NTP
+nghi 1500
+khong Đặt giờ
+chup nha

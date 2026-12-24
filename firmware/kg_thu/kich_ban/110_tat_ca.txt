@@ -1,0 +1,30 @@
+# màn Đọc ba mục; xếp theo dạng tệp dù nằm sai thư mục; nghe thẳng từ danh sách
+#chep 2_process/kg_the/Truyen/Bãi bồi.cbz=TaiLieu/Lạc chỗ.cbz
+#chep 2_process/kg_the/TaiLieu/Nhật ký sông.txt=Truyen/Truyện chữ lạc.txt
+#chep 2_process/kg_the/TaiLieu/Người giữ thư viện.epub=Sách mới tải/Sách ở thư mục lạ.epub
+#chep 2_process/kg_the/TaiLieu/Biên bản khảo sát.docx=Biên bản ở gốc.docx
+#the Truyen/ghi chu.txt=nguồn tải
+nghi 2500
+bam Đọc
+man doc
+bam Kho 14 bộ
+man kho
+phim HOME:900
+man nha
+bam Đọc
+man doc
+bam Chữ
+man tailieu
+chup chu
+khong ghi chu
+bam Tất cả
+man tatca
+nghi 900
+chup tatca
+phim NEXT
+nghi 900
+chup tatca2
+phim HOME:900
+man nha
+bam Đọc
+man tatca

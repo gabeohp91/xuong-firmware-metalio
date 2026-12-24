@@ -1,0 +1,18 @@
+# bật máy với danh sách khoá có sẵn: vẫn giấu ở Đọc, Kho, Tệp; Ổ USB phải hỏi mã PIN
+#the .may/khoa/truyen.json=["/Truyen/Bến đò cũ"]
+bam Đọc
+man doc
+nghi 500
+khong Bến đò cũ
+thay Kho 12 bộ
+phim HOME:900
+man nha
+bam Cài đặt
+man caidat
+bam Thẻ nhớ
+man the
+thay Khoá truyện
+bam Khoá truyện
+man khoatruyen
+thay Đang khoá 1 mục
+khong Bến đò cũ

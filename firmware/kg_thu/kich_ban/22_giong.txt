@@ -1,0 +1,43 @@
+# máy đọc tài liệu bằng giọng trong thẻ, tô theo đoạn, đổi giọng, đổi tốc độ, nghe thử
+bam Đọc
+man doc
+bam Chữ
+man tailieu
+phim NEXT
+nghi 400
+bam Nhật ký sông
+man chu
+nghi 500
+cham 340,600
+man chumenu
+bam Nghe
+nghi 6000
+chup doc
+cham 340,600
+man chumenu
+thay Dừng đọc
+chup menu
+cham 340,200
+man chu
+phim HOME:900
+man nha
+bam Nghe
+man nghe
+nghi 600
+thay Giọng nữ, 100%
+chup nghe
+bam Giọng
+man giong
+thay Giọng nam
+bam Giọng nam
+nghi 1500
+chup giong
+cham 578,915
+nghi 900
+thay 110%
+cham 88,140
+man nghe
+nghi 900
+thay Giọng nam, 110%
+chup nghe2
+#tep \.may/caidat\.json

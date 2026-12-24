@@ -1,0 +1,40 @@
+# yêu thích, màn chờ, đọc lại, xoá có hỏi, lấy lại từ thùng rác
+bam Đọc
+man doc
+
+bam Kho 13 bộ
+man kho
+bam Tên
+nghi 500
+cham 87,790,900
+man menuman
+chup menucuon
+bam Vé truyện
+man ve
+bam Yêu thích
+nghi 500
+chup thich
+bam Màn chờ
+nghi 500
+bam Xoá
+nghi 400
+thay Xoá
+chup hoi
+khong Thùng rác trống
+bam Xoá
+nghi 900
+phim HOME:900
+man nha
+bam Cài đặt
+man caidat
+bam Thẻ nhớ
+man the
+chup the
+bam Thùng rác
+man rac
+thay Chợ nổi.cbz
+chup rac
+bam Trả lại
+nghi 700
+thay Đã trả về
+#tep ^Truyen/Chợ nổi.cbz$

@@ -1,0 +1,34 @@
+# vé truyện: Trước, Sau chọn tập, hết thì báo; tệp truyện chạm là mở; bấm trượt mép nút vẫn ăn
+bam Đọc
+man doc
+bam Kho 13 bộ
+man kho
+bam Bến đò cũ
+man ve
+phim NEXT
+nghi 500
+chup tap2
+phim PREV
+nghi 500
+phim PREV
+nghi 300
+thay Đang ở tập đầu
+nghi 2200
+cham 340,1196
+cho KG.* ve (tranh|khung)
+phim HOME
+man ve
+phim HOME:900
+man nha
+bam Công cụ
+man congcu
+bam Tệp
+man tep
+bam Truyện
+nghi 600
+chup ds
+phim NEXT
+nghi 500
+chup ds2
+bam Mùa gió chướng.cbz
+cho KG.* ve (tranh|khung)

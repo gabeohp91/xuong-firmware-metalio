@@ -1,0 +1,17 @@
+0:WAIT:Entering activity: Home
+900:TEXT:Cài đặt
+900:TEXT:Kết nối
+1000:SHOT:0
+1000:TEXT:Mạng Wi-Fi
+1100:SHOT:wifi
+1200:TAP:44,92
+2300:TEXT:CrossPoint Sync
+1100:SHOT:sync
+1200:TAP:44,92
+2300:TEXT:Máy chủ OPDS
+1100:SHOT:opds
+1200:TAP:44,92
+2300:TEXT:Plugin
+1100:SHOT:plugin
+1200:TAP:44,92
+2300:QUIT

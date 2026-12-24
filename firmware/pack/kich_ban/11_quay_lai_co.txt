@@ -1,0 +1,9 @@
+#env CROSSPOINT_SIM_PREVIOUS_FW=2.1.0-vi.1
+0:WAIT:Entering activity: Home
+900:TEXT:Cài đặt
+900:TEXT:Hệ thống
+900:TEXT:Quay lại firmware trước
+1100:SHOT:hoi
+1200:TEXT:Xác nhận
+0:WAIT:Switching to previous firmware 2.1.0-vi.1
+500:QUIT

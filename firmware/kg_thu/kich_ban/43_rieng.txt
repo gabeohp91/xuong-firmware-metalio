@@ -1,0 +1,42 @@
+# thẻ riêng tư: đặt PIN, khoá, mở, sai PIN, xoá khỏi màn; ảnh gốc phải mất
+phim HOME:900
+man thenhanh
+bam Khoá
+man mapin
+chup pin
+bam 1
+bam 2
+bam 3
+bam 4
+nghi 300
+thay Nhập lại lần nữa
+bam 1
+bam 2
+bam 3
+bam 4
+nghi 700
+thay Đã khoá xong
+chup khoa
+nghi 1500
+bam Căn cước
+man mapin
+bam 9
+bam 9
+bam 9
+bam 9
+nghi 900
+thay còn 4 lần
+bam 1
+bam 2
+bam 3
+bam 4
+man themo
+nghi 700
+chup mo
+bam Mặt sau
+nghi 700
+chup sau
+bam Xoá màn, xong
+man thenhanh
+#ktep ^TheNhanh/RiengTu/.*jpg$
+#tep ^.may/khoa/.*khoa$

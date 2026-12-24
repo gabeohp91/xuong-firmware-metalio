@@ -1,0 +1,16 @@
+0:WAIT:Entering activity: Home
+900:TEXT:Cài đặt
+900:TEXT:Hiển thị
+1000:SHOT:0
+1000:TEXT:Màn hình ngủ
+1100:SHOT:man_ngu
+1200:TAP:44,92
+2300:TEXT:Kiểu ảnh màn hình ngủ
+1100:SHOT:kieu
+1200:TEXT:Bộ lọc ảnh màn hình ngủ
+1100:SHOT:loc
+1200:TAP:44,92
+2300:TEXT:Ẩn % pin
+1100:SHOT:pin
+1200:TAP:44,92
+2300:QUIT

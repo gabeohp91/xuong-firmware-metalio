@@ -1,0 +1,18 @@
+# phím phẩy, gõ nhanh, giữ phím xoá, phím chữ chạy ngay lúc đặt ngón
+bam Đọc
+man doc
+nghi 300
+cham 588,140
+man go
+go Mootj
+cham 245,1136
+cham 368,1136
+go hai
+cham 491,1136
+thay Một, hai.
+chup go
+cham 626,1014
+thay Một, hai
+cham 626,1014,900
+nghi 300
+chup xoa

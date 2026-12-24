@@ -1,0 +1,40 @@
+# đồng bộ ngay, rồi tắt đồng bộ; mục tiêu đọc
+#the .may/sim_bimat.json={"wifi":"[{\"s\":\"Simulator WiFi (fake)\",\"p\":\"\"}]","gemini":"khoa-thu","groq":"khoa-groq","opds_ten":"","opds_mk":""}
+bam Cài đặt
+man caidat
+bam Kết nối
+man ketnoi
+bam Đồng bộ chỗ đọc
+man go
+cham 588,140
+nghi 300
+go https://sync.test
+bam Xong
+nghi 500
+go ban
+bam Xong
+nghi 500
+go matkhau
+bam Xong
+nghi 3000
+bam Đồng bộ chỗ đọc
+nghi 500
+bam Đồng bộ ngay
+nghi 1200
+chup ngay
+nghi 2000
+bam Đồng bộ chỗ đọc
+nghi 500
+bam Tắt đồng bộ
+nghi 400
+thay Đã tắt đồng bộ
+phim HOME:900
+man nha
+bam Công cụ
+man congcu
+bam Thống kê
+man thongke
+cham 588,498
+nghi 400
+thay 50
+chup muctieu

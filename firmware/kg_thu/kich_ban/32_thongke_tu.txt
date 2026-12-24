@@ -1,0 +1,7 @@
+# thống kê; từ đã tra không còn ô riêng
+bam Công cụ
+man congcu
+khong Từ đã tra
+bam Thống kê
+man thongke
+chup tk

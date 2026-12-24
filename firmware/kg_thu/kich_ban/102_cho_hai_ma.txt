@@ -1,0 +1,40 @@
+# màn chờ: một mã kèm tên, chức danh, số máy; rồi hai mã; rồi đủ mọi dòng
+bam Cài đặt
+man caidat
+bam Màn chờ
+man tccho
+nghi 700
+cham 96,496
+nghi 1200
+bam Mã và chữ
+man thongtincho
+chup rong
+bam Mã thứ nhất
+nghi 700
+chup chon
+bam Danh thiếp
+nghi 900
+chup mot
+phim POWER
+man cho
+nghi 600
+chup cho1
+phim POWER
+nghi 1200
+bam Mã thứ hai
+nghi 700
+bam Nhận tiền ngân hàng
+nghi 900
+bam Tài khoản
+nghi 700
+bam Địa chỉ
+nghi 900
+chup hai
+phim POWER
+man cho
+nghi 600
+chup cho2
+phim POWER
+nghi 1200
+bam Xem thử
+man cho

@@ -1,0 +1,22 @@
+# đổi đơn vị nằm trong Máy tính
+bam Công cụ
+man congcu
+bam Máy tính
+man maytinh
+phim ENTER
+man menuman
+bam Đổi đơn vị
+man maytinh
+bam 1
+bam 2
+nghi 300
+chup doi
+bam ×
+bam 2
+bam =
+nghi 400
+thay 24
+chup doi2
+cham 596,140
+nghi 500
+chup ve

@@ -1,0 +1,12 @@
+# tháo thẻ an toàn
+bam Cài đặt
+man caidat
+bam Thẻ nhớ
+man the
+bam Tháo thẻ
+nghi 400
+thay Tháo thẻ nhớ?
+bam Tháo thẻ
+man thao
+nghi 500
+chup thao

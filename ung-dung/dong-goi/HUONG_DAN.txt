@@ -1,0 +1,32 @@
+XƯỞNG FIRMWARE {BAN}: HƯỚNG DẪN NGẮN
+Tác giả: Nguyễn Duy Tùng, duytung.vn
+Bản đầy đủ có hình và video: https://github.com/gabeohp91/edt-os
+
+1. DÙNG THỬ TRÊN MÁY TÍNH, CHƯA CẦN MÁY THẬT
+   Mở phần Giả lập, bấm Bật. Chuột thay ngón tay, các phím trên vỏ máy bấm được.
+
+2. NẠP EDT-OS VÀO MÁY
+   a. Sang phần Kiểm thử, chọn bản EDT-OS, bấm Kiểm thử. Chờ vài phút.
+   b. Cắm máy bằng cáp USB-C có truyền dữ liệu. Góc dưới bên trái báo "Máy đang cắm".
+   c. Sang phần Nạp. Bấm nút to màu cam, làm theo lời hỏi: Đọc máy, Sao lưu trước, Nạp vào máy.
+   d. Trong lúc làm, màn hình của máy đứng im. Đừng rút cáp.
+   Lần đầu nạp từ firmware khác: cài đặt lưu trong máy sẽ mất, sách trên thẻ nhớ không đổi.
+   Các lần sau: bản mới vào ngăn trống, bản đang chạy giữ nguyên để quay về.
+
+3. TRẢ MÁY VỀ NHƯ CŨ
+   Phần Sao lưu, khôi phục: chọn bản sao lưu, bấm Khôi phục, gõ "khoi phuc".
+
+4. ĐƯA CÔNG CỤ HAY TRÒ CHƠI .LUA VÀO MÁY
+   a. Phần Giả lập, bấm Tệp thử, thả tệp .lua vào. Công cụ mở ngay trên máy ảo.
+   b. Bấm Thử lỗi để ứng dụng tự bấm thử khoảng 30 giây.
+   c. Trên máy thật mở Cài đặt > Kết nối > Ổ USB, cắm cáp.
+   d. Bấm Chép vào máy. Rút ổ an toàn, bấm Home trên máy, mở mục Công cụ.
+
+5. MÁY KHÔNG LÊN
+   Mở phần Cứu máy và làm từ trên xuống. Cách nhanh nhất không cần cáp: tắt máy, giữ phím Giảm rồi bật máy, giữ tiếp 3 giây.
+
+DỮ LIỆU NẰM Ở ĐÂU
+   %LOCALAPPDATA%\XuongFirmware (bản sao lưu ở 1_input\sao_luu_may). Gỡ ứng dụng thì được hỏi riêng về thư mục này.
+
+CHƯA DÙNG ĐƯỢC TRONG BỘ CÀI NÀY
+   Phần Đổi tệp cần thêm bộ công cụ của người phát triển. Sách EPUB, TXT, PDF, truyện CBZ, nhạc MP3 thì chép thẳng vào thẻ nhớ, không cần đổi.

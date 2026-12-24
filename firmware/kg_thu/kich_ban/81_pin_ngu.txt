@@ -1,0 +1,26 @@
+# chỉnh giờ ngủ, bật tắt lịch đèn, tự vào màn chờ sau một phút
+bam Cài đặt
+man caidat
+bam Pin và ngủ
+man pin
+bam Khuya: mờ
+nghi 400
+cham 100,530
+nghi 300
+cham 100,530
+nghi 300
+cham 100,530
+nghi 300
+cham 100,530
+nghi 300
+cham 590,664
+nghi 400
+chup pin
+phim HOME:900
+man nha
+nghi 63000
+chup cho
+log KG.* ve cho
+phim POWER
+man nha
+#tep ^.may/caidat.json$

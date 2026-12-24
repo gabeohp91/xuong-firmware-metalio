@@ -1,0 +1,43 @@
+# Xưởng firmware 4 Plus, bản ứng dụng (viết lại từ ../xuong). loi: toàn bộ nghiệp vụ; src-tauri: chỉ là cửa sổ.
+[workspace]
+resolver = "2"
+members = ["loi", "src-tauri"]
+default-members = ["loi", "src-tauri"]
+
+[workspace.package]
+version = "1.1.0"
+edition = "2024"
+publish = false
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"
+md-5 = "0.10"
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+crc32fast = "1"
+# Máy chủ nội bộ: chỉ HTTP/1 trên 127.0.0.1.
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "query"] }
+tokio = { version = "1", features = ["rt-multi-thread", "net", "sync", "time", "io-util", "process", "macros", "fs"] }
+tokio-util = { version = "0.7", features = ["io"] }
+futures-util = { version = "0.3", default-features = false }
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+# Nói chuyện với chip qua cổng USB (có sẵn phần cho ESP32-S31).
+espflash = { version = "4.7", default-features = false, features = ["serialport"] }
+serialport = "4"
+# Tạo ảnh thẻ SD cho chip ảo khi chưa có ảnh mẫu.
+fatfs = "0.3"
+tauri = { version = "2", features = [] }
+tauri-build = { version = "2", features = [] }
+tauri-plugin-single-instance = "2"
+
+[profile.dev]
+debug = "line-tables-only"
+[profile.dev.package."*"]
+debug = false
+opt-level = 2
+
+[profile.release]
+lto = "thin"
+codegen-units = 16
+strip = true

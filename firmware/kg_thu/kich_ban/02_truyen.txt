@@ -1,0 +1,26 @@
+nghi 2500
+bam Đọc
+man doc
+chup doc
+bam Kho 13 bộ
+man kho
+chup kho
+phim NEXT
+chup kho2
+phim PREV
+bam Bến đò cũ
+man ve
+chup ve
+bam Mở đọc
+man tranh
+nghi 1500
+chup t1
+phim NEXT
+nghi 900
+chup t2
+phim NEXT
+nghi 900
+chup t3
+cham 340,600
+nghi 300
+chup menu

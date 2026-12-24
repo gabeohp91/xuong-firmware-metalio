@@ -1,0 +1,50 @@
+# thêm danh thiếp, Wi-Fi, mã vạch rồi bỏ thẻ
+phim HOME:900
+man thenhanh
+cham 588,140
+nghi 500
+chup menu
+bam Danh thiếp
+man suathe
+bam Tên
+man go
+go Nam
+bam Xong
+nghi 700
+bam Số máy
+man go
+go 0900000000
+bam Xong
+nghi 700
+bam Lưu
+nghi 400
+thay Đã lưu Danh thiếp
+nghi 2000
+cham 588,140
+nghi 500
+bam Thẻ thành viên
+man go
+go 893123456
+bam Xong
+nghi 600
+bam Xong
+nghi 2500
+chup ds
+cham 588,140
+nghi 500
+bam Đường dẫn hoặc chữ
+man go
+go vidu.vn
+bam Xong
+nghi 600
+bam Xong
+nghi 2500
+cham 588,140
+nghi 500
+bam Ảnh, giấy tờ
+nghi 500
+thay Mở Nhận tệp
+chup anh
+#tep ^TheNhanh/Danh thiếp.txt$
+#tep ^TheNhanh/Thẻ thành viên.txt$
+#tep ^TheNhanh/Mã QR.txt$

@@ -1,0 +1,22 @@
+# hỏi AI bằng chữ và bằng giọng, Gemini
+#the .may/sim_bimat.json={"wifi":"[{\"s\":\"Simulator WiFi (fake)\",\"p\":\"\"}]","gemini":"khoa-thu","groq":"khoa-groq","opds_ten":"","opds_mk":""}
+#chep 2_process/kg_giong_thu/01_chao.wav=.may/tam/sim_mic.wav
+bam Công cụ
+man congcu
+bam Hỏi AI
+man hoi
+chup trong
+cham 106,1110
+man go
+go soong_nayf_daif_bao_nhieeu
+bam Xong
+nghi 1500
+thay khoảng 1.149 km
+chup dap
+bam Nói câu hỏi
+nghi 1500
+thay Đang nghe bạn nói
+chup nghe
+bam Nói xong
+nghi 2500
+thay khoảng 1.149 km

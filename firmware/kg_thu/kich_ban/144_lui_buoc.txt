@@ -1,0 +1,40 @@
+# phím Home lùi từng bước, giữ thì về màn chính; phím Menu ở mỗi màn mở việc của màn đó
+bam Đọc
+man doc
+bam Kho 13 bộ
+man kho
+bam Bến đò cũ
+man ve
+phim ENTER
+man menuman
+chup m_ve
+phim ENTER!
+nghi 300
+phim HOME
+nghi 900
+phim HOME
+man kho
+phim HOME
+man doc
+phim ENTER
+man menuman
+chup m_doc
+bam Lùi
+man nha
+bam Cài đặt
+man caidat
+bam Hệ thống
+man hethong
+phim HOME
+man caidat
+phim ENTER
+man menuman
+chup m_caidat
+bam Màn chính
+man nha
+bam Cài đặt
+man caidat
+bam Hệ thống
+man hethong
+phim HOME:900
+man nha

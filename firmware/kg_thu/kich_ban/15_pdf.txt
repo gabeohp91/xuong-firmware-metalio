@@ -1,0 +1,27 @@
+# PDF: dạng chữ, bản gốc, phóng, trang quét
+bam Đọc
+man doc
+bam Chữ
+man tailieu
+bam Báo cáo hai cột
+nghi 2500
+chup mo
+cham 340,600
+nghi 700
+chup menu
+bam Gốc
+man goc
+nghi 1500
+chup goc
+phim NEXT
+nghi 1500
+chup goc2
+cham 340,600
+man gocmenu
+bam 2×
+nghi 1500
+chup gocmenu
+bam Dạng chữ
+man chu
+nghi 900
+chup chu

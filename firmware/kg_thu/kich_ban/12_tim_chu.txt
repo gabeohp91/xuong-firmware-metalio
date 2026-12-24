@@ -1,0 +1,30 @@
+# tìm trong tài liệu, không dấu cũng ra; đến trang
+bam Đọc
+man doc
+bam Chữ
+man tailieu
+phim NEXT
+nghi 400
+bam Nhật ký sông
+man chu
+nghi 500
+cham 340,600
+man chumenu
+bam Tìm
+man go
+go muaf_canj
+bam Xong
+nghi 900
+thay chỗ có
+thay Mùa cạn
+chup kq
+bam Mùa cạn
+man chu
+nghi 500
+thay Mùa cạn
+chup toi
+cham 340,600
+man chumenu
+bam +10
+nghi 700
+chup menu

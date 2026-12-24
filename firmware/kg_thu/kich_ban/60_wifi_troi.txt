@@ -1,0 +1,42 @@
+# Wi-Fi, thời tiết, đổi nơi
+bam Cài đặt
+man caidat
+bam Kết nối
+man ketnoi
+chup kn
+bam Wi-Fi
+man wifi
+nghi 700
+chup ds
+bam Local Test Network (fake)
+man go
+go matkhau1
+bam Che mật khẩu
+nghi 300
+khong matkhau1
+bam Xong
+nghi 600
+thay Đã nối Local Test Network
+phim HOME:900
+man nha
+nghi 600
+cham 187,488
+man thoitiet
+bam Lấy mới
+nghi 1500
+thay 24°
+chup troi
+cham 588,140
+man go
+go ddaf_nawngx
+bam Xong
+nghi 900
+thay Đà Nẵng
+bam Đà Nẵng
+nghi 1500
+thay Đà Nẵng
+phim HOME:900
+man nha
+nghi 400
+thay 24°
+chup nha

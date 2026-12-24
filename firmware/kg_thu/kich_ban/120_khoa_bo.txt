@@ -1,0 +1,88 @@
+# khoá một bộ từ vé truyện: biến khỏi Đọc, tìm kiếm, Tệp, Đọc tiếp; tắt màn là khoá lại
+bam Đọc
+man doc
+bam Kho 13 bộ
+man kho
+bam Bến đò cũ
+man ve
+bam Mở đọc
+man tranh
+nghi 700
+phim HOME:900
+man nha
+thay Bến đò cũ
+bam Đọc
+man doc
+bam Kho 13 bộ
+man kho
+bam Bến đò cũ
+man ve
+chup ve
+bam Khoá
+nghi 400
+thay Đặt mã PIN trước
+bam Đặt mã PIN
+man mapin
+bam 1
+bam 2
+bam 3
+bam 4
+nghi 300
+thay Nhập lại lần nữa
+bam 1
+bam 2
+bam 3
+bam 4
+nghi 900
+thay Đã khoá bộ này
+man! kho
+nghi 2200
+khong Bến đò cũ
+chup kho
+phim HOME:900
+man nha
+khong Bến đò cũ
+chup nha
+bam Đọc
+man doc
+khong Bến đò cũ
+thay Kho 12 bộ
+cham 588,140
+man go
+go beens
+bam Xong
+nghi 600
+khong Bến đò cũ
+thay Bến sông đêm
+phim HOME:900
+man nha
+bam Đọc
+man doc
+cham 470,140
+man mapin
+bam 9
+bam 9
+bam 9
+bam 9
+nghi 900
+thay còn 4 lần
+khong Bến đò cũ
+bam 1
+bam 2
+bam 3
+bam 4
+man doc
+nghi 700
+thay Kho 13 bộ
+chup mo
+phim POWER
+man cho
+nghi 500
+khong Bến đò cũ
+chup cho
+phim POWER
+man nha
+bam Đọc
+man doc
+thay Kho 12 bộ
+#tep ^.may/khoa/truyen.json$

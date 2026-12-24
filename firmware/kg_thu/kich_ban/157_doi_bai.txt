@@ -1,0 +1,29 @@
+# bài lẻ: bấm Sau, Trước là đổi bài, giữ là tua 30 giây, vuốt như phím, hết danh sách thì báo
+#chep 2_process/kg_the/Nghe/Bến sông đêm/02 Người lái đò.mp3=Nghe/Bài một.mp3
+bam Nghe
+man khonghe
+bam Bài một
+man nghe
+nghi 1200
+thay Bài một
+phim NEXT:900
+nghi 900
+thay 0:3
+chup tua
+phim PREV:900
+nghi 900
+thay 0:0
+phim NEXT
+nghi 1200
+thay Lời chào
+chup sau
+phim NEXT
+nghi 300
+thay đây là bài cuối
+nghi 2000
+phim PREV
+nghi 1200
+thay Bài một
+vuot 500,900,200,900
+nghi 1200
+thay Lời chào

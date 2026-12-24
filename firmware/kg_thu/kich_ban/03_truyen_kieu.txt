@@ -1,0 +1,54 @@
+# trang, nửa, khung, cắt lề, dấu trang, đến trang, giữ để phóng
+bam Đọc
+man doc
+bam Kho 13 bộ
+man kho
+bam Bến đò cũ
+man ve
+bam Mở đọc
+man tranh
+
+phim NEXT
+thay 2 / 24
+cham 340,600
+man tranhmenu
+bam Nửa
+nghi 900
+cham 340,200
+man tranh
+chup nua1
+phim NEXT
+chup nua2
+phim NEXT
+cham 340,600
+man tranhmenu
+thay 3
+bam Khung
+nghi 900
+cham 340,200
+man khung
+thay Khung 1 /
+chup khung1
+phim NEXT
+nghi 500
+chup khung2
+cham 340,600
+man tranhmenu
+bam Trang
+nghi 900
+bam Cắt lề
+nghi 900
+thay Để lề
+chup catle
+bam Đánh dấu
+nghi 400
+thay Bỏ dấu
+bam +10
+nghi 900
+thay / 24
+bam Các tập
+man ve
+chup ve
+phim HOME:900
+man nha
+thay Trang

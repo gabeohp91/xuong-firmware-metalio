@@ -1,0 +1,41 @@
+# màn chính giấy trắng, hình nền, màn chờ các kiểu
+bam Cài đặt
+man caidat
+bam Màn chính
+man tcnen
+nghi 900
+chup nen
+bam Giấy trắng
+nghi 1500
+cham 250,980
+nghi 1500
+chup nen2
+phim HOME:900
+man nha
+nghi 500
+chup giay
+bam Cài đặt
+man caidat
+bam Màn chờ
+man tccho
+nghi 700
+chup cho1
+phim NEXT
+nghi 700
+phim NEXT
+nghi 900
+chup cho3
+phim NEXT
+nghi 900
+chup cho4
+bam Dùng kiểu này
+nghi 500
+thay Đang dùng
+phim HOME:900
+man nha
+phim POWER
+man cho
+nghi 500
+chup lich
+phim POWER
+man nha

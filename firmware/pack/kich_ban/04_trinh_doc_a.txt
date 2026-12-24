@@ -1,0 +1,14 @@
+0:WAIT:Entering activity: Home
+900:TEXT:Cài đặt
+900:TEXT:Trình đọc
+1000:SHOT:0
+1000:TEXT:Cài đặt văn bản
+1100:SHOT:van_ban
+1200:TAP:44,92
+2300:TEXT:Quản lý phông chữ
+1100:SHOT:ql_phong
+1200:TAP:44,92
+2300:TEXT:Hướng đọc
+1100:SHOT:huong
+1200:TAP:44,92
+2300:QUIT

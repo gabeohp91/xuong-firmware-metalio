@@ -1,0 +1,17 @@
+# ghim Việc cần làm lên màn chờ
+#the .may/congcu/Việc cần làm.json={"viec":"0Mua sữa\u000a1Đã xong rồi\u000a0Gọi thợ điện\u000a0Trả sách thư viện\u000a0Đặt vé tàu\u000a0Nộp hồ sơ\u000a0Tưới cây"}
+bam Công cụ
+man congcu
+bam Việc cần
+man lua
+phim ENTER
+man menuman
+bam Ghim màn chờ
+nghi 900
+phim POWER
+man cho
+nghi 500
+thay Mua sữa
+thay Gọi thợ điện
+khong Đã xong rồi
+chup cho

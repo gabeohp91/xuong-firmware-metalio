@@ -1,0 +1,32 @@
+# bốn ô thông tin ở màn chính: bấm, giữ để đổi, thêm việc rồi thấy ngay
+thay Việc cần làm
+thay Sắp tới
+chup nha0
+cham 497,710
+man lua
+bam Thêm việc
+man go
+go Mua_giaays,_buts
+thay Mua giấy, bút
+bam Xong
+nghi 500
+phim HOME:900
+man nha
+thay Mua giấy, bút
+thay Việc cuối cùng
+chup nha1
+cham 187,710,900
+man chonmot
+chup doio
+bam Pin
+man nha
+thay cáp
+chup nha2
+bam Cài đặt
+man caidat
+bam Màn chính
+man tcnen
+nghi 900
+cham 591,140
+man onha
+chup onha

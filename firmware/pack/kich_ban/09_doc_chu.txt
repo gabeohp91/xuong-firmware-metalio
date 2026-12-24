@@ -1,0 +1,10 @@
+0:WAIT:Entering activity: Home
+900:TEXT:Duyệt tệp
+900:TEXT:books
+900:TEXT:nguoi_giu
+0:WAIT:Entering activity: EpubReader
+3500:SHOT:trang1
+3600:TAP:340,600
+5300:TAP:340,1136
+7000:SHOT:chu
+7100:QUIT

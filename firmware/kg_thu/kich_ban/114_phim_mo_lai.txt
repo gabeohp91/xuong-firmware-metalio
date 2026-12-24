@@ -1,0 +1,13 @@
+# phim lấy từ mục lục đã ghi (mở máy lần sau) vẫn là phim
+#chep .source/kg_thu/muc_phim.idx=.may/mucluc/muc.idx
+bam Nghe
+man khonghe
+bam Phim
+man khophim
+nghi 500
+bam Phim thử
+man xem
+nghi 1500
+vuot! 340,900,340,600
+nghi 600
+thay Loa

@@ -1,0 +1,22 @@
+# PDF quét ảnh và PDF nhiều trang
+bam Đọc
+man doc
+bam Chữ
+man tailieu
+bam Bản quét
+nghi 3000
+chup quet
+phim HOME:900
+man nha
+bam Đọc
+man tailieu
+phim NEXT
+nghi 400
+phim NEXT
+nghi 400
+bam Truyện nhiều trang
+nghi 3000
+chup nhieu
+phim NEXT
+nghi 1200
+chup nhieu2

@@ -1,0 +1,24 @@
+# tốc độ đổi màn, tự xoá bóng khi ngơi tay
+#the .may/caidat.json={"tuSach":10}
+bam Cài đặt
+man caidat
+bam Hệ thống
+man hethong
+bam Màn hình
+man manhinh
+chup manhinh
+bam Nhanh
+nghi 500
+thay Hiện sớm, làm mịn sau
+chup nhanh
+bam 1 phút
+nghi 300
+bam 10 giây
+nghi 300
+phim HOME:900
+man nha
+bam Đọc
+nghi 400
+bam Cài đặt
+nghi 400
+cho! KG.*tu quet sach

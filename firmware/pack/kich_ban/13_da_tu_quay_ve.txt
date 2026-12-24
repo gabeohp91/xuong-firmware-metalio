@@ -1,0 +1,6 @@
+#env CROSSPOINT_SIM_ROLLED_BACK=1
+0:WAIT:Entering activity: Confirmation
+900:SHOT:bao
+1000:TEXT:OK
+900:SHOT:ve_home
+1000:QUIT

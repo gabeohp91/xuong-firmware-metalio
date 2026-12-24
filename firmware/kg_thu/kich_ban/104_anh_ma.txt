@@ -1,0 +1,31 @@
+# ảnh chụp màn hình ngân hàng có mã QR: vẽ lại thành mã thật; đọc mã từ thư mục Anh
+phim HOME:900
+man thenhanh
+vuot 560,500,150,500
+nghi 700
+chup trang2
+bam Chụp màn hình
+man qr
+cho anh co ma
+nghi 700
+chup anh
+bam Vẽ lại mã
+man go
+bam Xong
+nghi 1500
+#tep ^TheNhanh/Chụp màn hình mã.txt$
+phim HOME:900
+man nha
+phim HOME:900
+man thenhanh
+cham 588,140
+nghi 600
+bam Đọc mã QR từ ảnh
+nghi 900
+chup chonanh
+bam Mã ngân hàng
+man go
+chup ten
+bam Xong
+nghi 1500
+#tep ^TheNhanh/Nhận tiền MB Bank.txt$

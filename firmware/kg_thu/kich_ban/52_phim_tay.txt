@@ -1,0 +1,29 @@
+# tay trái: nút đổi bên, cài đặt nhanh; chỉnh sáng bằng phím
+bam Cài đặt
+man caidat
+bam Phím và tay cầm
+man phim
+chup phim
+bam Tay trái
+nghi 500
+phim HOME:900
+man nha
+phim UP
+nghi 700
+chup sang
+vuot 340,4,340,500
+man nhanh
+nghi 400
+chup nhanh
+phim UP
+nghi 400
+bam Nền
+nghi 900
+chup nhanh2
+bam Làm sạch
+nghi 700
+phim HOME:900
+man nha
+bam Đọc
+man doc
+chup doc

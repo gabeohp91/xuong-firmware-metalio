@@ -1,0 +1,2392 @@
+diff --git a/run_simulator.py b/run_simulator.py
+index f9dda8f..3c25be2 100644
+--- a/run_simulator.py
++++ b/run_simulator.py
+@@ -75,7 +75,8 @@ def _screen_text_hooks(text):
+         argument = "text.text" if match[1] == "resolveLaidOutText" else "text"
+         hooks.append((match.end(), (
+             "  if (!(fontCacheManager_ && fontCacheManager_->isScanning())) {\n"
+-            f"    simulatorScreenText(x, y, {argument});\n"
++            f"    simulatorScreenText(x, y, {argument}, getTextWidth(resolvedFontId, {argument}, style),\n"
++            "                        getLineHeight(resolvedFontId), getScreenWidth());\n"
+             "  }\n"
+         )))
+     return hooks
+diff --git a/src/HalClock.cpp b/src/HalClock.cpp
+index 161516f..ce131d6 100644
+--- a/src/HalClock.cpp
++++ b/src/HalClock.cpp
+@@ -4,10 +4,31 @@
+ 
+ #include <cstdio>
+ #include <cstdlib>
++#include <cstring>
+ #include <ctime>
+ 
+ HalClock halClock;
+ 
++// CROSSPOINT_SIM_TIME (UTC epoch) starts the clock at a fixed moment, for repeatable tests.
++static std::time_t clockOffset() {
++  static bool ready = false;
++  static std::time_t offset = 0;
++  if (!ready) {
++    ready = true;
++    const char *start = std::getenv("CROSSPOINT_SIM_TIME");
++    if (start && *start)
++      offset = static_cast<std::time_t>(std::strtoll(start, nullptr, 10)) - std::time(nullptr);
++  }
++  return offset;
++}
++static std::time_t userOffset = 0;
++// CROSSPOINT_SIM_RTC_LOST=1: the chip lost power and holds no time until something sets it.
++static bool &lostTime() {
++  static bool lost = [] { const char *v = std::getenv("CROSSPOINT_SIM_RTC_LOST"); return v && *v == '1'; }();
++  return lost;
++}
++static std::time_t simNow() { return std::time(nullptr) + clockOffset() + userOffset; }
++
+ void HalClock::begin() {
+ #if defined(SIMULATOR_DEVICE_X3) || defined(SIMULATOR_DEVICE_X4_PRO) ||        \
+     defined(SIMULATOR_DEVICE_X4_CLASSIC) ||                                    \
+@@ -27,17 +48,17 @@ void HalClock::setTimezone(const char *posixTz) {
+ }
+ 
+ bool HalClock::utcNow(time_t &out) const {
+-  if (!_available)
++  if (!_available || lostTime())
+     return false;
+-  out = std::time(nullptr);
++  out = simNow();
+   return true;
+ }
+ 
+ bool HalClock::localTime(struct tm &out) const {
+-  if (!_available)
++  if (!_available || lostTime())
+     return false;
+ 
+-  const std::time_t now = std::time(nullptr);
++  const std::time_t now = simNow();
+ #if defined(_WIN32)
+   return localtime_s(&out, &now) == 0;
+ #else
+@@ -137,7 +158,7 @@ bool HalClock::formatDate(char *buf, size_t bufSize,
+   const int offsetQuarterHours =
+       static_cast<int>(utcOffsetQuarterHoursBiased) - 48;
+   const std::time_t now =
+-      std::time(nullptr) +
++      simNow() +
+       static_cast<std::time_t>(offsetQuarterHours) * 15 * 60;
+   std::tm utcTime{};
+ #if defined(_WIN32)
+@@ -163,4 +184,31 @@ bool HalClock::formatDate(char *buf, size_t bufSize,
+   return true;
+ }
+ 
+-bool HalClock::syncFromNTP() { return _available; }
++// CROSSPOINT_SIM_NTP: seconds until the time server answers; "none" for a network that blocks NTP.
++static std::time_t ntpAsked = 0;
++static bool ntpAnswered(const std::time_t waited) {
++  const char *v = std::getenv("CROSSPOINT_SIM_NTP");
++  if (!v || !*v) return true;
++  return std::strcmp(v, "none") != 0 && waited >= std::atoi(v);
++}
++void HalClock::startNtp() { ntpAsked = std::time(nullptr); }
++bool HalClock::pollNtp() {
++  if (!ntpAsked || !ntpAnswered(std::time(nullptr) - ntpAsked)) return false;
++  ntpAsked = 0;
++  lostTime() = false;
++  userOffset = 0;
++  return _available;
++}
++bool HalClock::syncFromNTP() {
++  if (!ntpAnswered(6)) return false;
++  lostTime() = false;
++  userOffset = 0;
++  return _available;
++}
++bool HalClock::setUtc(time_t utc) {
++  if (!_available)
++    return false;
++  lostTime() = false;
++  userOffset += utc - simNow();
++  return true;
++}
+diff --git a/src/HalClock.h b/src/HalClock.h
+index 87e1bd3..60d997c 100644
+--- a/src/HalClock.h
++++ b/src/HalClock.h
+@@ -14,6 +14,7 @@ class HalClock {
+ 
+  public:
+   void begin();
++  void tick() {}
+   bool isAvailable() const { return _available; }
+   void setTimezone(const char *posixTz);
+   bool utcNow(time_t &out) const;
+@@ -27,4 +28,7 @@ class HalClock {
+   bool formatDate(char* buf, size_t bufSize,
+                   uint8_t utcOffsetQuarterHoursBiased = 48) const;
+   bool syncFromNTP();
++  void startNtp();
++  bool pollNtp();
++  bool setUtc(time_t utc);
+ };
+diff --git a/src/HalDisplay.cpp b/src/HalDisplay.cpp
+index a8d9901..44babf1 100644
+--- a/src/HalDisplay.cpp
++++ b/src/HalDisplay.cpp
+@@ -1,4 +1,5 @@
+ #include "HalDisplay.h"
++#include "SimBridge.h"
+ #include "SimScreenText.h"
+ 
+ #include <BoardConfig.h>
+@@ -428,6 +429,11 @@ void HalDisplay::begin() {
+                             SDL_WINDOW_SHOWN | SDL_WINDOW_ALLOW_HIGHDPI |
+                                 (windowBorderless() ? SDL_WINDOW_BORDERLESS : 0));
+   sdl_renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
++  // The dummy video driver (headless runs) has no accelerated renderer.
++  if (!sdl_renderer)
++    sdl_renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_SOFTWARE);
++  if (!sdl_renderer)
++    std::cerr << "[SIM] No SDL renderer: " << SDL_GetError() << std::endl;
+ 
+   // Keep all rendering logic in logical (winW×winH) coordinates; SDL maps to
+   // drawable pixels.
+@@ -537,6 +543,11 @@ void HalDisplay::presentIfNeeded() {
+   if (!pendingPresent.exchange(false) && !screenshotDue)
+     return;
+ 
++  if (sim_bridge::active()) {
++    const std::lock_guard<std::mutex> lock(pixelBufMutex);
++    sim_bridge::sendFrame(pixelBuf, DISPLAY_WIDTH, DISPLAY_HEIGHT);
++  }
++
+   if (!texture || !sdl_renderer)
+     return;
+ 
+@@ -689,6 +700,26 @@ void HalDisplay::cleanupGrayscaleBuffers(const uint8_t *bwBuffer) {
+     clearGrayscalePlanes();
+   }
+ }
++void HalDisplay::setGlassFrame(const uint8_t *bwBuffer) {
++  if (bwBuffer) snapshotBwBase(bwBuffer);
++}
++bool HalDisplay::displayGray16Image(const uint8_t *levels, bool /*fast*/) {
++  if (!levels || !supportsGray16Image()) return false;
++  {
++    const std::lock_guard<std::mutex> lock(pixelBufMutex);
++    for (int i = 0; i < DISPLAY_WIDTH * DISPLAY_HEIGHT; i++) {
++      const uint8_t dark =
++          (i & 1) ? (levels[i / 2] & 0x0F) : (levels[i / 2] >> 4);
++      // Linear steps: the panel's real tone curve is not modelled.
++      const uint8_t level = dark * 17;
++      pixelBuf[i] = argbGray(inverted ? level : 255 - level);
++    }
++    pendingPresent.store(true);
++  }
++  sim_screen_text::flush();
++  if (std::this_thread::get_id() == simulatorMainThread) presentIfNeeded();
++  return true;
++}
+ void HalDisplay::displayGrayBuffer(bool) {
+   composeGrayscalePreview();
+ }
+diff --git a/src/HalDisplay.h b/src/HalDisplay.h
+index b83b512..c619d6a 100644
+--- a/src/HalDisplay.h
++++ b/src/HalDisplay.h
+@@ -3,6 +3,21 @@
+ #include <BoardConfig.h>
+ #include <EInkDisplay.h>
+ 
++// Same switches as the firmware's lib/hal/HalDisplay.h, which this header
++// replaces: 16-level UI, UI scale and hi-res icons on the Metalio E-Ink 4 Plus.
++#ifndef CROSSPOINT_GRAY_UI
++#define CROSSPOINT_GRAY_UI FREEINK_DEVICE_METALIO_EINK4_PLUS
++#endif
++#ifndef CROSSPOINT_UI_SCALE
++#define CROSSPOINT_UI_SCALE FREEINK_DEVICE_METALIO_EINK4_PLUS
++#endif
++#ifndef CROSSPOINT_HIRES_UI_ICONS
++#define CROSSPOINT_HIRES_UI_ICONS CROSSPOINT_UI_SCALE
++#endif
++// Calibrates real glass; nothing to tune in the simulator.
++#undef CROSSPOINT_GRAY16_TUNING
++#define CROSSPOINT_GRAY16_TUNING 0
++
+ class HalDisplay {
+ public:
+   using Controller = BoardConfig::DisplayController;
+@@ -56,6 +71,9 @@ public:
+   void begin();
+   void begin(bool seamless);
+ 
++  static constexpr float UI_SCALE =
++      CROSSPOINT_UI_SCALE ? BoardConfig::DEFAULT_DEVICE.uiScale : 1.0f;
++
+   // Display dimensions
+   static constexpr uint16_t DISPLAY_WIDTH = EInkDisplay::DISPLAY_WIDTH;
+   static constexpr uint16_t DISPLAY_HEIGHT = EInkDisplay::DISPLAY_HEIGHT;
+@@ -120,6 +138,18 @@ public:
+   void copyGrayscaleLsbBuffers(const uint8_t *lsbBuffer);
+   void copyGrayscaleMsbBuffers(const uint8_t *msbBuffer);
+   void cleanupGrayscaleBuffers(const uint8_t *bwBuffer);
++  // The glass shows this frame; the next grayscale overlay builds on it.
++  void setGlassFrame(const uint8_t *bwBuffer);
++
++  // 16-level image: 4 bpp, 0 = white .. 15 = darkest, left pixel in the high
++  // nibble, DISPLAY_WIDTH / 2 bytes per panel row.
++  bool supportsGray16Image() const { return CROSSPOINT_GRAY_UI; }
++  bool displayGray16Image(const uint8_t *levels, bool fast);
++  bool displayGray16ImageAsync(const uint8_t *levels, bool fast) {
++    return displayGray16Image(levels, fast);
++  }
++  bool setGray16Levels(const uint8_t (*)[3]) { return false; }
++  bool getGray16Levels(uint8_t (*)[3]) const { return false; }
+ 
+   void displayGrayBuffer(bool turnOffScreen = false);
+ 
+diff --git a/src/HalGPIO.cpp b/src/HalGPIO.cpp
+index 0fdc1eb..c290953 100644
+--- a/src/HalGPIO.cpp
++++ b/src/HalGPIO.cpp
+@@ -11,12 +11,17 @@
+ #include <cstdio>
+ #include <cstdlib>
+ #include <cstring>
++#include <fstream>
++#include <iterator>
+ #include <regex>
+ #include <string>
+ #include <vector>
+ 
+ #include "HalDisplay.h"
++#include "HalFrontlight.h"
++#include "SimBridge.h"
+ #include "SimLog.h"
++#include "SimScreenText.h"
+ #include "SimulatorLifecycle.h"
+ 
+ // Defined in HalDisplay.cpp — set here so all SDL event polling lives in one
+@@ -112,6 +117,7 @@ enum class SyntheticAction {
+   Sleep,
+   Quit,
+   Wait,
++  FindText,
+   Screenshot
+ };
+ 
+@@ -124,7 +130,7 @@ struct SyntheticEvent {
+   bool handled = false;
+   // Each WAIT starts a new segment; atMs counts from the segment start.
+   size_t segment = 0;
+-  std::string text{}; // WAIT pattern or SHOT path
++  std::string text{}; // WAIT pattern, TEXT string or SHOT path
+   std::regex pattern{};
+   unsigned long waitingSinceMs = 0;
+   unsigned long swipeDurationMs = 0;
+@@ -208,13 +214,10 @@ void updateTouchMovement(float panelNx, float panelNy) {
+   }
+ }
+ 
+-void beginTouch(float logicalNx, float logicalNy) {
++void beginPanelTouch(float panelNx, float panelNy) {
+   if (!BoardConfig::hasTouch())
+     return;
+   activeSwipe = nullptr;
+-  float panelNx = 0.0f;
+-  float panelNy = 0.0f;
+-  logicalToPanelNormalized(logicalNx, logicalNy, panelNx, panelNy);
+   touchState.down = true;
+   touchState.pressedThisFrame = true;
+   touchState.activityThisFrame = true;
+@@ -229,6 +232,13 @@ void beginTouch(float logicalNx, float logicalNy) {
+   touchState.pressedAt = SDL_GetTicks();
+ }
+ 
++void beginTouch(float logicalNx, float logicalNy) {
++  float panelNx = 0.0f;
++  float panelNy = 0.0f;
++  logicalToPanelNormalized(logicalNx, logicalNy, panelNx, panelNy);
++  beginPanelTouch(panelNx, panelNy);
++}
++
+ void moveTouch(float logicalNx, float logicalNy) {
+   if (!touchState.down)
+     return;
+@@ -238,17 +248,21 @@ void moveTouch(float logicalNx, float logicalNy) {
+   updateTouchMovement(panelNx, panelNy);
+ }
+ 
+-void endTouch(float logicalNx, float logicalNy) {
++void finishTouch() {
+   activeSwipe = nullptr;
+   if (!touchState.down)
+     return;
+-  moveTouch(logicalNx, logicalNy);
+   touchState.down = false;
+   touchState.releasedThisFrame = true;
+   touchState.activityThisFrame = true;
+   touchState.lastHeldMs = SDL_GetTicks() - touchState.pressedAt;
+ }
+ 
++void endTouch(float logicalNx, float logicalNy) {
++  moveTouch(logicalNx, logicalNy);
++  finishTouch();
++}
++
+ void updateTouchHold() {
+   if (touchState.down && !touchState.movedBeyondTapSlop &&
+       !touchState.longPressFired && !touchState.suppressed &&
+@@ -404,7 +418,22 @@ void initializeSyntheticEvents() {
+   if (const char *timeout = std::getenv("CROSSPOINT_SIM_WAIT_TIMEOUT_MS"))
+     waitTimeoutMs = std::strtoul(timeout, nullptr, 10);
+ 
+-  const std::string spec(script);
++  std::string spec(script);
++  // "@<path>" reads the script from a UTF-8 file, one or more actions a line.
++  // Windows converts the environment to the ANSI code page, which loses
++  // non-Latin text.
++  if (spec[0] == '@') {
++    std::ifstream file(spec.substr(1), std::ios::binary);
++    if (!file) {
++      std::fprintf(stderr, "[SIM] Cannot read input script %s\n", script + 1);
++      SimulatorLifecycle::setExitCode(2);
++      quitRequested.store(true);
++      return;
++    }
++    spec.assign(std::istreambuf_iterator<char>(file), {});
++    spec.erase(std::remove(spec.begin(), spec.end(), '\r'), spec.end());
++    std::replace(spec.begin(), spec.end(), '\n', ';');
++  }
+   size_t segment = 0;
+   size_t start = 0;
+   while (start < spec.size()) {
+@@ -445,6 +474,13 @@ void initializeSyntheticEvents() {
+           }
+         }
+         syntheticEvents.push_back(std::move(event));
++      } else if ((key == "TEXT" || key == "HOLD") && secondColon != std::string::npos) {
++        // Tap a string once it is on screen; later times count from the tap.
++        SyntheticEvent event{atMs, SyntheticAction::FindText};
++        event.text = item.substr(secondColon + 1);
++        syntheticEvents.push_back(std::move(event));
++        syntheticEvents.push_back({0, SyntheticAction::TouchDown});
++        syntheticEvents.push_back({key == "HOLD" ? 800ul : 80ul, SyntheticAction::TouchUp});
+       } else if (key == "S" || key == "SLEEP") {
+         syntheticEvents.push_back({atMs, SyntheticAction::Sleep});
+       } else if (key == "PREV" || key == "NEXT") {
+@@ -503,7 +539,8 @@ void initializeSyntheticEvents() {
+ 
+     for (size_t i = firstEvent; i < syntheticEvents.size(); ++i) {
+       syntheticEvents[i].segment = segment;
+-      if (syntheticEvents[i].action == SyntheticAction::Wait)
++      if (syntheticEvents[i].action == SyntheticAction::Wait ||
++          syntheticEvents[i].action == SyntheticAction::FindText)
+         ++segment;
+     }
+ 
+@@ -541,6 +578,45 @@ bool waitFinished(SyntheticEvent &event, unsigned long now) {
+   return false;
+ }
+ 
++// True once a TEXT's string is on screen, with the tap that follows aimed at it.
++bool textFound(SyntheticEvent &event, unsigned long now) {
++  int x = 0;
++  int y = 0;
++  if (sim_screen_text::find(event.text.c_str(), x, y)) {
++    const float nx =
++        clamp01(x / static_cast<float>(std::max(1, orientedPanelWidth() - 1)));
++    const float ny =
++        clamp01(y / static_cast<float>(std::max(1, orientedPanelHeight() - 1)));
++    // The pair pushed right after this event; they open the next segment.
++    int aimed = 0;
++    for (auto &next : syntheticEvents) {
++      if (next.segment != event.segment + 1)
++        continue;
++      if ((next.action == SyntheticAction::TouchDown && next.atMs == 0) ||
++          (next.action == SyntheticAction::TouchUp && next.atMs == 80)) {
++        next.logicalNx = nx;
++        next.logicalNy = ny;
++        if (++aimed == 2)
++          break;
++      }
++    }
++    std::fprintf(stderr, "[SIM] TEXT tap at %d,%d: %s\n", x, y,
++                 event.text.c_str());
++    segmentStartMs[event.segment + 1] = static_cast<long>(now);
++    return true;
++  }
++  if (event.waitingSinceMs == 0) {
++    event.waitingSinceMs = now;
++  } else if (now - event.waitingSinceMs > waitTimeoutMs) {
++    std::fprintf(stderr, "[SIM] TEXT not on screen after %lu ms: %s\n",
++                 waitTimeoutMs, event.text.c_str());
++    SimulatorLifecycle::setExitCode(1);
++    quitRequested.store(true);
++    return true;
++  }
++  return false;
++}
++
+ void processSyntheticEvents() {
+   initializeSyntheticEvents();
+   const unsigned long now = millis();
+@@ -553,6 +629,10 @@ void processSyntheticEvents() {
+       event.handled = waitFinished(event, now);
+       continue;
+     }
++    if (event.action == SyntheticAction::FindText) {
++      event.handled = textFound(event, now);
++      continue;
++    }
+     event.handled = true;
+     switch (event.action) {
+     case SyntheticAction::KeyDown:
+@@ -623,6 +703,7 @@ void processSyntheticEvents() {
+       scheduleSimulatorScreenshot(event.text);
+       break;
+     case SyntheticAction::Wait:
++    case SyntheticAction::FindText:
+       break;
+     }
+   }
+@@ -637,6 +718,124 @@ void processSyntheticEvents() {
+   }
+ }
+ 
++// ---- input from the program that hosts the simulator (SimBridge.h)
++
++struct PinchState {
++  bool active = false;
++  bool thisFrame = false;
++  float scale = 1.0f;
++  int startX[2] = {}, startY[2] = {}, x[2] = {}, y[2] = {};
++};
++PinchState pinch;
++// A press and its release may arrive together. The firmware polls once per
++// frame, so each frame gets at most one of them; the time limit covers code
++// that polls in a loop of its own.
++bool bridgeEdgeThisFrame = false;
++unsigned long bridgeEdgeAt = 0;
++
++// The limits of the SDK's classifyPinch() (MultiTouchGestureMath.h): fingers
++// at least 60 px apart, 20 % closer or farther, turned by at most 15 degrees.
++void finishPinch() {
++  pinch.active = false;
++  const double sx = pinch.startX[1] - pinch.startX[0];
++  const double sy = pinch.startY[1] - pinch.startY[0];
++  const double ex = pinch.x[1] - pinch.x[0];
++  const double ey = pinch.y[1] - pinch.y[0];
++  const double start = std::hypot(sx, sy);
++  const double end = std::hypot(ex, ey);
++  if (start < 60 || end < 60 || (end > start * 0.8 && end < start * 1.2))
++    return;
++  if (std::fabs(std::atan2(sx * ey - sy * ex, sx * ex + sy * ey)) > 0.2618)
++    return;
++  pinch.thisFrame = true;
++  pinch.scale = static_cast<float>(end / start);
++}
++
++void bridgeTouch(const sim_bridge::Event &event) {
++  if (event.points == 2) {
++    if (!pinch.active) {
++      pinch.active = true;
++      touchState.suppressed = true;
++      for (int i = 0; i < 2; ++i) {
++        pinch.startX[i] = event.x[i];
++        pinch.startY[i] = event.y[i];
++      }
++    }
++    for (int i = 0; i < 2; ++i) {
++      pinch.x[i] = event.x[i];
++      pinch.y[i] = event.y[i];
++    }
++    touchState.activityThisFrame = true;
++    return;
++  }
++  if (pinch.active)
++    finishPinch();
++  if (event.points == 0)
++    finishTouch();
++}
++
++void bridgeKey(const sim_bridge::Event &event) {
++  const std::string key = event.key;
++  if (key == "home") {
++    event.down ? beginHomeKey() : endHomeKey();
++    return;
++  }
++  if (key == "truoc" || key == "sau") {
++    const int page = key == "truoc" ? HalGPIO::BTN_UP : HalGPIO::BTN_DOWN;
++    event.down ? beginCoverButton(page) : endCoverButton(page);
++    return;
++  }
++  const int button = key == "ai"      ? HalGPIO::BTN_CONFIRM
++                     : key == "tang"  ? HalGPIO::BTN_UP
++                     : key == "giam"  ? HalGPIO::BTN_DOWN
++                     : key == "nguon" ? HalGPIO::BTN_POWER
++                                      : -1;
++  if (button < 0 || syntheticButtonDown[button] == event.down)
++    return;
++  syntheticButtonDown[button] = event.down;
++  if (coverButtonDown[button])
++    return;
++  if (event.down) {
++    pressedThisFrame[button] = true;
++    buttonPressTime[button] = SDL_GetTicks();
++  } else {
++    releasedThisFrame[button] = true;
++  }
++}
++
++void processBridgeEvents() {
++  if (!sim_bridge::active())
++    return;
++  HalFrontlight &light = HalFrontlight::getInstance();
++  sim_bridge::sendState(light.brightness(), light.warmth(), light.isOn(), false);
++  sim_bridge::Event event;
++  while (sim_bridge::peek(event)) {
++    const bool touch = event.kind == 'C';
++    const bool edge = !touch || (event.points > 0) != touchState.down ||
++                      (event.points == 2) != pinch.active;
++    if (edge) {
++      if (bridgeEdgeThisFrame && SDL_GetTicks() - bridgeEdgeAt < 40)
++        return;
++      bridgeEdgeThisFrame = true;
++      bridgeEdgeAt = SDL_GetTicks();
++    }
++    sim_bridge::drop();
++    if (!touch) {
++      bridgeKey(event);
++      continue;
++    }
++    if (event.points > 0) {
++      const float nx = clamp01(event.y[0] / static_cast<float>(HalDisplay::DISPLAY_WIDTH - 1));
++      const float ny = clamp01(1.0f - event.x[0] / static_cast<float>(HalDisplay::DISPLAY_HEIGHT - 1));
++      if (!touchState.down)
++        beginPanelTouch(nx, ny);
++      else
++        updateTouchMovement(nx, ny);
++    }
++    bridgeTouch(event);
++  }
++}
++
+ } // namespace
+ 
+ static void clearButtonState() {
+@@ -648,6 +847,8 @@ static void clearButtonState() {
+     coverButtonDown[i] = false;
+   }
+   touchState = {};
++  pinch = {};
++  bridgeEdgeThisFrame = false;
+   activeSwipe = nullptr;
+   homeKeyDown = false;
+   homeKeyPressedThisFrame = false;
+@@ -734,6 +935,8 @@ void HalGPIO::beginFrame() {
+     releasedThisFrame[i] = false;
+   }
+   capacitivePagePressedThisFrame = false;
++  pinch.thisFrame = false;
++  bridgeEdgeThisFrame = false;
+   touchState.pressedThisFrame = false;
+   touchState.releasedThisFrame = false;
+   touchState.activityThisFrame = false;
+@@ -831,6 +1034,7 @@ void HalGPIO::update() {
+     }
+   }
+   processSyntheticEvents();
++  processBridgeEvents();
+   updateTouchHold();
+   updateHomeKeyHold();
+ }
+@@ -1013,6 +1217,13 @@ bool HalGPIO::wasSwipe(float &nxStart, float &nyStart, float &nxEnd,
+   return true;
+ }
+ 
++bool HalGPIO::wasPinch(float &scale) const {
++  if (!pinch.thisFrame)
++    return false;
++  scale = pinch.scale;
++  return true;
++}
++
+ bool HalGPIO::wasTouchActivity() const { return touchState.activityThisFrame; }
+ void HalGPIO::setSharedConfirmPowerShortPressEmitsPower(bool /*enabled*/) {}
+ 
+@@ -1029,15 +1240,26 @@ HalGPIO::WakeupReason HalGPIO::getWakeupReason() const {
+   }
+   return WakeupReason::Other;
+ }
+-bool HalGPIO::isUsbConnected() const { return true; }
++bool HalGPIO::isUsbConnected() const { return sim_bridge::charging(); }
+ bool HalGPIO::wasUsbStateChanged() const { return false; }
+ void HalGPIO::startDeepSleep() {
+   clearButtonState();
++  if (sim_bridge::active())
++    sim_bridge::sendState(0, 0, false, true);
+ 
+   while (true) {
+     processSyntheticEvents();
+     if (quitRequested.load())
+       return;
++    sim_bridge::Event event;
++    while (sim_bridge::peek(event)) {
++      sim_bridge::drop();
++      // Only the power key wakes the device from deep sleep.
++      if (event.kind == 'P' && event.down && std::strcmp(event.key, "nguon") == 0) {
++        clearButtonState();
++        SimulatorLifecycle::rebootAsPowerWake();
++      }
++    }
+     for (int button = 0; button < NUM_BUTTONS; button++) {
+       if (syntheticButtonDown[button]) {
+         clearButtonState();
+diff --git a/src/HalGPIO.h b/src/HalGPIO.h
+index 0254b74..20e17a4 100644
+--- a/src/HalGPIO.h
++++ b/src/HalGPIO.h
+@@ -93,7 +93,8 @@ public:
+   unsigned long lastTouchHeldMs() const;
+   bool wasSwipe(float &nxStart, float &nyStart, float &nxEnd,
+                 float &nyEnd) const;
+-  bool wasPinch(float &scale) const { (void)scale; return false; }
++  // Two fingers exist only through the bridge (SimBridge.h).
++  bool wasPinch(float &scale) const;
+   bool wasTouchActivity() const;
+   // Serial CMD:TAP hook. Host serial has no input; use the input script's TAP.
+   bool injectTap(float nx, float ny, unsigned long holdMs) {
+diff --git a/src/HalPowerManager.cpp b/src/HalPowerManager.cpp
+index 5c9c0c3..9fd083e 100644
+--- a/src/HalPowerManager.cpp
++++ b/src/HalPowerManager.cpp
+@@ -1,6 +1,7 @@
+ #include "HalPowerManager.h"
+ 
+ #include "HalGPIO.h"
++#include "SimBridge.h"
+ #include "SimulatorLifecycle.h"
+ 
+ HalPowerManager powerManager;
+@@ -20,7 +21,9 @@ bool HalPowerManager::holdWhileUsbPowered(
+ }
+ #endif
+ void HalPowerManager::setPowerSaving(bool enable) {}
+-uint16_t HalPowerManager::getBatteryPercentage() const { return 100; }
++uint16_t HalPowerManager::getBatteryPercentage() const {
++  return static_cast<uint16_t>(sim_bridge::batteryPercent());
++}
+ bool HalPowerManager::readBatteryPercentage(uint16_t &percent) const {
+   percent = getBatteryPercentage();
+   return true;
+diff --git a/src/HalStorage.cpp b/src/HalStorage.cpp
+index b47cd23..ba11611 100644
+--- a/src/HalStorage.cpp
++++ b/src/HalStorage.cpp
+@@ -1,609 +1,643 @@
+-#include "HalStorage.h"
+-
+-#include "SimulatorStorageRoot.h"
+-
+-#include <dirent.h>
+-#include <fcntl.h>
+-#include <sys/stat.h>
+-#ifndef _WIN32
+-#include <sys/statvfs.h>
+-#endif
+-#include <unistd.h>
+-
+-#include "SimPosixCompat.h"
+-#include "SimWin32.h"
+-
+-#include <cerrno>
+-#include <cstdio>
+-#include <cstdlib>
+-#include <cstring>
+-#ifdef _WIN32
+-#include <filesystem>
+-#include <system_error>
+-#endif
+-#include <limits>
+-#include <sstream>
+-#include <vector>
+-
+-HalStorage HalStorage::instance;
+-HalStorage::HalStorage() {}
+-
+-namespace {
+-using crosspoint_simulator::storageRoot;
+-
+-bool containsUnsafeSegment(const std::string &path) {
+-  std::stringstream stream(path);
+-  std::string segment;
+-  while (std::getline(stream, segment, '/')) {
+-    if (segment == "..") {
+-      return true;
+-    }
+-  }
+-  return false;
+-}
+-
+-std::string resolveStoragePath(const char *path) {
+-  std::string logical = path ? std::string(path) : std::string("/");
+-  if (logical.empty()) {
+-    logical = "/";
+-  }
+-#ifdef _WIN32
+-  // Windows also splits paths at '\', so "..\x" would leave the SD root.
+-  for (char &character : logical) {
+-    if (character == '\\')
+-      character = '/';
+-  }
+-#endif
+-  if (containsUnsafeSegment(logical)) {
+-    fprintf(stderr, "[SIM] rejected unsafe storage path: %s\n",
+-            logical.c_str());
+-    return {};
+-  }
+-  while (!logical.empty() && logical.front() == '/') {
+-    logical.erase(logical.begin());
+-  }
+-
+-  std::string root = storageRoot();
+-  while (root.size() > 1 && root.back() == '/') {
+-    root.pop_back();
+-  }
+-  if (logical.empty()) {
+-    return root;
+-  }
+-  return root + "/" + logical;
+-}
+-
+-bool ensureParentDirectories(const std::string &full) {
+-  const size_t slash = full.find_last_of('/');
+-  if (slash == std::string::npos) {
+-    return true;
+-  }
+-  const std::string parent = full.substr(0, slash);
+-  if (parent.empty()) {
+-    return true;
+-  }
+-  for (size_t i = 1; i < parent.size(); ++i) {
+-    if (parent[i] == '/') {
+-      ::mkdir(parent.substr(0, i).c_str(), 0777);
+-    }
+-  }
+-  return ::mkdir(parent.c_str(), 0777) == 0 || errno == EEXIST;
+-}
+-} // namespace
+-
+-bool HalStorage::begin() {
+-  const std::string root = storageRoot();
+-  for (size_t i = 1; i < root.size(); ++i) {
+-    if (root[i] == '/') {
+-      ::mkdir(root.substr(0, i).c_str(), 0777);
+-    }
+-  }
+-  return ::mkdir(root.c_str(), 0777) == 0 || errno == EEXIST;
+-}
+-bool HalStorage::ready() const { return true; }
+-bool HalStorage::beginUsbDrive() { return false; }
+-bool HalStorage::disconnectUsbDriveHost() { return false; }
+-void HalStorage::endUsbDrive() {}
+-UsbDriveState HalStorage::usbDriveState() const {
+-  return UsbDriveState::Unsupported;
+-}
+-bool HalStorage::usbDriveHostSuspended() const { return false; }
+-
+-class HalFile::Impl {
+-public:
+-  int fd = -1;
+-  std::string path;
+-  DIR *dir = nullptr;
+-  size_t directoryPosition = 0;
+-
+-  bool open(const char *p, int flags) {
+-    path = p;
+-    // The simulator's FsApiConstants.h just includes <fcntl.h> and typedef int
+-    // oflag_t, so all O_* constants are already native POSIX values — pass them
+-    // straight through.
+-    fd = ::open(path.c_str(), flags | SIM_OPEN_BINARY, 0666);
+-    if (fd < 0) {
+-      fprintf(stderr, "[SIM] open failed: %s (flags=0x%x errno=%d %s)\n",
+-              path.c_str(), flags, errno, strerror(errno));
+-    }
+-    return fd >= 0;
+-  }
+-
+-  bool openAsDir(const char *p) {
+-    path = p;
+-    dir = opendir(p);
+-    directoryPosition = 0;
+-    return dir != nullptr;
+-  }
+-
+-  bool isDir() const { return dir != nullptr; }
+-  bool isOpen() const { return fd >= 0 || dir != nullptr; }
+-};
+-
+-HalFile::HalFile() : impl(new Impl()) {}
+-HalFile::~HalFile() {
+-  if (impl && impl->fd >= 0) {
+-    ::close(impl->fd);
+-    impl->fd = -1;
+-  }
+-}
+-HalFile::HalFile(HalFile &&other) : impl(std::move(other.impl)) {}
+-HalFile &HalFile::operator=(HalFile &&other) {
+-  if (this != &other) {
+-    if (impl && impl->fd >= 0) {
+-      ::close(impl->fd);
+-      impl->fd = -1;
+-    }
+-    impl = std::move(other.impl);
+-  }
+-  return *this;
+-}
+-
+-void HalFile::flush() {
+-  if (impl && impl->fd >= 0)
+-    fsync(impl->fd);
+-}
+-bool HalFile::sync() {
+-  if (!impl || impl->fd < 0)
+-    return false;
+-  return fsync(impl->fd) == 0;
+-}
+-size_t HalFile::getName(char *name, size_t len) {
+-  if (!impl || impl->path.empty())
+-    return 0;
+-  size_t slash = impl->path.rfind('/');
+-  std::string fname =
+-      (slash == std::string::npos) ? impl->path : impl->path.substr(slash + 1);
+-  size_t n = std::min(fname.size(), len - 1);
+-  memcpy(name, fname.c_str(), n);
+-  name[n] = '\0';
+-  return n;
+-}
+-size_t HalFile::size() {
+-  if (!impl || impl->fd < 0)
+-    return 0;
+-  off_t cur = lseek(impl->fd, 0, SEEK_CUR);
+-  off_t end = lseek(impl->fd, 0, SEEK_END);
+-  lseek(impl->fd, cur, SEEK_SET);
+-  return end < 0 ? 0 : (size_t)end;
+-}
+-size_t HalFile::fileSize() { return size(); }
+-uint64_t HalFile::fileSize64() { return size(); }
+-uint32_t HalFile::modificationTime() {
+-  if (!impl || impl->path.empty())
+-    return 0;
+-
+-  struct stat info{};
+-  const int result = (impl->fd >= 0) ? fstat(impl->fd, &info)
+-                                     : stat(impl->path.c_str(), &info);
+-  return result == 0 ? static_cast<uint32_t>(info.st_mtime) : 0;
+-}
+-bool HalFile::seek(size_t pos) {
+-  if (!impl || impl->fd < 0)
+-    return false;
+-  return lseek(impl->fd, (off_t)pos, SEEK_SET) >= 0;
+-}
+-bool HalFile::seek64(uint64_t pos) {
+-  if (!impl || impl->fd < 0)
+-    return false;
+-  if (pos > static_cast<uint64_t>(std::numeric_limits<off_t>::max()))
+-    return false;
+-  return lseek(impl->fd, static_cast<off_t>(pos), SEEK_SET) >= 0;
+-}
+-bool HalFile::seekCur(int64_t offset) {
+-  if (!impl || impl->fd < 0)
+-    return false;
+-  return lseek(impl->fd, (off_t)offset, SEEK_CUR) >= 0;
+-}
+-bool HalFile::seekSet(size_t offset) {
+-  if (!impl) return false;
+-  if (impl->dir) {
+-    // LibraryBuilder closes a parent directory while it walks a child, then
+-    // reopens and resumes it. A POSIX telldir cookie is not valid for a new
+-    // stream, so replay the stable count of raw directory entries instead.
+-    rewinddir(impl->dir);
+-    for (size_t i = 0; i < offset; ++i) {
+-      if (readdir(impl->dir) == nullptr) return false;
+-    }
+-    impl->directoryPosition = offset;
+-    return true;
+-  }
+-  if (impl->fd < 0) return false;
+-  return lseek(impl->fd, (off_t)offset, SEEK_SET) >= 0;
+-}
+-bool HalFile::truncate(uint64_t length) {
+-  if (!impl || impl->fd < 0 ||
+-      length > static_cast<uint64_t>(std::numeric_limits<off_t>::max()))
+-    return false;
+-  return ftruncate(impl->fd, static_cast<off_t>(length)) == 0;
+-}
+-int HalFile::available() const {
+-  if (!impl || impl->fd < 0)
+-    return 0;
+-  off_t cur = lseek(impl->fd, 0, SEEK_CUR);
+-  off_t end = lseek(impl->fd, 0, SEEK_END);
+-  lseek(impl->fd, cur, SEEK_SET);
+-  return (int)(end - cur);
+-}
+-size_t HalFile::position() const {
+-  if (!impl) return 0;
+-  if (impl->dir) return impl->directoryPosition;
+-  if (impl->fd < 0) return 0;
+-  off_t pos = lseek(impl->fd, 0, SEEK_CUR);
+-  return pos < 0 ? 0 : (size_t)pos;
+-}
+-int HalFile::read(void *buf, size_t count) {
+-  if (!impl || impl->fd < 0)
+-    return -1;
+-  ssize_t n = ::read(impl->fd, buf, count);
+-  return (int)n;
+-}
+-int HalFile::read() {
+-  if (!impl || impl->fd < 0)
+-    return -1;
+-  uint8_t c;
+-  return (::read(impl->fd, &c, 1) == 1) ? c : -1;
+-}
+-size_t HalFile::write(const void *buf, size_t count) {
+-  if (!impl || impl->fd < 0)
+-    return 0;
+-  ssize_t n = ::write(impl->fd, buf, count);
+-  return n < 0 ? 0 : (size_t)n;
+-}
+-size_t HalFile::write(const uint8_t *buf, size_t count) {
+-  return write(static_cast<const void *>(buf), count);
+-}
+-size_t HalFile::write(uint8_t b) {
+-  if (!impl || impl->fd < 0)
+-    return 0;
+-  return (::write(impl->fd, &b, 1) == 1) ? 1 : 0;
+-}
+-bool HalFile::rename(const char *newPath) {
+-  if (!impl || impl->path.empty()) {
+-    return false;
+-  }
+-  const std::string resolved = resolveStoragePath(newPath);
+-  if (resolved.empty()) {
+-    return false;
+-  }
+-  close();
+-  ensureParentDirectories(resolved);
+-  return ::rename(impl->path.c_str(), resolved.c_str()) == 0;
+-}
+-bool HalFile::isDirectory() const { return impl && impl->isDir(); }
+-void HalFile::rewindDirectory() {
+-  if (impl && impl->dir) {
+-    rewinddir(impl->dir);
+-    impl->directoryPosition = 0;
+-  }
+-}
+-bool HalFile::close() {
+-  if (!impl)
+-    return true;
+-  if (impl->dir) {
+-    closedir(impl->dir);
+-    impl->dir = nullptr;
+-  }
+-  if (impl->fd >= 0) {
+-    ::close(impl->fd);
+-    impl->fd = -1;
+-  }
+-  return true;
+-}
+-HalFile HalFile::openNextFile() {
+-  if (!impl || !impl->dir)
+-    return HalFile();
+-  while (true) {
+-    struct dirent *entry = readdir(impl->dir);
+-    if (!entry)
+-      return HalFile();
+-    ++impl->directoryPosition;
+-    if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0)
+-      continue; // skip . and ..
+-
+-    std::string childFsPath = impl->path;
+-    if (childFsPath.back() != '/')
+-      childFsPath += '/';
+-    childFsPath += entry->d_name;
+-
+-    HalFile child;
+-    struct stat st;
+-    if (stat(childFsPath.c_str(), &st) != 0)
+-      continue;
+-
+-    if (S_ISDIR(st.st_mode)) {
+-      child.impl->openAsDir(childFsPath.c_str());
+-    } else {
+-      child.impl->open(childFsPath.c_str(), O_RDONLY);
+-    }
+-    return child;
+-  }
+-}
+-bool HalFile::isOpen() const {
+-  if (!impl)
+-    return false;
+-  return impl->isOpen();
+-}
+-HalFile::operator bool() const { return isOpen(); }
+-
+-HalFile HalStorage::open(const char *path, const oflag_t oflag) {
+-  std::string full = resolveStoragePath(path);
+-  HalFile f;
+-  if (full.empty()) {
+-    return f;
+-  }
+-  if ((oflag & O_CREAT) != 0) {
+-    ensureParentDirectories(full);
+-  }
+-  struct stat st;
+-  if (stat(full.c_str(), &st) == 0 && S_ISDIR(st.st_mode)) {
+-    f.impl->openAsDir(full.c_str());
+-  } else {
+-    f.impl->open(full.c_str(), oflag);
+-  }
+-  return f;
+-}
+-bool HalStorage::mkdir(const char *path, const bool /*pFlag*/) {
+-  std::string full = resolveStoragePath(path);
+-  if (full.empty()) {
+-    return false;
+-  }
+-  // Create all intermediate directories (mkdir -p semantics).
+-  for (size_t i = 1; i < full.size(); ++i) {
+-    if (full[i] == '/') {
+-      ::mkdir(full.substr(0, i).c_str(),
+-              0777); // ignore errors (may already exist)
+-    }
+-  }
+-  return ::mkdir(full.c_str(), 0777) == 0 || errno == EEXIST;
+-}
+-bool HalStorage::exists(const char *path) {
+-  std::string full = resolveStoragePath(path);
+-  if (full.empty()) {
+-    return false;
+-  }
+-  struct stat buffer;
+-  return (stat(full.c_str(), &buffer) == 0);
+-}
+-bool HalStorage::remove(const char *path) {
+-  std::string full = resolveStoragePath(path);
+-  if (full.empty()) {
+-    return false;
+-  }
+-  return ::remove(full.c_str()) == 0;
+-}
+-bool HalStorage::rename(const char *oldPath, const char *newPath) {
+-  std::string o = resolveStoragePath(oldPath);
+-  std::string n = resolveStoragePath(newPath);
+-  if (o.empty() || n.empty()) {
+-    return false;
+-  }
+-  ensureParentDirectories(n);
+-  return ::rename(o.c_str(), n.c_str()) == 0;
+-}
+-bool HalStorage::replaceFile(const char *tmpPath, const char *path) {
+-#ifdef _WIN32
+-  // rename() cannot overwrite on Windows. MoveFileEx replaces the destination
+-  // in one step and leaves it as it was if the move fails.
+-  const std::string from = resolveStoragePath(tmpPath);
+-  const std::string to = resolveStoragePath(path);
+-  if (from.empty() || to.empty()) {
+-    return false;
+-  }
+-  ensureParentDirectories(to);
+-  return sim_win32::replaceFile(from, to);
+-#else
+-  return rename(tmpPath, path);
+-#endif
+-}
+-static bool removeDirRecursive(const std::string &full) {
+-  DIR *d = opendir(full.c_str());
+-  if (!d)
+-    return ::remove(full.c_str()) == 0; // might be a plain file
+-  struct dirent *entry;
+-  while ((entry = readdir(d)) != nullptr) {
+-    if (entry->d_name[0] == '.')
+-      continue;
+-    std::string child = full + "/" + entry->d_name;
+-    struct stat st;
+-    if (stat(child.c_str(), &st) == 0 && S_ISDIR(st.st_mode)) {
+-      removeDirRecursive(child);
+-    } else {
+-      ::remove(child.c_str());
+-    }
+-  }
+-  closedir(d);
+-  return ::rmdir(full.c_str()) == 0;
+-}
+-
+-bool HalStorage::rmdir(const char *path) {
+-  std::string full = resolveStoragePath(path);
+-  if (full.empty()) {
+-    return false;
+-  }
+-  return removeDirRecursive(full);
+-}
+-bool HalStorage::removeDir(const char *path) {
+-  std::string full = resolveStoragePath(path);
+-  if (full.empty()) {
+-    return false;
+-  }
+-  return removeDirRecursive(full);
+-}
+-
+-String HalStorage::readFile(const char *path) {
+-  HalFile f = open(path, O_RDONLY);
+-  if (!f)
+-    return String("");
+-  size_t s = f.size();
+-  std::string content(s, '\0');
+-  f.read((void *)content.data(), s);
+-  return String(content);
+-}
+-bool HalStorage::readFileToStream(const char *path, Print &out,
+-                                  size_t chunkSize) {
+-  HalFile f = open(path, O_RDONLY);
+-  if (!f)
+-    return false;
+-  std::vector<char> buf(chunkSize);
+-  int n;
+-  while ((n = f.read(buf.data(), chunkSize)) > 0) {
+-    out.write(reinterpret_cast<const uint8_t *>(buf.data()), n);
+-  }
+-  return true;
+-}
+-size_t HalStorage::readFileToBuffer(const char *path, char *buffer,
+-                                    size_t bufferSize, size_t maxBytes) {
+-  HalFile f = open(path, O_RDONLY);
+-  if (!f)
+-    return 0;
+-  size_t toRead = bufferSize - 1;
+-  if (maxBytes > 0 && maxBytes < toRead)
+-    toRead = maxBytes;
+-  int n = f.read(buffer, toRead);
+-  if (n < 0)
+-    n = 0;
+-  buffer[n] = '\0';
+-  return n;
+-}
+-bool HalStorage::readFileToString(const char *moduleName,
+-                                  const std::string &path, size_t cap,
+-                                  std::string &out) {
+-  out.clear();
+-  HalFile file;
+-  if (!openFileForRead(moduleName, path, file) || file.isDirectory())
+-    return false;
+-  const size_t size = file.fileSize();
+-  if (size == 0 || size > cap)
+-    return false;
+-  out.resize(size);
+-  if (file.read(out.data(), size) != static_cast<int>(size)) {
+-    out.clear();
+-    return false;
+-  }
+-  return true;
+-}
+-bool HalStorage::writeFile(const char *path, const String &content) {
+-  HalFile f = open(path, O_WRONLY | O_CREAT | O_TRUNC);
+-  if (!f)
+-    return false;
+-  f.write(content.c_str(), content.length());
+-  return true;
+-}
+-bool HalStorage::ensureDirectoryExists(const char *path) { return mkdir(path); }
+-
+-bool HalStorage::openFileForRead(const char *moduleName, const char *path,
+-                                 HalFile &file) {
+-  file = open(path, O_RDONLY);
+-  return file.isOpen();
+-}
+-bool HalStorage::openFileForRead(const char *moduleName,
+-                                 const std::string &path, HalFile &file) {
+-  return openFileForRead(moduleName, path.c_str(), file);
+-}
+-bool HalStorage::openFileForRead(const char *moduleName, const String &path,
+-                                 HalFile &file) {
+-  return openFileForRead(moduleName, path.c_str(), file);
+-}
+-bool HalStorage::openFileForWrite(const char *moduleName, const char *path,
+-                                  HalFile &file) {
+-  // O_RDWR, not O_WRONLY, to match SDCardManager::openFileForWrite on device
+-  // (O_RDWR | O_CREAT | O_TRUNC). Firmware reads back from a write handle while
+-  // it is still open -- Section::loadPageDuringBuild seeks into the .bin it is
+-  // building to render an already-written page. On a write-only fd that read
+-  // fails and the page renders blank.
+-  file = open(path, O_RDWR | O_CREAT | O_TRUNC);
+-  return file.isOpen();
+-}
+-bool HalStorage::openFileForWrite(const char *moduleName,
+-                                  const std::string &path, HalFile &file) {
+-  return openFileForWrite(moduleName, path.c_str(), file);
+-}
+-bool HalStorage::openFileForWrite(const char *moduleName, const String &path,
+-                                  HalFile &file) {
+-  return openFileForWrite(moduleName, path.c_str(), file);
+-}
+-
+-std::vector<String> HalStorage::listFiles(const char *path, int maxFiles) {
+-  std::vector<String> result;
+-  std::string full = resolveStoragePath(path);
+-  if (full.empty()) {
+-    return result;
+-  }
+-  DIR *dir = opendir(full.c_str());
+-  if (!dir)
+-    return result;
+-  struct dirent *entry;
+-  while ((entry = readdir(dir)) != nullptr && (int)result.size() < maxFiles) {
+-    if (entry->d_name[0] == '.')
+-      continue; // skip . and ..
+-    result.push_back(String(entry->d_name));
+-  }
+-  closedir(dir);
+-  return result;
+-}
+-
+-#ifdef _WIN32
+-// No statvfs on Windows; std::filesystem::space() reads the same volume
+-// figures (GetDiskFreeSpaceEx) without pulling <windows.h> into this file.
+-uint64_t HalStorage::sdTotalBytes() {
+-  std::error_code ec;
+-  const auto info = std::filesystem::space(resolveStoragePath(NULL), ec);
+-  return ec ? 0 : static_cast<uint64_t>(info.capacity);
+-}
+-
+-bool HalStorage::sdUsedBytes(uint64_t& usedBytes) {
+-  std::error_code ec;
+-  const auto info = std::filesystem::space(resolveStoragePath(NULL), ec);
+-  if (ec) {
+-    usedBytes = 0;
+-    return false;
+-  }
+-  usedBytes = static_cast<uint64_t>(info.capacity - info.free);
+-  return true;
+-}
+-#else
+-uint64_t HalStorage::sdTotalBytes() {
+-  struct statvfs vfs;
+-  
+-  if (statvfs(resolveStoragePath(NULL).c_str(), &vfs) != 0) {
+-    return 0;
+-  }
+-  
+-  return (uint64_t)vfs.f_blocks * ((vfs.f_frsize != 0) ? vfs.f_frsize : vfs.f_bsize);
+-}
+-
+-bool HalStorage::sdUsedBytes(uint64_t& usedBytes) {
+-  struct statvfs vfs;
+-
+-  if (statvfs(resolveStoragePath(NULL).c_str(), &vfs) != 0) {
+-    usedBytes = 0;
+-    return false;
+-  }
+-
+-  uint64_t bsize = (vfs.f_frsize != 0) ? vfs.f_frsize : vfs.f_bsize;
+-  usedBytes = (uint64_t)(vfs.f_blocks - vfs.f_bfree) * bsize;
+-
+-  return true;
+-}
+-#endif
++#include "HalStorage.h"
++
++#include "SimulatorStorageRoot.h"
++
++#include <dirent.h>
++#include <fcntl.h>
++#include <sys/stat.h>
++#ifndef _WIN32
++#include <sys/statvfs.h>
++#endif
++#include <unistd.h>
++
++#include "SimPosixCompat.h"
++#include "SimWin32.h"
++
++#include <cerrno>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#ifdef _WIN32
++#include <filesystem>
++#include <system_error>
++#endif
++#include <limits>
++#include <sstream>
++#include <vector>
++
++HalStorage HalStorage::instance;
++HalStorage::HalStorage() {}
++
++namespace {
++using crosspoint_simulator::storageRoot;
++
++bool containsUnsafeSegment(const std::string &path) {
++  std::stringstream stream(path);
++  std::string segment;
++  while (std::getline(stream, segment, '/')) {
++    if (segment == "..") {
++      return true;
++    }
++  }
++  return false;
++}
++
++std::string resolveStoragePath(const char *path) {
++  std::string logical = path ? std::string(path) : std::string("/");
++  if (logical.empty()) {
++    logical = "/";
++  }
++#ifdef _WIN32
++  // Windows also splits paths at '\', so "..\x" would leave the SD root.
++  for (char &character : logical) {
++    if (character == '\\')
++      character = '/';
++  }
++#endif
++  if (containsUnsafeSegment(logical)) {
++    fprintf(stderr, "[SIM] rejected unsafe storage path: %s\n",
++            logical.c_str());
++    return {};
++  }
++  while (!logical.empty() && logical.front() == '/') {
++    logical.erase(logical.begin());
++  }
++
++  std::string root = storageRoot();
++  while (root.size() > 1 && root.back() == '/') {
++    root.pop_back();
++  }
++  if (logical.empty()) {
++    return root;
++  }
++  return root + "/" + logical;
++}
++
++bool ensureParentDirectories(const std::string &full) {
++  const size_t slash = full.find_last_of('/');
++  if (slash == std::string::npos) {
++    return true;
++  }
++  const std::string parent = full.substr(0, slash);
++  if (parent.empty()) {
++    return true;
++  }
++  for (size_t i = 1; i < parent.size(); ++i) {
++    if (parent[i] == '/') {
++      ::mkdir(parent.substr(0, i).c_str(), 0777);
++    }
++  }
++  return ::mkdir(parent.c_str(), 0777) == 0 || errno == EEXIST;
++}
++} // namespace
++
++bool HalStorage::begin() {
++  const std::string root = storageRoot();
++  for (size_t i = 1; i < root.size(); ++i) {
++    if (root[i] == '/') {
++      ::mkdir(root.substr(0, i).c_str(), 0777);
++    }
++  }
++  return ::mkdir(root.c_str(), 0777) == 0 || errno == EEXIST;
++}
++bool HalStorage::ready() const { return true; }
++bool HalStorage::beginUsbDrive() { return false; }
++bool HalStorage::disconnectUsbDriveHost() { return false; }
++void HalStorage::endUsbDrive() {}
++UsbDriveState HalStorage::usbDriveState() const {
++  return UsbDriveState::Unsupported;
++}
++bool HalStorage::usbDriveHostSuspended() const { return false; }
++
++class HalFile::Impl {
++public:
++  int fd = -1;
++  std::string path;
++  DIR *dir = nullptr;
++  size_t directoryPosition = 0;
++  // The device keeps no Impl until storage hands out a file, and asserts on
++  // every call made before that. Track it so such calls stop here as well.
++  bool handedOut = false;
++
++  bool open(const char *p, int flags) {
++    path = p;
++    // The simulator's FsApiConstants.h just includes <fcntl.h> and typedef int
++    // oflag_t, so all O_* constants are already native POSIX values — pass them
++    // straight through.
++    fd = ::open(path.c_str(), flags | SIM_OPEN_BINARY, 0666);
++    if (fd < 0) {
++      fprintf(stderr, "[SIM] open failed: %s (flags=0x%x errno=%d %s)\n",
++              path.c_str(), flags, errno, strerror(errno));
++    }
++    return fd >= 0;
++  }
++
++  bool openAsDir(const char *p) {
++    path = p;
++    dir = opendir(p);
++    directoryPosition = 0;
++    return dir != nullptr;
++  }
++
++  bool isDir() const { return dir != nullptr; }
++  bool isOpen() const { return fd >= 0 || dir != nullptr; }
++};
++
++HalFile::HalFile() : impl(new Impl()) {}
++#define REQUIRE_HANDED_OUT()                                                   \
++  do {                                                                         \
++    if (!impl || !impl->handedOut) {                                           \
++      fprintf(stderr,                                                          \
++              "[SIM] assert failed: HalFile::%s on a file never opened "       \
++              "(the device reboots here)\n",                                   \
++              __func__);                                                       \
++      fflush(stderr);                                                          \
++      abort();                                                                 \
++    }                                                                          \
++  } while (0)
++HalFile::~HalFile() {
++  if (impl && impl->fd >= 0) {
++    ::close(impl->fd);
++    impl->fd = -1;
++  }
++}
++HalFile::HalFile(HalFile &&other) : impl(std::move(other.impl)) {}
++HalFile &HalFile::operator=(HalFile &&other) {
++  if (this != &other) {
++    if (impl && impl->fd >= 0) {
++      ::close(impl->fd);
++      impl->fd = -1;
++    }
++    impl = std::move(other.impl);
++  }
++  return *this;
++}
++
++void HalFile::flush() {
++  REQUIRE_HANDED_OUT();
++  if (impl && impl->fd >= 0)
++    fsync(impl->fd);
++}
++bool HalFile::sync() {
++  if (!impl || impl->fd < 0)
++    return false;
++  return fsync(impl->fd) == 0;
++}
++size_t HalFile::getName(char *name, size_t len) {
++  REQUIRE_HANDED_OUT();
++  if (!impl || impl->path.empty())
++    return 0;
++  size_t slash = impl->path.rfind('/');
++  std::string fname =
++      (slash == std::string::npos) ? impl->path : impl->path.substr(slash + 1);
++  size_t n = std::min(fname.size(), len - 1);
++  memcpy(name, fname.c_str(), n);
++  name[n] = '\0';
++  return n;
++}
++size_t HalFile::size() {
++  REQUIRE_HANDED_OUT();
++  if (!impl || impl->fd < 0)
++    return 0;
++  off_t cur = lseek(impl->fd, 0, SEEK_CUR);
++  off_t end = lseek(impl->fd, 0, SEEK_END);
++  lseek(impl->fd, cur, SEEK_SET);
++  return end < 0 ? 0 : (size_t)end;
++}
++size_t HalFile::fileSize() { return size(); }
++uint64_t HalFile::fileSize64() { return size(); }
++uint32_t HalFile::modificationTime() {
++  if (!impl || impl->path.empty())
++    return 0;
++
++  struct stat info{};
++  const int result = (impl->fd >= 0) ? fstat(impl->fd, &info)
++                                     : stat(impl->path.c_str(), &info);
++  return result == 0 ? static_cast<uint32_t>(info.st_mtime) : 0;
++}
++bool HalFile::seek(size_t pos) {
++  REQUIRE_HANDED_OUT();
++  if (!impl || impl->fd < 0)
++    return false;
++  return lseek(impl->fd, (off_t)pos, SEEK_SET) >= 0;
++}
++bool HalFile::seek64(uint64_t pos) {
++  REQUIRE_HANDED_OUT();
++  if (!impl || impl->fd < 0)
++    return false;
++  if (pos > static_cast<uint64_t>(std::numeric_limits<off_t>::max()))
++    return false;
++  return lseek(impl->fd, static_cast<off_t>(pos), SEEK_SET) >= 0;
++}
++bool HalFile::seekCur(int64_t offset) {
++  REQUIRE_HANDED_OUT();
++  if (!impl || impl->fd < 0)
++    return false;
++  return lseek(impl->fd, (off_t)offset, SEEK_CUR) >= 0;
++}
++bool HalFile::seekSet(size_t offset) {
++  REQUIRE_HANDED_OUT();
++  if (!impl) return false;
++  if (impl->dir) {
++    // LibraryBuilder closes a parent directory while it walks a child, then
++    // reopens and resumes it. A POSIX telldir cookie is not valid for a new
++    // stream, so replay the stable count of raw directory entries instead.
++    rewinddir(impl->dir);
++    for (size_t i = 0; i < offset; ++i) {
++      if (readdir(impl->dir) == nullptr) return false;
++    }
++    impl->directoryPosition = offset;
++    return true;
++  }
++  if (impl->fd < 0) return false;
++  return lseek(impl->fd, (off_t)offset, SEEK_SET) >= 0;
++}
++bool HalFile::truncate(uint64_t length) {
++  REQUIRE_HANDED_OUT();
++  if (!impl || impl->fd < 0 ||
++      length > static_cast<uint64_t>(std::numeric_limits<off_t>::max()))
++    return false;
++  return ftruncate(impl->fd, static_cast<off_t>(length)) == 0;
++}
++int HalFile::available() const {
++  REQUIRE_HANDED_OUT();
++  if (!impl || impl->fd < 0)
++    return 0;
++  off_t cur = lseek(impl->fd, 0, SEEK_CUR);
++  off_t end = lseek(impl->fd, 0, SEEK_END);
++  lseek(impl->fd, cur, SEEK_SET);
++  return (int)(end - cur);
++}
++size_t HalFile::position() const {
++  REQUIRE_HANDED_OUT();
++  if (!impl) return 0;
++  if (impl->dir) return impl->directoryPosition;
++  if (impl->fd < 0) return 0;
++  off_t pos = lseek(impl->fd, 0, SEEK_CUR);
++  return pos < 0 ? 0 : (size_t)pos;
++}
++int HalFile::read(void *buf, size_t count) {
++  REQUIRE_HANDED_OUT();
++  if (!impl || impl->fd < 0)
++    return -1;
++  ssize_t n = ::read(impl->fd, buf, count);
++  return (int)n;
++}
++int HalFile::read() {
++  REQUIRE_HANDED_OUT();
++  if (!impl || impl->fd < 0)
++    return -1;
++  uint8_t c;
++  return (::read(impl->fd, &c, 1) == 1) ? c : -1;
++}
++size_t HalFile::write(const void *buf, size_t count) {
++  REQUIRE_HANDED_OUT();
++  if (!impl || impl->fd < 0)
++    return 0;
++  ssize_t n = ::write(impl->fd, buf, count);
++  return n < 0 ? 0 : (size_t)n;
++}
++size_t HalFile::write(const uint8_t *buf, size_t count) {
++  return write(static_cast<const void *>(buf), count);
++}
++size_t HalFile::write(uint8_t b) {
++  REQUIRE_HANDED_OUT();
++  if (!impl || impl->fd < 0)
++    return 0;
++  return (::write(impl->fd, &b, 1) == 1) ? 1 : 0;
++}
++bool HalFile::rename(const char *newPath) {
++  if (!impl || impl->path.empty()) {
++    return false;
++  }
++  const std::string resolved = resolveStoragePath(newPath);
++  if (resolved.empty()) {
++    return false;
++  }
++  close();
++  ensureParentDirectories(resolved);
++  return ::rename(impl->path.c_str(), resolved.c_str()) == 0;
++}
++bool HalFile::isDirectory() const { REQUIRE_HANDED_OUT(); return impl && impl->isDir(); }
++void HalFile::rewindDirectory() {
++  REQUIRE_HANDED_OUT();
++  if (impl && impl->dir) {
++    rewinddir(impl->dir);
++    impl->directoryPosition = 0;
++  }
++}
++bool HalFile::close() {
++  if (!impl)
++    return true;
++  if (impl->dir) {
++    closedir(impl->dir);
++    impl->dir = nullptr;
++  }
++  if (impl->fd >= 0) {
++    ::close(impl->fd);
++    impl->fd = -1;
++  }
++  return true;
++}
++HalFile HalFile::openNextFile() {
++  REQUIRE_HANDED_OUT();
++  HalFile none;
++  none.impl->handedOut = true;
++  if (!impl || !impl->dir)
++    return none;
++  while (true) {
++    struct dirent *entry = readdir(impl->dir);
++    if (!entry)
++      return none;
++    ++impl->directoryPosition;
++    if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0)
++      continue; // skip . and ..
++
++    std::string childFsPath = impl->path;
++    if (childFsPath.back() != '/')
++      childFsPath += '/';
++    childFsPath += entry->d_name;
++
++    HalFile child;
++    child.impl->handedOut = true;
++    struct stat st;
++    if (stat(childFsPath.c_str(), &st) != 0)
++      continue;
++
++    if (S_ISDIR(st.st_mode)) {
++      child.impl->openAsDir(childFsPath.c_str());
++    } else {
++      child.impl->open(childFsPath.c_str(), O_RDONLY);
++    }
++    return child;
++  }
++}
++bool HalFile::isOpen() const {
++  if (!impl)
++    return false;
++  return impl->isOpen();
++}
++HalFile::operator bool() const { return isOpen(); }
++
++HalFile HalStorage::open(const char *path, const oflag_t oflag) {
++  std::string full = resolveStoragePath(path);
++  HalFile f;
++  f.impl->handedOut = true;
++  if (full.empty()) {
++    return f;
++  }
++  if ((oflag & O_CREAT) != 0) {
++    ensureParentDirectories(full);
++  }
++  struct stat st;
++  if (stat(full.c_str(), &st) == 0 && S_ISDIR(st.st_mode)) {
++    f.impl->openAsDir(full.c_str());
++  } else {
++    f.impl->open(full.c_str(), oflag);
++  }
++  return f;
++}
++bool HalStorage::mkdir(const char *path, const bool /*pFlag*/) {
++  std::string full = resolveStoragePath(path);
++  if (full.empty()) {
++    return false;
++  }
++  // Create all intermediate directories (mkdir -p semantics).
++  for (size_t i = 1; i < full.size(); ++i) {
++    if (full[i] == '/') {
++      ::mkdir(full.substr(0, i).c_str(),
++              0777); // ignore errors (may already exist)
++    }
++  }
++  return ::mkdir(full.c_str(), 0777) == 0 || errno == EEXIST;
++}
++bool HalStorage::exists(const char *path) {
++  std::string full = resolveStoragePath(path);
++  if (full.empty()) {
++    return false;
++  }
++  struct stat buffer;
++  return (stat(full.c_str(), &buffer) == 0);
++}
++bool HalStorage::remove(const char *path) {
++  std::string full = resolveStoragePath(path);
++  if (full.empty()) {
++    return false;
++  }
++  return ::remove(full.c_str()) == 0;
++}
++bool HalStorage::rename(const char *oldPath, const char *newPath) {
++  std::string o = resolveStoragePath(oldPath);
++  std::string n = resolveStoragePath(newPath);
++  if (o.empty() || n.empty()) {
++    return false;
++  }
++  ensureParentDirectories(n);
++  return ::rename(o.c_str(), n.c_str()) == 0;
++}
++bool HalStorage::replaceFile(const char *tmpPath, const char *path) {
++#ifdef _WIN32
++  // rename() cannot overwrite on Windows. MoveFileEx replaces the destination
++  // in one step and leaves it as it was if the move fails.
++  const std::string from = resolveStoragePath(tmpPath);
++  const std::string to = resolveStoragePath(path);
++  if (from.empty() || to.empty()) {
++    return false;
++  }
++  ensureParentDirectories(to);
++  return sim_win32::replaceFile(from, to);
++#else
++  return rename(tmpPath, path);
++#endif
++}
++static bool removeDirRecursive(const std::string &full) {
++  DIR *d = opendir(full.c_str());
++  if (!d)
++    return ::remove(full.c_str()) == 0; // might be a plain file
++  struct dirent *entry;
++  while ((entry = readdir(d)) != nullptr) {
++    if (entry->d_name[0] == '.')
++      continue;
++    std::string child = full + "/" + entry->d_name;
++    struct stat st;
++    if (stat(child.c_str(), &st) == 0 && S_ISDIR(st.st_mode)) {
++      removeDirRecursive(child);
++    } else {
++      ::remove(child.c_str());
++    }
++  }
++  closedir(d);
++  return ::rmdir(full.c_str()) == 0;
++}
++
++bool HalStorage::rmdir(const char *path) {
++  std::string full = resolveStoragePath(path);
++  if (full.empty()) {
++    return false;
++  }
++  return removeDirRecursive(full);
++}
++bool HalStorage::removeDir(const char *path) {
++  std::string full = resolveStoragePath(path);
++  if (full.empty()) {
++    return false;
++  }
++  return removeDirRecursive(full);
++}
++
++String HalStorage::readFile(const char *path) {
++  HalFile f = open(path, O_RDONLY);
++  if (!f)
++    return String("");
++  size_t s = f.size();
++  std::string content(s, '\0');
++  f.read((void *)content.data(), s);
++  return String(content);
++}
++bool HalStorage::readFileToStream(const char *path, Print &out,
++                                  size_t chunkSize) {
++  HalFile f = open(path, O_RDONLY);
++  if (!f)
++    return false;
++  std::vector<char> buf(chunkSize);
++  int n;
++  while ((n = f.read(buf.data(), chunkSize)) > 0) {
++    out.write(reinterpret_cast<const uint8_t *>(buf.data()), n);
++  }
++  return true;
++}
++size_t HalStorage::readFileToBuffer(const char *path, char *buffer,
++                                    size_t bufferSize, size_t maxBytes) {
++  HalFile f = open(path, O_RDONLY);
++  if (!f)
++    return 0;
++  size_t toRead = bufferSize - 1;
++  if (maxBytes > 0 && maxBytes < toRead)
++    toRead = maxBytes;
++  int n = f.read(buffer, toRead);
++  if (n < 0)
++    n = 0;
++  buffer[n] = '\0';
++  return n;
++}
++bool HalStorage::readFileToString(const char *moduleName,
++                                  const std::string &path, size_t cap,
++                                  std::string &out) {
++  out.clear();
++  HalFile file;
++  if (!openFileForRead(moduleName, path, file) || file.isDirectory())
++    return false;
++  const size_t size = file.fileSize();
++  if (size == 0 || size > cap)
++    return false;
++  out.resize(size);
++  if (file.read(out.data(), size) != static_cast<int>(size)) {
++    out.clear();
++    return false;
++  }
++  return true;
++}
++bool HalStorage::writeFile(const char *path, const String &content) {
++  HalFile f = open(path, O_WRONLY | O_CREAT | O_TRUNC);
++  if (!f)
++    return false;
++  f.write(content.c_str(), content.length());
++  return true;
++}
++bool HalStorage::ensureDirectoryExists(const char *path) { return mkdir(path); }
++
++bool HalStorage::openFileForRead(const char *moduleName, const char *path,
++                                 HalFile &file) {
++  file = open(path, O_RDONLY);
++  return file.isOpen();
++}
++bool HalStorage::openFileForRead(const char *moduleName,
++                                 const std::string &path, HalFile &file) {
++  return openFileForRead(moduleName, path.c_str(), file);
++}
++bool HalStorage::openFileForRead(const char *moduleName, const String &path,
++                                 HalFile &file) {
++  return openFileForRead(moduleName, path.c_str(), file);
++}
++bool HalStorage::openFileForWrite(const char *moduleName, const char *path,
++                                  HalFile &file) {
++  // O_RDWR, not O_WRONLY, to match SDCardManager::openFileForWrite on device
++  // (O_RDWR | O_CREAT | O_TRUNC). Firmware reads back from a write handle while
++  // it is still open -- Section::loadPageDuringBuild seeks into the .bin it is
++  // building to render an already-written page. On a write-only fd that read
++  // fails and the page renders blank.
++  file = open(path, O_RDWR | O_CREAT | O_TRUNC);
++  return file.isOpen();
++}
++bool HalStorage::openFileForWrite(const char *moduleName,
++                                  const std::string &path, HalFile &file) {
++  return openFileForWrite(moduleName, path.c_str(), file);
++}
++bool HalStorage::openFileForWrite(const char *moduleName, const String &path,
++                                  HalFile &file) {
++  return openFileForWrite(moduleName, path.c_str(), file);
++}
++
++std::vector<String> HalStorage::listFiles(const char *path, int maxFiles) {
++  std::vector<String> result;
++  std::string full = resolveStoragePath(path);
++  if (full.empty()) {
++    return result;
++  }
++  DIR *dir = opendir(full.c_str());
++  if (!dir)
++    return result;
++  struct dirent *entry;
++  while ((entry = readdir(dir)) != nullptr && (int)result.size() < maxFiles) {
++    if (entry->d_name[0] == '.')
++      continue; // skip . and ..
++    result.push_back(String(entry->d_name));
++  }
++  closedir(dir);
++  return result;
++}
++
++#ifdef _WIN32
++// No statvfs on Windows; std::filesystem::space() reads the same volume
++// figures (GetDiskFreeSpaceEx) without pulling <windows.h> into this file.
++uint64_t HalStorage::sdTotalBytes() {
++  std::error_code ec;
++  const auto info = std::filesystem::space(resolveStoragePath(NULL), ec);
++  return ec ? 0 : static_cast<uint64_t>(info.capacity);
++}
++
++bool HalStorage::sdUsedBytes(uint64_t& usedBytes) {
++  std::error_code ec;
++  const auto info = std::filesystem::space(resolveStoragePath(NULL), ec);
++  if (ec) {
++    usedBytes = 0;
++    return false;
++  }
++  usedBytes = static_cast<uint64_t>(info.capacity - info.free);
++  return true;
++}
++#else
++uint64_t HalStorage::sdTotalBytes() {
++  struct statvfs vfs;
++  
++  if (statvfs(resolveStoragePath(NULL).c_str(), &vfs) != 0) {
++    return 0;
++  }
++  
++  return (uint64_t)vfs.f_blocks * ((vfs.f_frsize != 0) ? vfs.f_frsize : vfs.f_bsize);
++}
++
++bool HalStorage::sdUsedBytes(uint64_t& usedBytes) {
++  struct statvfs vfs;
++
++  if (statvfs(resolveStoragePath(NULL).c_str(), &vfs) != 0) {
++    usedBytes = 0;
++    return false;
++  }
++
++  uint64_t bsize = (vfs.f_frsize != 0) ? vfs.f_frsize : vfs.f_bsize;
++  usedBytes = (uint64_t)(vfs.f_blocks - vfs.f_bfree) * bsize;
++
++  return true;
++}
++#endif
+diff --git a/src/HalStorage.h b/src/HalStorage.h
+index 5e33d4b..3c040d3 100644
+--- a/src/HalStorage.h
++++ b/src/HalStorage.h
+@@ -32,6 +32,7 @@ public:
+   bool beginUsbDrive();
+   bool disconnectUsbDriveHost();
+   void endUsbDrive();
++  void usbDriveService() {}
+   UsbDriveState usbDriveState() const;
+   bool usbDriveHostSuspended() const;
+   uint64_t sdTotalBytes();
+diff --git a/src/SimBridge.cpp b/src/SimBridge.cpp
+new file mode 100644
+index 0000000..4bda52b
+--- /dev/null
++++ b/src/SimBridge.cpp
+@@ -0,0 +1,184 @@
++#include "SimBridge.h"
++
++#include <lwip/sockets.h>
++#include <unistd.h>
++
++#include <atomic>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <deque>
++#include <mutex>
++#include <string>
++#include <thread>
++#include <vector>
++
++extern std::atomic<bool> quitRequested;
++
++namespace sim_bridge {
++namespace {
++
++SimSocket link{};
++std::mutex eventsMutex;
++std::deque<Event> events;
++std::mutex sendMutex;
++std::atomic<int> battery{100};
++std::atomic<bool> onCharger{true};
++std::string toolToOpen;
++
++void parseLine(const char *line) {
++  Event event;
++  if (line[0] == 'C') {
++    event.kind = 'C';
++    const int read = std::sscanf(line + 1, "%d %d %d %d", &event.x[0],
++                                 &event.y[0], &event.x[1], &event.y[1]);
++    event.points = read >= 4 ? 2 : read >= 2 ? 1 : 0;
++  } else if (line[0] == 'P') {
++    int down = 0;
++    if (std::sscanf(line + 1, "%7s %d", event.key, &down) != 2)
++      return;
++    event.kind = 'P';
++    event.down = down != 0;
++  } else if (line[0] == 'S') {
++    int percent = 100;
++    int charger = 1;
++    if (std::sscanf(line + 1, "%d %d", &percent, &charger) == 2) {
++      battery.store(percent < 0 ? 0 : percent > 100 ? 100 : percent);
++      onCharger.store(charger != 0);
++    }
++    return;
++  } else if (line[0] == 'M' && line[1] == ' ') {
++    std::printf("[SIM] mo cong cu %s\n", line + 2);
++    const std::lock_guard<std::mutex> lock(eventsMutex);
++    toolToOpen = line + 2;
++    return;
++  } else if (line[0] == 'Q') {
++    quitRequested.store(true);
++    return;
++  } else {
++    return;
++  }
++  const std::lock_guard<std::mutex> lock(eventsMutex);
++  // A slow frame must not leave a trail of old finger positions to replay.
++  if (event.kind == 'C' && !events.empty() && events.back().kind == 'C' &&
++      event.points > 0 && events.back().points == event.points && events.size() > 1)
++    events.back() = event;
++  else
++    events.push_back(event);
++}
++
++void readLines() {
++  std::string pending;
++  char chunk[512];
++  for (;;) {
++    const int got = static_cast<int>(::recv(link, chunk, sizeof(chunk), 0));
++    if (got <= 0)
++      break;
++    pending.append(chunk, static_cast<size_t>(got));
++    size_t end = 0;
++    while ((end = pending.find('\n')) != std::string::npos) {
++      parseLine(pending.substr(0, end).c_str());
++      pending.erase(0, end + 1);
++    }
++  }
++  // Without its host this process has no window and nobody to stop it.
++  quitRequested.store(true);
++}
++
++bool connectToHost() {
++  const char *value = std::getenv("CROSSPOINT_SIM_BRIDGE");
++  const int port = value ? std::atoi(value) : 0;
++  if (port <= 0 || port > 65535)
++    return false;
++  link = ::socket(AF_INET, SOCK_STREAM, 0);
++  sockaddr_in address{};
++  address.sin_family = AF_INET;
++  address.sin_port = htons(static_cast<uint16_t>(port));
++  address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
++  if (::connect(link, reinterpret_cast<sockaddr *>(&address),
++                sizeof(address)) != 0) {
++    std::fprintf(stderr, "[SIM] bridge: %s\n", simSocketError());
++    _exit(1);
++  }
++  simSocketNoInherit(link);
++  std::thread(readLines).detach();
++  return true;
++}
++
++void sendMessage(char type, const void *data, uint32_t size) {
++  std::vector<char> message(5 + size);
++  message[0] = type;
++  for (int i = 0; i < 4; ++i)
++    message[1 + i] = static_cast<char>(size >> (8 * i));
++  std::memcpy(message.data() + 5, data, size);
++  const std::lock_guard<std::mutex> lock(sendMutex);
++  for (size_t sent = 0; sent < message.size();) {
++    const int n = static_cast<int>(::send(link, message.data() + sent,
++                                          static_cast<int>(message.size() - sent), 0));
++    if (n <= 0)
++      return;
++    sent += static_cast<size_t>(n);
++  }
++}
++
++} // namespace
++
++bool active() {
++  static const bool connected = connectToHost();
++  return connected;
++}
++
++bool peek(Event &event) {
++  const std::lock_guard<std::mutex> lock(eventsMutex);
++  if (events.empty())
++    return false;
++  event = events.front();
++  return true;
++}
++
++bool takeToolToOpen(std::string &path) {
++  const std::lock_guard<std::mutex> lock(eventsMutex);
++  if (toolToOpen.empty())
++    return false;
++  path.swap(toolToOpen);
++  toolToOpen.clear();
++  return true;
++}
++
++void drop() {
++  const std::lock_guard<std::mutex> lock(eventsMutex);
++  if (!events.empty())
++    events.pop_front();
++}
++
++void sendFrame(const uint32_t *argb, int panelWidth, int panelHeight) {
++  // The panel is mounted on its side: portrait (x, y) is panel (y, height-1-x).
++  std::vector<uint8_t> gray(static_cast<size_t>(panelWidth) * panelHeight);
++  size_t at = 0;
++  for (int y = 0; y < panelWidth; ++y)
++    for (int x = 0; x < panelHeight; ++x)
++      gray[at++] = static_cast<uint8_t>(
++          argb[static_cast<size_t>(panelHeight - 1 - x) * panelWidth + y] >> 8);
++  sendMessage('K', gray.data(), static_cast<uint32_t>(gray.size()));
++}
++
++void sendAudio(const int16_t *samples, size_t count) {
++  sendMessage('A', samples, static_cast<uint32_t>(count * sizeof(int16_t)));
++}
++
++void sendState(int brightness, int warmth, bool lit, bool asleep) {
++  static int last = -1;
++  const int now = brightness | warmth << 8 | (lit ? 1 << 16 : 0) | (asleep ? 1 << 17 : 0);
++  if (now == last)
++    return;
++  last = now;
++  char text[80];
++  const int size = std::snprintf(text, sizeof(text), "{\"sang\":%d,\"am\":%d,\"den\":%d,\"ngu\":%d}",
++                                 brightness, warmth, lit ? 1 : 0, asleep ? 1 : 0);
++  sendMessage('T', text, static_cast<uint32_t>(size));
++}
++
++int batteryPercent() { return battery.load(); }
++bool charging() { return onCharger.load(); }
++
++} // namespace sim_bridge
+diff --git a/src/SimBridge.h b/src/SimBridge.h
+new file mode 100644
+index 0000000..b8329b2
+--- /dev/null
++++ b/src/SimBridge.h
+@@ -0,0 +1,47 @@
++#pragma once
++// Lets another program on this machine host the simulator inside its own
++// device frame (the "Xưởng firmware" app). CROSSPOINT_SIM_BRIDGE=<port> makes
++// the simulator connect to 127.0.0.1:<port>; run it with SDL_VIDEODRIVER=dummy
++// so that no window opens.
++//
++// Simulator -> host: one type byte, a little-endian uint32 length, the payload.
++//   'K'  a frame: one gray byte per pixel, as the device is held (portrait)
++//   'A'  sound for the speaker: 16 kHz stereo int16, already at the set volume
++//   'T'  JSON state: {"sang":0-100,"am":0-100,"den":0|1,"ngu":0|1}
++// Host -> simulator: text lines.
++//   C [x y [x y]]   every finger on the glass now, in portrait panel pixels
++//   P <key> 0|1     home, truoc, sau, ai, tang, giam, nguon
++//   S <percent> <charging 0|1>
++//   M <path>        open this tool (.lua on the card), reloading it if it is open
++//   Q               quit
++#include <cstddef>
++#include <cstdint>
++#include <string>
++
++namespace sim_bridge {
++
++struct Event {
++  char kind = 0; // 'C' touch, 'P' key
++  int points = 0;
++  int x[2] = {0, 0};
++  int y[2] = {0, 0};
++  char key[8] = {};
++  bool down = false;
++};
++
++bool active();
++// The next event without removing it; false when there is none.
++bool peek(Event &event);
++void drop();
++// The tool asked for with 'M', once.
++bool takeToolToOpen(std::string &path);
++
++void sendFrame(const uint32_t *argb, int panelWidth, int panelHeight);
++void sendAudio(const int16_t *samples, size_t count);
++void sendState(int brightness, int warmth, bool lit, bool asleep);
++
++// 100 % and charging when no host is connected.
++int batteryPercent();
++bool charging();
++
++} // namespace sim_bridge
+diff --git a/src/SimScreenText.cpp b/src/SimScreenText.cpp
+index 9b5dcf5..279dc85 100644
+--- a/src/SimScreenText.cpp
++++ b/src/SimScreenText.cpp
+@@ -16,6 +16,8 @@ struct DrawnText {
+   int x;
+   int y;
+   std::string text;
++  int width = 0;
++  int height = 0;
+ 
+   bool operator<(const DrawnText &other) const {
+     return std::tie(y, x, text) < std::tie(other.y, other.x, other.text);
+@@ -27,6 +29,7 @@ struct DrawnText {
+ 
+ std::mutex mutex;
+ std::vector<DrawnText> drawn;
++std::vector<DrawnText> shown; // drawing order
+ std::string lastLine;
+ 
+ bool enabled() {
+@@ -39,11 +42,18 @@ bool enabled() {
+ 
+ } // namespace
+ 
+-void simulatorScreenText(int x, int y, const char *text) {
++void simulatorScreenText(int x, int y, const char *text, int width, int height,
++                         int screenWidth) {
+   if (!enabled() || !text || !*text)
+     return;
+   const std::lock_guard<std::mutex> lock(mutex);
+-  drawn.push_back({x, y, text});
++  drawn.push_back({x, y, text, width, height});
++  if (screenWidth > 0 && (x < 0 || x + width > screenWidth)) {
++    const std::string line = "[SIM] CUT: " + std::string(text) + " x=" +
++                             std::to_string(x) + " w=" + std::to_string(width) +
++                             "\n";
++    Serial.write(reinterpret_cast<const uint8_t *>(line.data()), line.size());
++  }
+ }
+ 
+ namespace sim_screen_text {
+@@ -61,6 +71,7 @@ void flush() {
+   std::string line;
+   {
+     const std::lock_guard<std::mutex> lock(mutex);
++    shown = drawn;
+     // Reading order; strip rendering draws the same string once per strip.
+     std::sort(drawn.begin(), drawn.end());
+     drawn.erase(std::unique(drawn.begin(), drawn.end()), drawn.end());
+@@ -78,4 +89,21 @@ void flush() {
+   Serial.write(reinterpret_cast<const uint8_t *>(line.data()), line.size());
+ }
+ 
++bool find(const char *text, int &x, int &y) {
++  const std::lock_guard<std::mutex> lock(mutex);
++  const DrawnText *match = nullptr;
++  for (const auto &item : shown)
++    if (item.text == text)
++      match = &item;
++  if (!match)
++    for (const auto &item : shown)
++      if (item.text.find(text) != std::string::npos)
++        match = &item;
++  if (!match)
++    return false;
++  x = match->x + match->width / 2;
++  y = match->y + match->height / 2;
++  return true;
++}
++
+ } // namespace sim_screen_text
+diff --git a/src/SimScreenText.h b/src/SimScreenText.h
+index b41a58c..3e5193d 100644
+--- a/src/SimScreenText.h
++++ b/src/SimScreenText.h
+@@ -5,8 +5,10 @@
+ // screen shows without reading screenshots. The build script patches
+ // GfxRenderer::drawText to report its strings (see run_simulator.py).
+ 
+-// Called by the patched GfxRenderer::drawText with logical coordinates.
+-void simulatorScreenText(int x, int y, const char *text);
++// Called by the patched GfxRenderer::drawText with logical coordinates. Text
++// that leaves the screen sideways is reported as "[SIM] CUT:".
++void simulatorScreenText(int x, int y, const char *text, int width = 0,
++                         int height = 0, int screenWidth = 0);
+ 
+ namespace sim_screen_text {
+ 
+@@ -14,5 +16,8 @@ namespace sim_screen_text {
+ void clear();
+ // The framebuffer was shown: print its text if it changed.
+ void flush();
++// Centre of a string on the screen last shown: an exact match first, then one
++// that contains it; the most recently drawn wins (a popup over its page).
++bool find(const char *text, int &x, int &y);
+ 
+ } // namespace sim_screen_text
+diff --git a/src/WiFi.h b/src/WiFi.h
+index 516eb0d..ed4e841 100644
+--- a/src/WiFi.h
++++ b/src/WiFi.h
+@@ -175,9 +175,13 @@ public:
+   void onEvent(Callback &&, arduino_event_id_t) {}
+ 
+   wl_status_t begin(const char *ssid = nullptr, const char *pass = nullptr) {
+-    (void)pass;
+     currentMode = WIFI_STA;
+     currentSsid = ssid ? ssid : "Simulator WiFi (fake)";
++    // Mật khẩu bắt đầu bằng "sai" thì từ chối như bộ phát thật.
++    if (pass && std::string(pass).rfind("sai", 0) == 0) {
++      currentStatus = WL_CONNECT_FAILED;
++      return currentStatus;
++    }
+     if (simEnvEquals("CROSSPOINT_SIM_WIFI_CONNECT",
+                      "CROSSPOINT_EMU_WIFI_CONNECT", "fail")) {
+       currentStatus = WL_CONNECT_FAILED;
+diff --git a/src/freertos/FreeRTOS.h b/src/freertos/FreeRTOS.h
+index 6613d6c..c804f69 100644
+--- a/src/freertos/FreeRTOS.h
++++ b/src/freertos/FreeRTOS.h
+@@ -5,6 +5,9 @@
+ #include <thread>
+ 
+ #define pdTRUE 1
++#ifndef pdPASS
++#define pdPASS pdTRUE
++#endif
+ #define pdFALSE 0
+ #define portMAX_DELAY 0xFFFFFFFF
+ #define eIncrement 1
+diff --git a/tests/native-stubs/SimScreenText.cpp b/tests/native-stubs/SimScreenText.cpp
+new file mode 100644
+index 0000000..37f95c4
+--- /dev/null
++++ b/tests/native-stubs/SimScreenText.cpp
+@@ -0,0 +1,6 @@
++// Input tests draw nothing, so no label can ever be found on screen.
++#include "../../src/SimScreenText.h"
++
++namespace sim_screen_text {
++bool find(const char *, int &, int &) { return false; }
++} // namespace sim_screen_text
+diff --git a/tests/run-eego.sh b/tests/run-eego.sh
+index f1ff791..921fc96 100755
+--- a/tests/run-eego.sh
++++ b/tests/run-eego.sh
+@@ -8,11 +8,11 @@ for variant in frontlit lightless; do
+   if [ "$variant" = lightless ]; then
+     variant_flag="-DSIMULATOR_EEGO_NO_FRONTLIGHT"
+   fi
+-  c++ -std=c++20 -Wall -Wextra -Wno-unused-parameter \
++  c++ -std=gnu++20 -Wall -Wextra -Wno-unused-parameter -DSDL_MAIN_HANDLED -include src/SimPosixCompat.h \
+     -DSIMULATOR_DEVICE_EEGO_A4 $variant_flag \
+     -Itests/native-stubs -Isrc $(sdl2-config --cflags) \
+     tests/eego-input.cpp src/HalGPIO.cpp src/HalClock.cpp src/HalTiltSensor.cpp \
+-    src/HalFrontlight.cpp src/SimLog.cpp tests/native-stubs/Screenshot.cpp \
++    src/HalFrontlight.cpp tests/native-stubs/SimScreenText.cpp src/SimLog.cpp tests/native-stubs/Screenshot.cpp \
+     $(sdl2-config --libs) -o "$build_dir/$variant"
+   "$build_dir/$variant"
+ done
+diff --git a/tests/run-metalio.sh b/tests/run-metalio.sh
+index 32a7f6a..3f50673 100644
+--- a/tests/run-metalio.sh
++++ b/tests/run-metalio.sh
+@@ -4,9 +4,9 @@ cd "$(dirname "$0")/.."
+ build_dir=$(mktemp -d "${TMPDIR:-/tmp}/sim-metalio.XXXXXX")
+ trap 'rm -rf "$build_dir"' EXIT
+ for device in SIMULATOR_DEVICE_METALIO_EINK4 SIMULATOR_DEVICE_METALIO_EINK4_PLUS; do
+-  c++ -std=c++20 -Wall -Wextra -Wno-unused-parameter -D"$device" \
++  c++ -std=gnu++20 -Wall -Wextra -Wno-unused-parameter -DSDL_MAIN_HANDLED -include src/SimPosixCompat.h -D"$device" \
+     -Itests/native-stubs -Isrc $(sdl2-config --cflags) \
+     tests/metalio-input.cpp src/HalGPIO.cpp src/HalClock.cpp src/HalTiltSensor.cpp \
+-    src/HalFrontlight.cpp $(sdl2-config --libs) -o "$build_dir/$device"
++    src/HalFrontlight.cpp tests/native-stubs/SimScreenText.cpp $(sdl2-config --libs) -o "$build_dir/$device"
+   "$build_dir/$device"
+ done
+diff --git a/tests/run-picco.sh b/tests/run-picco.sh
+index ac75c74..04ff426 100644
+--- a/tests/run-picco.sh
++++ b/tests/run-picco.sh
+@@ -8,11 +8,11 @@ for variant in normal ndebug; do
+   if [ "$variant" = ndebug ]; then
+     variant_flag="-DNDEBUG"
+   fi
+-  c++ -std=c++20 -Wall -Wextra -Wno-unused-parameter \
++  c++ -std=gnu++20 -Wall -Wextra -Wno-unused-parameter -DSDL_MAIN_HANDLED -include src/SimPosixCompat.h \
+     -DSIMULATOR_DEVICE_PICCO $variant_flag \
+     -Itests/native-stubs -Isrc $(sdl2-config --cflags) \
+     tests/picco-input.cpp src/HalGPIO.cpp src/HalClock.cpp src/HalTiltSensor.cpp \
+-    src/HalFrontlight.cpp src/HalPowerManager.cpp src/SimulatorLifecycle.cpp \
++    src/HalFrontlight.cpp tests/native-stubs/SimScreenText.cpp src/HalPowerManager.cpp src/SimulatorLifecycle.cpp \
+     src/SimLog.cpp tests/native-stubs/Screenshot.cpp \
+     $(sdl2-config --libs) -o "$build_dir/$variant"
+   "$build_dir/$variant"

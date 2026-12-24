@@ -1,0 +1,5 @@
+# cuốn duy nhất trong danh sách đã mất: màn chính mời chọn sách
+#the .may/ganday.json=[{"m":11,"d":"/Truyen/Đã xoá.cbz","t":"Truyện đã xoá","l":1,"p":5,"n":20}]
+nghi 500
+khong Truyện đã xoá
+thay Chọn sách

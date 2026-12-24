@@ -1,0 +1,16 @@
+01_chao|1|Xin chào, tôi là giọng đọc chạy ngay trong máy đọc sách, không cần mạng.
+02_ngay_thang|1|Hôm nay là ngày 24/12/2026, bây giờ là 8h30 sáng.
+03_tien_te|1|Giá vàng tăng 3,5% lên 152.500.000 đồng một lượng.
+04_viet_tat|1|PGS.TS. Nguyễn Văn An công tác tại TP.HCM, dạy toán, lý, hoá, v.v.
+05_don_vi|1|Căn hộ rộng 75 m2, giá 2,5 tỷ đồng, cách trung tâm 3 km.
+06_khoang_so|1|Từ năm 2010-2015, mỗi lớp có khoảng 25-30 học sinh.
+07_so_la_ma|1|Chương IV kể về những biến động của thế kỷ XIX.
+08_van_hoc|1|Mùa thu ở Hà Nội thơm mùi hoa sữa, gió heo may thổi nhẹ qua những con phố cổ, và lòng người bỗng thấy bâng khuâng lạ thường.
+09_cau_hoi|1|Bao giờ thì anh mới chịu về thăm quê, hả anh?
+10_dien_thoai|1|Vui lòng gọi số 0912 345 678 trước 17h30 thứ Sáu.
+11_ten_nuoc_ngoai|1|Harry Potter và Sherlock Holmes là hai nhân vật nổi tiếng của nước Anh.
+12_nhiet_do|1|Nhiệt độ ngoài trời là -3°C, xe chạy với tốc độ 60 km/h.
+13_doc_nhanh|1.5|Câu này được đọc nhanh gấp rưỡi để thử tốc độ của giọng.
+14_doc_cham|0.7|Câu này được đọc chậm lại cho người mới học tiếng Việt.
+15_dia_danh|1|Đắk Lắk, Buôn Ma Thuột và Pleiku là những thành phố ở Tây Nguyên.
+18_anh_phien_am|1|Tôi dùng Microsoft Windows để viết phần mềm machine learning.

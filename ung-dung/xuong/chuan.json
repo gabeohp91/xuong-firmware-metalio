@@ -1,0 +1,491 @@
+{
+ "dan": "Các mức để thiết kế firmware cho máy này. Cột Nguồn: “đo” là đo trên chính máy của bạn, “máy ảo” là đo bằng máy ảo, “tính” là tính từ kích thước màn, “nhóm khác” là nhóm phát triển khác đo trên cùng loại máy, “shop” là lời quảng cáo, “hãng” là theo mã hoặc tài liệu của hãng.",
+ "bang": [
+  {
+   "ten": "Màn hình",
+   "cot": [
+    "Mục",
+    "Mức",
+    "Nguồn"
+   ],
+   "dong": [
+    [
+     "Khổ thiết kế (dọc)",
+     "684 × 1216 điểm, 16 mức xám",
+     "đo"
+    ],
+    [
+     "Mật độ",
+     "297 điểm mỗi inch, 1 mm khoảng 11,7 điểm",
+     "tính"
+    ],
+    [
+     "Vùng nhìn thấy",
+     "58,5 × 104 mm",
+     "tính"
+    ],
+    [
+     "Nút bấm nhỏ nhất",
+     "105 điểm (9 mm) mỗi chiều",
+     "tính"
+    ],
+    [
+     "Chữ đọc dài",
+     "từ 37 điểm (cỡ 9 pt) trở lên",
+     "tính"
+    ]
+   ]
+  },
+  {
+   "ten": "Tốc độ đổi hình",
+   "y": "Màn giấy điện tử không có tần số Hz như màn điện thoại. Mỗi lần đổi hình cần nhiều lượt quét, chọn kiểu nào thì mất thời gian kiểu đó.",
+   "cot": [
+    "Kiểu đổi",
+    "Thời gian",
+    "Dùng khi",
+    "Nguồn"
+   ],
+   "dong": [
+    [
+     "Nhanh, đen trắng",
+     "0,17–0,19 giây (5–6 lần mỗi giây)",
+     "Bấm nút, chuyển mục, gõ phím",
+     "nhóm khác"
+    ],
+    [
+     "Làm sạch",
+     "khoảng 0,69 giây",
+     "Xoá bóng mờ, sau nhiều lần đổi nhanh",
+     "nhóm khác"
+    ],
+    [
+     "Xám toàn màn",
+     "0,77–0,94 giây",
+     "Bìa sách, ảnh",
+     "nhóm khác"
+    ],
+    [
+     "Lật trang của CrossPoint",
+     "0,54–0,60 giây",
+     "Mốc cần vượt",
+     "nhóm khác"
+    ]
+   ]
+  },
+  {
+   "ten": "Thao tác trên màn giấy điện tử",
+   "y": "Màn chỉ đổi hình được 5 đến 6 lần mỗi giây, nên không thiết kế thứ gì bắt hình chạy theo ngón tay. Đèn và loa thì đổi tức thì, chỉ hình là chậm.",
+   "cot": [
+    "Đừng dùng",
+    "Thay bằng",
+    "Nguồn"
+   ],
+   "dong": [
+    [
+     "Thanh trượt sáng, ấm, loa",
+     "Nút trừ và cộng, số ở giữa, 10 nấc; phím Tăng, Giảm thật",
+     "người dùng chốt"
+    ],
+    [
+     "Bánh xe xoay, trượt để mở khoá",
+     "Vòng phím chỉ bấm; phím nguồn",
+     "suy từ tốc độ đổi hình"
+    ],
+    [
+     "Thanh kéo tới trang",
+     "Nhảy 10 trang mỗi lần bấm, phím thật lật từng trang",
+     "suy từ tốc độ đổi hình"
+    ],
+    [
+     "Cuộn mượt, bìa chạy",
+     "Lật cả trang, nhảy từng mục",
+     "suy từ tốc độ đổi hình"
+    ],
+    [
+     "Đồng hồ giây, vòng xoay chờ",
+     "Số phút, chữ báo đang làm gì",
+     "suy từ tốc độ đổi hình"
+    ],
+    [
+     "Vẽ lại sau mỗi lần bấm liên tiếp",
+     "Đổi đèn, loa ngay; vẽ con số một lần khi ngừng bấm",
+     "suy từ tốc độ đổi hình"
+    ]
+   ]
+  },
+  {
+   "ten": "Ảnh và truyện tranh",
+   "y": "Màn chỉ có 0,83 triệu điểm ảnh, nên ảnh lớn hơn chỉ có ích khi phóng to.",
+   "cot": [
+    "Loại tệp",
+    "Nên dùng",
+    "Còn mở được",
+    "Hỏng hoặc rất chậm từ",
+    "Nguồn"
+   ],
+   "dong": [
+    [
+     "JPEG thường",
+     "684 × 1216",
+     "24 MP ở dpReader, 8 MP ở bản của tôi",
+     "trên 8 MP ở bản của tôi: thay bằng chữ [Image]",
+     "máy ảo"
+    ],
+    [
+     "JPEG kiểu progressive",
+     "đừng dùng",
+     "2 MP",
+     "8 MP: dpReader báo không hiển thị được",
+     "máy ảo"
+    ],
+    [
+     "PNG",
+     "684 × 1216",
+     "2 MP",
+     "8 MP: rất chậm; 12 MP: bản của tôi kẹt",
+     "máy ảo"
+    ]
+   ]
+  },
+  {
+   "ten": "Mở một trang truyện, đo trên máy thật",
+   "y": "Gồm đọc thẻ, giải nén, thu về cỡ màn và đưa về 16 mức xám, chưa gồm thời gian đổi hình của màn. Cột cuối dùng bộ giải nén JPEG có sẵn trong chip, hiện chưa firmware nào của tôi dùng. Dựng sẵn trang kế tiếp thì khi lật chỉ còn chờ màn. Đo bằng chương trình chạy trong RAM, firmware thật chạy từ flash có thể chậm hơn.",
+   "cot": [
+    "Trang",
+    "Cách hiện nay",
+    "Bằng phần cứng",
+    "Nguồn"
+   ],
+   "dong": [
+    [
+     "JPEG 833 × 1098, 0,2 MB",
+     "0,32 giây",
+     "0,22 giây",
+     "đo"
+    ],
+    [
+     "JPEG 1200 × 1600, 0,4 MB",
+     "0,58 giây",
+     "0,27 giây",
+     "đo"
+    ],
+    [
+     "JPEG 1800 × 2507, 2,4 MB",
+     "1,41 giây",
+     "0,55 giây",
+     "đo"
+    ],
+    [
+     "JPEG 3840 × 2160, 1,1 MB",
+     "0,52 giây",
+     "0,38 giây",
+     "đo"
+    ],
+    [
+     "JPEG 3840 × 3000, 2,8 MB",
+     "0,98 giây",
+     "không đủ RAM",
+     "đo"
+    ],
+    [
+     "PNG 1200 × 1650, 1,8 MB",
+     "1,28 giây",
+     "không hỗ trợ PNG",
+     "đo"
+    ],
+    [
+     "Truyện chữ, một trang 689 chữ cái",
+     "0,03 giây để vẽ; giải nén và ngắt dòng cả chương 39 KB thêm 0,01 giây",
+     "không cần",
+     "đo"
+    ],
+    [
+     "JPEG progressive, WebP",
+     "chưa mở được đúng cỡ",
+     "không hỗ trợ",
+     "đo; WebP theo thư viện"
+    ]
+   ]
+  },
+  {
+   "ten": "Sách chữ",
+   "cot": [
+    "Loại tệp",
+    "Đã thử được",
+    "Chỗ hỏng",
+    "Nguồn"
+   ],
+   "dong": [
+    [
+     "EPUB",
+     "3.000 chương, 20 MB chữ",
+     "dpReader từ chối khi một chương dài 5 MB; chương 1 MB vẫn mở được",
+     "máy ảo"
+    ],
+    [
+     "TXT",
+     "20 MB",
+     "bản của tôi mở lần đầu lâu",
+     "máy ảo"
+    ]
+   ]
+  },
+  {
+   "ten": "PDF",
+   "y": "Chưa firmware nào đang có trên máy bạn mở được PDF. Bảng này là lượng RAM mà bộ đọc MuPDF cần khi dựng một trang rộng 684 điểm, đo trên máy tính, để biết có làm được trên máy hay không. Máy còn trống khoảng 12 MB RAM, nên lấy trần 10 MB cho an toàn. Tốc độ trên máy thật chưa đo.",
+   "cot": [
+    "Loại trang",
+    "RAM cần",
+    "Kết luận"
+   ],
+   "dong": [
+    [
+     "Chữ, 300 trang",
+     "2,0 MB",
+     "Được"
+    ],
+    [
+     "Chữ, 3.000 trang",
+     "5,6 MB",
+     "Được"
+    ],
+    [
+     "Chữ, 10.000 trang",
+     "7,5 MB",
+     "Được"
+    ],
+    [
+     "Quét A4 xám 150 dpi",
+     "4,6 MB",
+     "Được"
+    ],
+    [
+     "Quét A4 đen trắng 300 dpi",
+     "5,2 MB",
+     "Được"
+    ],
+    [
+     "Quét A4 xám 300 dpi",
+     "5,4 MB",
+     "Được"
+    ],
+    [
+     "Quét A4 xám 600 dpi",
+     "8,0 MB",
+     "Được"
+    ],
+    [
+     "Quét A4 đen trắng 600 dpi",
+     "8,4 MB",
+     "Được"
+    ],
+    [
+     "Bản vẽ 50.000 nét",
+     "11,4 MB",
+     "Sát trần"
+    ],
+    [
+     "Quét A4 màu 300 dpi",
+     "11,8 MB",
+     "Sát trần"
+    ],
+    [
+     "Quét A4 màu 600 dpi",
+     "14,6 MB",
+     "Không"
+    ],
+    [
+     "Ảnh progressive, PNG hoặc JPEG 2000, màu 300 dpi",
+     "34–44 MB",
+     "Không"
+    ]
+   ]
+  },
+  {
+   "ten": "Đọc PDF có dễ chịu không",
+   "y": "Chữ 11 pt trên giấy khi thu vừa bề ngang màn hình.",
+   "cot": [
+    "Khổ giấy",
+    "Cầm dọc",
+    "Xoay ngang",
+    "Nên làm"
+   ],
+   "dong": [
+    [
+     "A4",
+     "3,1 pt, không đọc nổi",
+     "5,4 pt, khó đọc",
+     "Cắt lề và phóng, hoặc chuyển thành chữ"
+    ],
+    [
+     "16 × 24 cm",
+     "4,0 pt, rất nhỏ",
+     "7,2 pt, đọc được",
+     "Cắt lề, xoay ngang"
+    ],
+    [
+     "A5",
+     "4,3 pt, rất nhỏ",
+     "7,7 pt, đọc được",
+     "Cắt lề, xoay ngang"
+    ]
+   ]
+  },
+  {
+   "ten": "Thẻ nhớ và kết nối",
+   "cot": [
+    "Mục",
+    "Mức",
+    "Nguồn"
+   ],
+   "dong": [
+    [
+     "Thẻ tối đa",
+     "256 GB theo quảng cáo, chưa ai thử",
+     "shop"
+    ],
+    [
+     "Thẻ đang dùng",
+     "15 GB, đọc 17,4 MB mỗi giây",
+     "đo"
+    ],
+    [
+     "dpReader với thẻ exFAT",
+     "không nhận, phải định dạng FAT32",
+     "máy ảo"
+    ],
+    [
+     "Bộ mã của mình với thẻ exFAT",
+     "nhận",
+     "máy ảo"
+    ],
+    [
+     "4G",
+     "chỉ bản có modem NT26; đã dò: máy này không có, chỉ dùng Wi-Fi",
+     "hãng"
+    ],
+    [
+     "Loa, micro, tai nghe Bluetooth",
+     "có, qua chip âm thanh riêng",
+     "hãng"
+    ],
+    [
+     "RAM trong còn trống",
+     "khoảng 127 KB, bật Bluetooth còn 92 KB; không bật Wi-Fi, Bluetooth và ổ USB cùng lúc",
+     "nhóm khác"
+    ]
+   ]
+  },
+  {
+   "ten": "Nguồn và an toàn",
+   "cot": [
+    "Mục",
+    "Mức",
+    "Nguồn"
+   ],
+   "dong": [
+    [
+     "Pin",
+     "khoảng 1.870 mAh dùng được",
+     "đo"
+    ],
+    [
+     "Thức liên tục",
+     "khoảng 32 giờ",
+     "nhóm khác"
+    ],
+    [
+     "Đèn nền",
+     "không quá 10% mỗi dây",
+     "hãng"
+    ],
+    [
+     "Tự tắt khi pin cạn",
+     "từ 3,1 V trở xuống và không cắm sạc",
+     "mức của bản tốt 2"
+    ],
+    [
+     "Mức sạc",
+     "tài liệu hãng ghi pin mới được thử tới 4,30 V; máy đang đặt 4,40 V",
+     "đo"
+    ],
+    [
+     "Điện trên tấm nền",
+     "ngắt ngay khi vẽ xong",
+     "tài liệu chip"
+    ],
+    [
+     "Cảm ứng",
+     "2 ngón, đọc 100 lần mỗi giây",
+     "đo"
+    ],
+    [
+     "Đọc thẻ nhớ",
+     "17 MB mỗi giây",
+     "đo"
+    ],
+    [
+     "Cỡ firmware",
+     "tối đa 7,7 MB mỗi ngăn, hai ngăn để còn đường quay về",
+     "bố cục của bản tốt 2"
+    ]
+   ]
+  },
+  {
+   "ten": "Quy đổi máy ảo sang máy thật",
+   "y": "Nhân thời gian đo trên máy ảo với hệ số để ra thời gian trên máy thật. Hệ số lấy từ một nửa số mẫu, sai số thử trên nửa còn lại. Hình giải nén ra giống hệt nhau ở cả 43 lần so.",
+   "cot": [
+    "Việc",
+    "Nhân với",
+    "Sai số"
+   ],
+   "dong": [
+    [
+     "Giải nén JPEG",
+     "× 1,14",
+     "2%, lớn nhất 5%"
+    ],
+    [
+     "Giải nén PNG",
+     "× 1,16",
+     "3%, lớn nhất 4%"
+    ],
+    [
+     "Thu nhỏ ảnh",
+     "× 1,31",
+     "3%, lớn nhất 13%"
+    ],
+    [
+     "Đưa về 16 mức xám",
+     "× 1,10",
+     "dưới 1%"
+    ],
+    [
+     "Giải nén chương truyện chữ",
+     "× 1,25",
+     "mới có 2 mẫu"
+    ],
+    [
+     "Ngắt dòng",
+     "× 1,15",
+     "mới có 2 mẫu"
+    ],
+    [
+     "Vẽ chữ lên trang",
+     "× 1,58",
+     "mới có 2 mẫu"
+    ],
+    [
+     "Đọc thẻ nhớ",
+     "× 0,23 (máy thật nhanh hơn)",
+     "một thẻ"
+    ],
+    [
+     "Bộ giải nén JPEG phần cứng",
+     "không quy đổi được",
+     "máy ảo chưa mô phỏng đủ"
+    ]
+   ]
+  }
+ ]
+}

@@ -1,0 +1,16 @@
+# mất mạng: mọi chỗ dùng mạng đều báo, không treo
+#env CROSSPOINT_SIM_WIFI_NETWORKS=none
+#the .may/sim_bimat.json={"wifi":"[{\"s\":\"Simulator WiFi (fake)\",\"p\":\"\"}]","gemini":"khoa-thu","groq":"khoa-groq","opds_ten":"","opds_mk":""}
+bam Bấm để lấy
+man thoitiet
+bam Lấy mới
+nghi 1500
+thay Không thấy mạng đã lưu
+chup troi
+phim HOME:900
+man nha
+bam Công cụ
+man congcu
+bam Nhận tệp
+nghi 1500
+chup nhan

@@ -1,0 +1,16 @@
+# thẻ không có giọng đọc: báo rõ
+#bo .may/giong
+bam Đọc
+man doc
+bam Chữ
+man tailieu
+phim NEXT
+nghi 400
+bam Nhật ký sông
+man chu
+cham 340,600
+man chumenu
+bam Nghe
+nghi 500
+chup bao
+thay giọng

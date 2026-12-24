@@ -1,0 +1,35 @@
+# nghe MP3 nhiều chương, tua, chuyển chương, hẹn tắt, loa, nghe dở nhớ chỗ
+bam Nghe
+man khonghe
+nghi 500
+thay Bến sông đêm
+bam Bến sông đêm
+man chuong
+chup chuong
+bam Người lái đò
+man nghe
+nghi 1500
+thay Chương 2 / 5
+khong Dừng,
+chup phat
+phim NEXT
+nghi 900
+thay Chương 3 / 5
+bam Hẹn tắt
+nghi 400
+bam Sau 20 phút
+nghi 700
+thay 20 phút
+phim UP
+nghi 500
+chup hen
+cham 342,874
+nghi 700
+thay Dừng,
+phim HOME:900
+man nha
+vuot 340,4,340,500
+man nhanh
+nghi 400
+thay sông đêm
+chup nhanh

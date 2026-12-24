@@ -1,0 +1,58 @@
+# quy tắc phím chung: màn chính Sau là đọc tiếp, Trước là tủ sách; màn một trang thì báo; hết danh sách thì báo; vuốt làm như phím
+phim PREV
+man doc
+phim PREV
+nghi 300
+thay Đang ở bộ đầu
+nghi 2200
+phim NEXT
+nghi 500
+bam Chữ
+man tailieu
+phim PREV
+nghi 300
+thay trang
+nghi 2200
+phim HOME
+man nha
+vuot 560,700,120,700
+man tailieu
+phim HOME
+man nha
+vuot 340,900,340,300
+man menuphim
+vuot 340,700,340,1100
+man nha
+vuot 340,500,340,950
+man nhanh
+phim NEXT
+nghi 500
+phim NEXT
+nghi 500
+phim UP
+nghi 500
+chup nhanh
+vuot 340,900,340,300
+man nha
+bam Cài đặt
+man caidat
+phim NEXT
+nghi 300
+thay Màn này chỉ có một trang
+nghi 2200
+bam Phím và tay cầm
+man phim
+cham 613,140
+man docchu
+chup cach
+phim HOME
+man phim
+phim HOME
+man caidat
+bam Chữ
+man tcchu
+phim NEXT
+nghi 400
+phim UP
+nghi 400
+chup chu

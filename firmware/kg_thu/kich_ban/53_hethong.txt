@@ -1,0 +1,54 @@
+# pin, hệ thống, sao lưu, đặt giờ, nhật ký, cài đặt gốc, kiểm thẻ
+bam Cài đặt
+man caidat
+bam Pin và ngủ
+man pin
+chup pin
+phim HOME:900
+man nha
+bam Cài đặt
+man caidat
+bam Thẻ nhớ
+man the
+bam Kiểm tra thẻ
+nghi 2500
+thay Thẻ chạy tốt
+chup kiem
+bam Đóng
+nghi 400
+phim HOME:900
+man nha
+bam Cài đặt
+man caidat
+bam Hệ thống
+man hethong
+chup ht
+bam Sao lưu cài đặt
+nghi 400
+bam Sao lưu ngay
+nghi 200
+thay Đã sao lưu
+bam Nhật ký lỗi
+nghi 500
+chup nk
+phim HOME:900
+man nha
+bam Cài đặt
+man caidat
+bam Hệ thống
+man hethong
+bam Ngày giờ
+nghi 400
+bam Gõ tay
+man go
+go 25/12/2026_8:05
+bam Xong
+nghi 700
+thay Đã đặt giờ
+thay 08:05
+bam Về cài đặt gốc
+nghi 400
+bam Đặt lại
+nghi 300
+thay Đã về cài đặt gốc
+#tep ^.may/caidat_saoluu.json$

@@ -1,0 +1,19 @@
+# tệp truyện hỏng phải báo, không sập
+bam Đọc
+man doc
+
+bam Kho 13 bộ
+man kho
+bam Tên
+nghi 400
+phim NEXT
+nghi 500
+bam Tệp hỏng
+nghi 1500
+thay Không mở được truyện
+chup loi
+bam Đã rõ
+nghi 400
+chup sau
+phim HOME:900
+man nha

@@ -1,0 +1,20 @@
+# C: viết lại câu cho bộ đọc (không từ điển). T: tách câu. Kết quả đã xem bằng mắt ngày 24/12/2026.
+C|Ngày 24/12/2026, giá vàng SJC tăng 3,5% lên 152.500.000 đồng/lượng lúc 8h30.|Ngày 24/12/2026, giá vàng SJC tăng 3,5% lên 152.500.000 đồng một lượng lúc 8h30.
+C|PGS.TS. Nguyễn Văn An và ThS. Lê Bình ở TP.HCM, Q.1, P. Bến Nghé, v.v.|phó giáo sư tiến sĩ Nguyễn Văn An và thạc sĩ Lê Bình ở thành phố Hồ Chí Minh, Q.1, P. Bến Nghé, vân vân.
+C|Căn hộ 75m2 giá 2,5 tỷ, thuê 12tr/tháng, cách trung tâm 3km, chạy 60km/h.|Căn hộ 75 mét vuông giá 2,5 tỷ, thuê 12 triệu một tháng, cách trung tâm 3 ki lô mét, chạy 60 ki lô mét trên giờ.
+C|Từ 2010-2015, khoảng 10 - 15 người; thắng 2-1; mở cửa 8h-17h30, 8g30 sáng.|Từ 2010 đến 2015, khoảng 10 đến 15 người; thắng 2 1; mở cửa 8h đến 17h30, 8h30 sáng.
+C|Thế kỷ XXI, chương IV, Chiến tranh thế giới thứ II, vua Louis XIV, phần I.|Thế kỷ 21, chương 4, Chiến tranh thế giới thứ 2, vua lao i 14, phần 1.
+C|Gọi 0912.345.678 hoặc +84 912 345 678 hoặc 1900 1234.|Gọi 0 9 1 2, 3 4 5, 6 7 8 hoặc +8 4, 9 1 2, 3 4 5, 6 7 8 hoặc 1900 1234.
+C|Quý I/2026, tháng 12/2026, 2026-12-24, 24-12-2026, Quốc khánh 2/9, ngày 1/2, 1/2 cốc nước, mở cửa 24/7.|Quý 1 năm 2026, tháng 12 năm 2026, 24/12/2026, 24/12/2026, Quốc khánh 2/9, ngày 1/2, 1 phần 2 cốc nước, mở cửa 24 trên 7.
+C|Xem https://example.com/a?b=1, hoặc www.vnexpress.net.|Xem đường liên kết, hoặc đường liên kết.
+C|Microsoft Windows và iPhone 15 Pro Max giá $1,299 hoặc 30.990.000₫, 5 triệu USD, $5 triệu.|mai cờ rô sóp uyn đâu và ai phôn 15 pờ rô mác giá 1.299 đô la hoặc 30.990.000 đồng, 5 triệu đô la Mỹ, 5 triệu đô la.
+C|Đắk Lắk, Müller, Beethoven, Shakespeare, Washington, Elizabeth, Christopher Nolan, Harry Potter, Sherlock Holmes.|Đắc Lắc, mu lơ, bi thô ven, sa ke xờ pi, oa sing ton, e li da bét, cờ ri xờ tô phơ nô lan, ha ri pô tơ, sơ lóc hon me.
+C|Nhiệt độ 25°C, -3°C; bàn 3x4 m; 1m75; 50k; ESP32-S31 dùng 16MB PSRAM.|Nhiệt độ 25°C, -3°C; bàn 3 nhân 4 mét; 1 mét 75; 50 nghìn; ESP32 S31 dùng 16 mê ga bai PSRAM.
+C|Ông nói (nhỏ thôi): “Đi đi!” — rồi im lặng… Tác phẩm Romeo and Juliet của William Shakespeare.|Ông nói, nhỏ thôi: “Đi đi!” — rồi im lặng… Tác phẩm rô me ô en giu lít của uy li am sa ke xờ pi.
+C|A-B testing, e-book, T-shirt, html, css, machine learning, deep learning, startup, Facebook, internet, wifi|A B te xờ ting, e búc, T sớt, HTML, CSS, mờ sin li ning, đíp li ning, xờ ta túp, phây búc, internet, wifi
+C|Người ta cao 1,75 m và nặng 65 kg, 100 g đường, 2 l nước.|Người ta cao 1,75 mét và nặng 65 ki lô gam, 100 gam đường, 2 lít nước.
+C|VĂN PHÒNG CHÍNH PHỦ VI PHẠM XI MĂNG|VĂN PHÒNG CHÍNH PHỦ VI PHẠM XI MĂNG
+C|Giá $1,299.50, $12.5, €3.000, $1,250 triệu; ở U.S. Army; phim 9.5/10 điểm; số 15/20; -5 độ; xe 50cc; 1990s; 3G, 4K, 5G; A4; COVID-19; vitamin B12.|Giá 1.299,50 đô la, 12,5 đô la, 3.000 ơ rô, 1.250 triệu đô la; ở U.S. a mi; phim 9.5 trên 10 điểm; số 15 trên 20; -5 độ; xe 50 CC; 1990 S; 3 G, 4 K, 5 G; A4; COVID 19; vi ta min B12.
+T|TP. Hồ Chí Minh có Q. 1. Ông Nguyễn V. An, ThS. ngành y, đến TP. Giá 3.5 hoặc 1.250.000 đồng. Có táo, cam, v.v. và lê. Có bút, vở, v.v. Sau đó về. "Đi đâu?" anh hỏi. "Về nhà!" Cô đáp... rồi im lặng... Trời tối.|TP. Hồ Chí Minh có Q. 1.|Ông Nguyễn V. An, ThS. ngành y, đến TP. Giá 3.5 hoặc 1.250.000 đồng.|Có táo, cam, v.v. và lê.|Có bút, vở, v.v.|Sau đó về.|"Đi đâu?" anh hỏi.|"Về nhà!"|Cô đáp... rồi im lặng...|Trời tối.
+T|1. Mục đầu. 2. Mục hai. Dr. Watson và Mr. Holmes ở v.d. Anh. Trang example.com hay.|1. Mục đầu.|2. Mục hai.|Dr. Watson và Mr. Holmes ở v.d. Anh.|Trang example.com hay.
+T|Đây là một câu rất dài gồm nhiều mệnh đề nối với nhau, mệnh đề thứ hai kể về chuyến đi tới miền núi phía bắc vào mùa đông lạnh giá, mệnh đề thứ ba kể về những người bạn đã gặp trên đường, và mệnh đề cuối cùng thì chẳng nói gì nhiều ngoài việc trời đã tối.|Đây là một câu rất dài gồm nhiều mệnh đề nối với nhau, mệnh đề thứ hai kể về chuyến đi tới miền núi phía bắc vào mùa đông lạnh giá,|mệnh đề thứ ba kể về những người bạn đã gặp trên đường, và mệnh đề cuối cùng thì chẳng nói gì nhiều ngoài việc trời đã tối.

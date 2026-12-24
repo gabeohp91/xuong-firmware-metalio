@@ -1,0 +1,9 @@
+GIẤY PHÉP
+
+Xưởng firmware và phần mã do tác giả viết cho EDT-OS: giấy phép MIT, © 2026 Nguyễn Duy Tùng (duytung.vn).
+
+EDT-OS dựa trên CrossPoint Reader (MIT). Tệp firmware đã dựng có chứa wolfSSL nên cả tệp đó theo giấy phép GNU GPL 3.0. Mã nguồn đầy đủ để dựng lại nằm ở https://github.com/gabeohp91/edt-os, thư mục firmware.
+
+Đây là dự án độc lập, không thuộc và không được bảo trợ bởi Metalio, CloudZao, CrossPoint hay Espressif.
+
+Dưới đây là nguyên văn giấy phép của từng phần.

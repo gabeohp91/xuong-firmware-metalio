@@ -1,0 +1,14 @@
+# mất giờ mà chưa có Wi-Fi: bấm vào chỗ giờ thì gõ được giờ
+#env CROSSPOINT_SIM_RTC_LOST=1
+thay Lấy từ Wi-Fi hoặc gõ tay
+bam Đặt giờ
+man chonmot
+bam Gõ tay
+man go
+go 24/12/2026_7:30
+bam Xong
+nghi 700
+thay Đã đặt giờ
+nghi 2200
+thay 07:30
+chup nha

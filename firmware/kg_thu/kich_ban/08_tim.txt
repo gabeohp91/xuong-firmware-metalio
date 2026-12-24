@@ -1,0 +1,16 @@
+# tìm không dấu, gõ Telex, xoá, chữ hoa, số
+bam Đọc
+man doc
+
+cham 588,140
+man go
+go beens
+thay bến
+chup go
+bam Xong
+nghi 500
+thay Bến đò cũ
+thay Bến sông đêm
+chup kq
+bam Bến đò cũ
+man ve

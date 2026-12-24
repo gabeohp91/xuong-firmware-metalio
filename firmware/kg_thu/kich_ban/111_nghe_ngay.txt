@@ -1,0 +1,29 @@
+# bấm tai nghe ở dòng tài liệu là đọc thành tiếng ngay; PDF toàn ảnh thì nói rõ
+bam Đọc
+man doc
+bam Chữ
+man tailieu
+nghi 400
+cham 591,404
+man goc
+thay Trang này là ảnh, không có chữ để
+chup goc
+phim HOME:900
+man nha
+bam Đọc
+man tailieu
+phim NEXT
+nghi 500
+chup ds
+cham 591,545
+man chu
+nghi 3000
+chup doc
+phim HOME:900
+man nha
+bam Đọc
+man tailieu
+nghi 600
+chup dang
+cham 591,404
+man nghe

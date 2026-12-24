@@ -1,0 +1,14 @@
+{
+  "name": "Vtts",
+  "version": "0.13.0",
+  "description": "Bộ suy luận giọng đọc vTTS v0.13.0 (tuanpmt/vtts, Apache-2.0), rút còn tiếng Việt và tiếng Anh, có nhân PIE cho ESP32-S31",
+  "license": "Apache-2.0",
+  "frameworks": "*",
+  "platforms": "*",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src",
+    "unflags": ["-Os"],
+    "flags": ["-O2", "-fno-math-errno", "-Wno-unused-function"]
+  }
+}

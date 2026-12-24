@@ -1,0 +1,12 @@
+# giữ tay vào một cuốn trong Kho nghe: menu của cuốn đó
+bam Nghe
+man khonghe
+cham 300,404,900
+man menuman
+thay Từ đầu
+thay Khoá
+chup menu
+bam Từ đầu
+man nghe
+nghi 1200
+thay 1 /

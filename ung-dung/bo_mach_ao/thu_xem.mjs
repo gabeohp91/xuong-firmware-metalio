@@ -1,0 +1,8 @@
+// Mở phim trên máy ảo rồi để chạy: node thu_xem.mjs <firmware> <thẻ.img> <thư mục ra> <tên> <x,y@giây> ...
+import fs from 'fs'; import path from 'path'; import { deflateSync, crc32 } from 'zlib'; import { MayAo, ghepFlash } from './may_ao.mjs';
+const [fw, the, ra, ten, ...buoc] = process.argv.slice(2);
+const png = (a, w, h) => { const k = (t, d) => { const b = Buffer.concat([Buffer.from(t), d]), l = Buffer.alloc(4), c = Buffer.alloc(4); l.writeUInt32BE(d.length); c.writeUInt32BE(crc32(b)); return Buffer.concat([l, b, c]); }; const ih = Buffer.alloc(13); ih.writeUInt32BE(w, 0); ih.writeUInt32BE(h, 4); ih[8] = 8; const r = Buffer.alloc((w + 1) * h); for (let y = 0; y < h; y++) Buffer.from(a.buffer, a.byteOffset + y * w, w).copy(r, y * (w + 1) + 1); return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), k('IHDR', ih), k('IDAT', deflateSync(r)), k('IEND', Buffer.alloc(0))]); };
+const m = await MayAo.tao({ flash: fs.statSync(fw).isDirectory() ? ghepFlash(fw) : new Uint8Array(fs.readFileSync(fw)), theSd: new Uint8Array(fs.readFileSync(the)), boMach: {} });
+m.chay(7000); fs.mkdirSync(ra, { recursive: true }); let i = 0; const luu = () => fs.writeFileSync(path.join(ra, `${ten}_${i++}.png`), png(m.man.anh(), 684, 1216)); luu();
+for (const b of buoc) { const [xy, g] = b.split('@'); if (xy !== '-') m.cham(...xy.split(',').map(Number)); m.chay(+g * 1000); luu(); }
+fs.writeFileSync(path.join(ra, ten + '.log'), m.log); console.log(m.log.split(/\r?\n/).filter((l) => /XEM|LOA|NGHE|KG|panic|Guru|abort|\[E\]/.test(l) && !/Wire|i2c-ng/.test(l)).slice(-40).map((l) => l.slice(0, 170)).join('\n')); console.log('khoi dong lai', m.khoiDongLai, 'canh bao', m.man.canhBao);

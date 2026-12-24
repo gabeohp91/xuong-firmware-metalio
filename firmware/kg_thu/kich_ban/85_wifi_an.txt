@@ -1,0 +1,43 @@
+# sai mật khẩu, mạng ẩn, quên mạng, ngắt mạng
+bam Cài đặt
+man caidat
+bam Kết nối
+man ketnoi
+bam Wi-Fi
+man wifi
+nghi 700
+bam Local Test Network (fake)
+man go
+go sai1
+bam Xong
+nghi 500
+thay Chưa nối được
+chup sai
+nghi 2000
+bam Gõ tên mạng ẩn
+man go
+go mangan
+bam Xong
+nghi 600
+go matkhau
+bam Xong
+nghi 700
+thay Mạng ẩn hoặc ở xa
+chup an
+nghi 2000
+bam Simulator WiFi (fake)
+nghi 900
+thay Sóng mạnh, đã lưu
+nghi 2000
+bam Simulator WiFi (fake)
+nghi 600
+thay Ngắt mạng này
+bam Ngắt
+nghi 600
+thay đã lưu
+cham 200,265,900
+nghi 700
+chup quen
+bam Quên
+nghi 700
+khong Sóng mạnh, đã lưu

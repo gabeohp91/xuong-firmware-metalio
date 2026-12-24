@@ -1,0 +1,7 @@
+# ghim lịch ở kiểu màn chờ 2
+#the .may/caidat.json={"kieuCho":2,"ghimCho":"lich"}
+phim POWER
+man cho
+nghi 500
+thay Sắp tới
+chup cho

@@ -1,0 +1,17 @@
+0:WAIT:Entering activity: Home
+900:TEXT:Cài đặt
+900:TEXT:Hiển thị
+1000:SHOT:0
+1000:TEXT:Tần suất làm mới
+1100:SHOT:lam_moi
+1200:TAP:44,92
+2300:TEXT:Giao diện
+1100:SHOT:giao_dien
+1200:TAP:44,92
+2300:TEXT:Phông chữ giao diện
+1100:SHOT:phong
+1200:TAP:44,92
+2300:TEXT:Thời gian chờ ngủ
+1100:SHOT:cho_ngu
+1200:TAP:44,92
+2300:QUIT

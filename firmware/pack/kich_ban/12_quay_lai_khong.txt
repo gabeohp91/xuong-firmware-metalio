@@ -1,0 +1,6 @@
+0:WAIT:Entering activity: Home
+900:TEXT:Cài đặt
+900:TEXT:Hệ thống
+900:TEXT:Quay lại firmware trước
+1100:SHOT:khong_co
+1200:QUIT

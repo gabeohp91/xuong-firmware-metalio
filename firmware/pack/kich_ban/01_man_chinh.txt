@@ -1,0 +1,18 @@
+0:WAIT:Entering activity: Home
+900:SHOT:home
+1000:TEXT:Cài đặt
+900:SHOT:caidat
+1000:HOME
+2200:TEXT:Duyệt tệp
+900:SHOT:tep
+1000:TEXT:books
+900:SHOT:thu_muc
+1000:HOME
+2200:TEXT:Thư viện
+2500:SHOT:thu_vien
+2600:TEXT:Tên sách
+1200:SHOT:thu_vien_ten
+1300:HOME
+2500:TEXT:Truyền tệp
+900:SHOT:truyen_tep
+1000:QUIT

@@ -1,0 +1,28 @@
+# đồng hồ mất giờ, Wi-Fi đã lưu: tắt mở lại thì tự nối, tự lấy giờ, hiện giờ và biểu tượng mà không bấm gì
+#env CROSSPOINT_SIM_RTC_LOST=1
+#env CROSSPOINT_SIM_TIME=1798095600
+thay Đặt giờ
+chup mat
+bam Cài đặt
+man caidat
+bam Kết nối
+man ketnoi
+bam Wi-Fi
+man wifi
+nghi 700
+bam Simulator WiFi (fake)
+nghi 900
+thay Sóng mạnh, đã lưu
+phim HOME:900
+man nha
+thay 14:00
+phim POWER
+man cho
+nghi 500
+phim POWER
+man nha
+cho! MANG.*tu noi: do mang
+cho! MANG.*tu noi: xong
+nghi 900
+thay 14:0
+chup nha

@@ -1,0 +1,10 @@
+# mạng chặn máy chủ giờ, bấm Lấy giờ từ mạng vẫn được
+#env CROSSPOINT_SIM_RTC_LOST=1
+#env CROSSPOINT_SIM_NTP=none
+#the .may/sim_bimat.json={"wifi":"[{\"s\":\"Simulator WiFi (fake)\",\"p\":\"\"}]"}
+bam Đặt giờ
+man chonmot
+bam Lấy giờ từ mạng
+nghi 700
+thay Đã đặt giờ
+chup bao

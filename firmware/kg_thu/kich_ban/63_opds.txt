@@ -1,0 +1,21 @@
+# kho sách OPDS: vào mục, tải sách, mở đọc
+#the .may/sim_bimat.json={"wifi":"[{\"s\":\"Simulator WiFi (fake)\",\"p\":\"\"}]","gemini":"khoa-thu","groq":"khoa-groq","opds_ten":"","opds_mk":""}
+#the .may/caidat.json={"opds":"https://kho.test/opds"}
+bam Cài đặt
+man caidat
+bam Kết nối
+man ketnoi
+bam Kho sách trên mạng
+man khomang
+nghi 700
+thay Truyện dân gian
+chup kho
+bam Truyện dân gian
+nghi 900
+thay Sách tải thử
+bam Sách tải thử
+nghi 400
+bam Tải về
+nghi 1500
+chup xong
+#tep ^TaiLieu/Sách tải thử.txt$

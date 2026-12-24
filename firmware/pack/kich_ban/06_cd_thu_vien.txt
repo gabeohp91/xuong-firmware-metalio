@@ -1,0 +1,5 @@
+0:WAIT:Entering activity: Home
+900:TEXT:Cài đặt
+900:TEXT:Thư viện
+1000:SHOT:0
+2300:QUIT

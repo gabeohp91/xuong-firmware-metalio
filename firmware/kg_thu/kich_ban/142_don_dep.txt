@@ -1,0 +1,31 @@
+# dọn dữ liệu: phần thừa, danh sách gần đây, dựng lại bìa
+#the .may/ganday.json=[{"m":11,"d":"/Truyen/Đã xoá.cbz","t":"Truyện đã xoá","l":1,"p":5,"n":20},{"m":12,"d":"/Truyen/Chợ nổi.cbz","t":"Chợ nổi","l":1,"p":2,"n":9},{"m":13,"d":"/TaiLieu/Cũng xoá.epub","t":"Sách mất","l":2,"p":2,"n":9}]
+#the .may/doc/00/00000b.json={"cho":5}
+bam Cài đặt
+man caidat
+bam Hệ thống
+man hethong
+chup ht
+bam Dọn dữ liệu
+man dondep
+chup don
+bam Phần thừa
+nghi 1500
+chup hoi
+bam Dọn
+nghi 700
+log bao Đã dọn 1 tệp
+bam Danh sách đọc gần đây
+nghi 500
+bam Xoá
+nghi 900
+bam Bìa và mục lục
+nghi 500
+bam Dựng lại
+nghi 3000
+chup xong
+phim HOME:900
+man nha
+thay Chọn sách
+#ktep ^.may/doc/00/00000b.json$
+#tep ^Truyen/Chợ nổi.cbz$

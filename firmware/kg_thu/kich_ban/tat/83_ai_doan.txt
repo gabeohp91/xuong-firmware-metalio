@@ -1,0 +1,33 @@
+# tra từ không có trong từ điển thì hỏi AI, giải thích đoạn, xoá hội thoại
+#the .may/sim_bimat.json={"wifi":"[{\"s\":\"Simulator WiFi (fake)\",\"p\":\"\"}]","gemini":"khoa-thu","groq":"khoa-groq","opds_ten":"","opds_mk":""}
+bam Đọc
+man doc
+bam Tài liệu
+man tailieu
+phim NEXT
+nghi 400
+bam Nhật ký sông
+man chu
+nghi 600
+cham 200,300,900
+nghi 700
+bam Tra, dịch
+man tra
+nghi 1500
+chup tra
+bam Đóng
+man chu
+nghi 400
+cham 200,300,900
+nghi 700
+chup menu
+bam Hỏi AI
+man hoi
+thay Giải thích đoạn này
+chup doan
+bam Giải thích đoạn này
+nghi 1800
+thay 1.149 km
+cham 588,140
+nghi 600
+thay Hỏi điều gì cũng được

@@ -1,0 +1,20 @@
+# phông, cỡ, nét, dòng, lề; phông của bạn; phông hỏng
+bam Cài đặt
+man caidat
+bam Chữ
+man tcchu
+chup chu
+phim UP
+nghi 400
+phim UP
+nghi 400
+cham 588,140
+man themphong
+nghi 500
+chup phong
+bam Phông hỏng
+nghi 500
+thay Tệp phông này hỏng
+bam SourceSerif4
+nghi 700
+chup dung

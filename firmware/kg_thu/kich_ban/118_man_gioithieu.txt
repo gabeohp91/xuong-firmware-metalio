@@ -1,0 +1,31 @@
+# màn hình và phản hồi, giới thiệu
+bam Cài đặt
+man caidat
+bam Hệ thống
+man hethong
+chup ht
+bam Màn hình
+man manhinh
+bam Mạnh
+nghi 200
+bam 4 lần
+nghi 200
+bam Không
+nghi 200
+chup mh
+bam Quét sạch ngay
+nghi 1500
+phim HOME:900
+man nha
+bam Cài đặt
+man caidat
+bam Hệ thống
+man hethong
+bam Giới thiệu
+man gioithieu
+thay EDT-OS
+thay Nguyễn Duy Tùng
+chup gt
+bam Phần mềm và giấy phép
+man docchu
+chup gp

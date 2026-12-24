@@ -1,0 +1,43 @@
+# giữ vào chữ: tra từ điển, tô, ghi chú; nới vùng chọn
+bam Đọc
+man doc
+bam Chữ
+man tailieu
+phim NEXT
+nghi 400
+bam Nhật ký sông
+man chu
+nghi 600
+chup trang
+cham 200,300,900
+nghi 700
+thay Tra, dịch
+chup chon
+bam Tô
+nghi 500
+cham 200,300,900
+nghi 700
+thay Bỏ tô
+bam Ghi chú
+man go
+go nhows_doc_laij
+bam Xong
+man chu
+nghi 400
+chup saunote
+cham 200,500,900
+nghi 700
+bam Tra, dịch
+man tra
+chup tra
+bam Đóng
+nghi 500
+cham 340,600
+man chumenu
+bam Mục lục
+man mucluc
+bam Dấu, ghi chú
+nghi 500
+thay nhớ
+thay Đoạn đã tô
+chup dau

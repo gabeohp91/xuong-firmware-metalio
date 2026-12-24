@@ -1,0 +1,13 @@
+XƯỞNG FIRMWARE {BAN}
+Tác giả: Nguyễn Duy Tùng, duytung.vn
+
+Ứng dụng để chạy thử, kiểm, nạp, sao lưu và cứu máy đọc sách Metalio E-Ink 4 Plus. Kèm sẵn firmware EDT-OS.
+
+Đọc trước khi nạp máy thật:
+
+- Chỉ dùng cho Metalio E-Ink 4 Plus (màn 4,7 inch, chip ESP32-S31). Không dùng cho E-Ink 4 bản 3,97 inch.
+- Sao lưu máy trước, và giữ kỹ bản sao lưu. Đó là đường duy nhất để trả máy về đúng như cũ.
+- Bản sao lưu có thể chứa mật khẩu Wi-Fi của bạn. Đừng gửi cho người khác.
+- Đây là phần mềm miễn phí, làm độc lập, không thuộc Metalio hay CloudZao. Nạp firmware là do bạn tự quyết định và tự chịu rủi ro.
+
+Bộ cài chưa ký số nên Windows có thể cảnh báo khi mở. Tải đúng ở https://github.com/gabeohp91/edt-os.

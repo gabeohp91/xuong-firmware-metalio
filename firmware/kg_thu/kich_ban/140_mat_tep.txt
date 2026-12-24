@@ -1,0 +1,13 @@
+# truyện đang đọc dở đã bị xoá bằng máy tính: màn chính không hiện nữa, danh sách tự sạch
+#the .may/ganday.json=[{"m":11,"d":"/Truyen/Đã xoá.cbz","t":"Truyện đã xoá","l":1,"p":5,"n":20},{"m":12,"d":"/Truyen/Chợ nổi.cbz","t":"Chợ nổi","l":1,"p":2,"n":9},{"m":13,"d":"/TaiLieu/Cũng xoá.epub","t":"Sách mất","l":2,"p":2,"n":9}]
+nghi 500
+khong Truyện đã xoá
+thay Chợ nổi
+chup nha
+nghi 3500
+khong Truyện đã xoá
+phim POWER
+man cho
+nghi 400
+khong Truyện đã xoá
+chup cho

@@ -1,0 +1,23 @@
+# nhận tệp qua trình duyệt: truyện vào bộ, ảnh, thẻ riêng tư, tệp lạ bị từ chối
+#the .may/sim_bimat.json={"wifi":"[{\"s\":\"Simulator WiFi (fake)\",\"p\":\"\"}]","gemini":"khoa-thu","groq":"khoa-groq","opds_ten":"","opds_mk":""}
+#gui Truyen/Chợ nổi.cbz||Bộ gửi thử
+#gui Anh/Bờ sông.jpg|TheNhanh|
+#gui TuDien/thu.idx|Anh|
+#gui TheNhanh/RiengTu/Căn cước - sau.jpg|RiengTu|
+bam Cài đặt
+man caidat
+bam Kết nối
+man ketnoi
+bam Nhận tệp
+man tai
+chup cho
+nghi 7000
+thay Đã xong
+chup nhan
+bam Xong, tắt Wi-Fi
+nghi 1500
+log gui 200 Chợ nổi.cbz
+log gui 400 thu.idx
+#tep ^Truyen/Bộ gửi thử/Chợ nổi.cbz$
+#tep ^TheNhanh/Bờ sông.jpg$
+#tep ^TheNhanh/RiengTu/Căn cước - sau \(2\).jpg$

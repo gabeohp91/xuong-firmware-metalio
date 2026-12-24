@@ -1,0 +1,4 @@
+target/
+.pio/
+__pycache__/
+*.log

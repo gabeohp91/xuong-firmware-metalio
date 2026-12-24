@@ -1,0 +1,190 @@
+{
+ "unmatched": "fail",
+ "routes": [
+  {
+   "method": "GET",
+   "url": "http://connectivitycheck.gstatic.com/generate_204",
+   "status": 204,
+   "headers": {
+    "Date": "Thu, 24 Dec 2026 13:52:07 GMT"
+   },
+   "body": ""
+  },
+  {
+   "method": "GET",
+   "url": "https://api.open-meteo.com/*",
+   "body": {
+    "current": {
+     "temperature_2m": 24.3,
+     "relative_humidity_2m": 71,
+     "weather_code": 2,
+     "wind_speed_10m": 9.2
+    },
+    "daily": {
+     "time": [
+      "2026-12-24",
+      "2026-12-25",
+      "2026-12-26",
+      "2026-12-27",
+      "2026-12-28",
+      "2026-12-29",
+      "2026-12-30"
+     ],
+     "weather_code": [
+      2,
+      3,
+      61,
+      80,
+      95,
+      45,
+      0
+     ],
+     "temperature_2m_max": [
+      26,
+      25,
+      22,
+      21,
+      23,
+      24,
+      27
+     ],
+     "temperature_2m_min": [
+      18,
+      17,
+      16,
+      15,
+      16,
+      17,
+      18
+     ],
+     "precipitation_probability_max": [
+      5,
+      10,
+      60,
+      80,
+      90,
+      20,
+      0
+     ]
+    }
+   }
+  },
+  {
+   "method": "GET",
+   "url": "https://geocoding-api.open-meteo.com/*",
+   "body": {
+    "results": [
+     {
+      "name": "Đà Nẵng",
+      "country": "Việt Nam",
+      "latitude": 16.07,
+      "longitude": 108.22
+     },
+     {
+      "name": "Đà Nẵng",
+      "admin1": "Quảng Trị",
+      "country": "Việt Nam",
+      "latitude": 16.7,
+      "longitude": 107.1
+     }
+    ]
+   }
+  },
+  {
+   "method": "POST",
+   "url": "https://generativelanguage.googleapis.com/*",
+   "request_headers": {
+    "x-goog-api-key": "khoa-thu"
+   },
+   "body": {
+    "candidates": [
+     {
+      "content": {
+       "parts": [
+        {
+         "text": "Sông Hồng dài khoảng 1.149 km, phần chảy qua Việt Nam khoảng 510 km."
+        }
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "method": "POST",
+   "url": "https://generativelanguage.googleapis.com/*",
+   "status": 403,
+   "body": "{}"
+  },
+  {
+   "method": "POST",
+   "url": "https://api.groq.com/openai/v1/chat/completions",
+   "body": {
+    "choices": [
+     {
+      "message": {
+       "content": "Groq trả lời thử."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "method": "POST",
+   "url": "https://api.groq.com/openai/v1/audio/transcriptions",
+   "body": {
+    "text": "sông này dài bao nhiêu"
+   }
+  },
+  {
+   "method": "GET",
+   "url": "https://kho.test/opds",
+   "headers": {
+    "Content-Type": "application/atom+xml"
+   },
+   "body": "<?xml version=\"1.0\"?><feed xmlns=\"http://www.w3.org/2005/Atom\"><title>Kho thử</title><entry><title>Truyện dân gian</title><link type=\"application/atom+xml;profile=opds-catalog\" href=\"/opds/dangian\"/></entry><entry><title>Sách mới</title><link type=\"application/atom+xml\" href=\"moi\"/></entry></feed>"
+  },
+  {
+   "method": "GET",
+   "url": "https://kho.test/opds/dangian",
+   "body": "<?xml version=\"1.0\"?><feed><title>Truyện dân gian</title><entry><title>Sách tải thử</title><author><name>Người thử</name></author><link rel=\"http://opds-spec.org/acquisition\" type=\"text/plain\" href=\"/tep/1.txt\"/></entry></feed>"
+  },
+  {
+   "method": "GET",
+   "url": "https://kho.test/tep/1.txt",
+   "body": "Chương 1. Bến sông\n\nNgày xưa có một bến sông."
+  },
+  {
+   "method": "GET",
+   "url": "https://sync.test/users/auth",
+   "status": 401,
+   "body": "{}"
+  },
+  {
+   "method": "POST",
+   "url": "https://sync.test/users/create",
+   "status": 201,
+   "body": {
+    "username": "ban"
+   }
+  },
+  {
+   "method": "GET",
+   "url": "https://sync.test/syncs/progress/*",
+   "body": {
+    "percentage": 0.5,
+    "progress": "9",
+    "device": "Kobo",
+    "device_id": "kobo1",
+    "timestamp": 1798000000
+   }
+  },
+  {
+   "method": "PUT",
+   "url": "https://sync.test/syncs/progress",
+   "body": {
+    "document": "x"
+   }
+  }
+ ]
+}

@@ -1,0 +1,12 @@
+# giữ Tăng, Giảm để chỉnh ấm; bấm để chỉnh sáng
+phim UP
+nghi 700
+chup sang
+nghi 2200
+phim UP:900
+nghi 700
+chup am
+nghi 2200
+phim DOWN:900
+nghi 700
+chup am2

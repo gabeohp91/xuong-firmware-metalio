@@ -1,0 +1,20 @@
+0:WAIT:Entering activity: Home
+900:TEXT:Cài đặt
+900:TEXT:Điều khiển
+1000:SHOT:0
+1000:TEXT:Cử chỉ nút Home
+1100:SHOT:home
+1200:TAP:44,92
+2300:TEXT:Nút nguồn
+1100:SHOT:nguon
+1200:TAP:44,92
+2300:TEXT:Nút cạnh bên
+1100:SHOT:canh
+1200:TAP:44,92
+2300:TEXT:Chạm và cử chỉ
+1100:SHOT:cham
+1200:TAP:44,92
+2300:TEXT:Lật trang khi nghiêng
+1100:SHOT:nghieng
+1200:TAP:44,92
+2300:QUIT

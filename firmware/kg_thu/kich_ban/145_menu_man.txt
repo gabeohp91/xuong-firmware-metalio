@@ -1,0 +1,39 @@
+# menu ngữ cảnh ở tranh, chữ, lịch, thời tiết, nghe, tệp, công cụ
+bam Công cụ
+man congcu
+phim ENTER
+man menuman
+chup congcu
+bam Lùi
+nghi 700
+bam Công cụ
+man congcu
+bam Lịch
+man lich
+phim ENTER
+man menuman
+thay Ghim màn chờ
+chup lich
+bam Tới ngày
+man go
+phim HOME
+man lich
+phim HOME:900
+man nha
+bam Nghe
+man khonghe
+nghi 900
+phim ENTER
+man menuman
+chup nghe
+phim HOME
+nghi 700
+phim HOME:900
+man nha
+bam Công cụ
+man congcu
+bam Việc cần
+man lua
+phim ENTER
+man menuman
+chup viec

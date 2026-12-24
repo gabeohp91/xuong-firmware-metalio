@@ -1,0 +1,12 @@
+# PDF có ảnh CMYK, màu, xám
+#chep 1_input/sach_thu/anh_cmyk.pdf=TaiLieu/00 Ảnh CMYK.pdf
+bam Đọc
+man doc
+bam Chữ
+man tailieu
+bam 00 Ảnh CMYK
+nghi 1500
+chup t1
+phim NEXT
+nghi 1200
+chup t2

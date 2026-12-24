@@ -1,0 +1,20 @@
+# phim: mở từ mục Nghe, chạy, dừng, tua, chạy tới hết
+bam Nghe
+man khonghe
+bam Phim
+man khophim
+nghi 500
+chup ds
+bam Phim thử
+man xem
+nghi 3000
+cham 342,600
+nghi 1500
+chup dung
+phim ENTER
+nghi 1500
+cho het phim
+nghi 900
+thay Xem lại
+chup het
+log XEM

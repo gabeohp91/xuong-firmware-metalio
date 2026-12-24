@@ -1,0 +1,28 @@
+# chọn Groq, đổi khoá, hỏi bằng Groq, xoá khoá
+#the .may/sim_bimat.json={"wifi":"[{\"s\":\"Simulator WiFi (fake)\",\"p\":\"\"}]","gemini":"khoa-thu","groq":"khoa-groq","opds_ten":"","opds_mk":""}
+bam Cài đặt
+man caidat
+bam Kết nối
+man ketnoi
+bam Trợ lý AI
+nghi 500
+bam Groq
+man go
+bam Xong
+nghi 600
+thay Đã lưu khoá
+nghi 2000
+chup kn
+phim HOME
+man nha
+bam Công cụ
+man congcu
+bam Hỏi AI
+man hoi
+cham 106,1110
+man go
+go alo
+bam Xong
+nghi 1500
+thay Groq trả lời thử
+chup groq

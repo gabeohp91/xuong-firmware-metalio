@@ -1,0 +1,38 @@
+# chỉnh hình, đen trắng nhanh, phải sang trái, phóng to rồi về, vuốt
+bam Đọc
+man doc
+bam Kho 13 bộ
+man kho
+bam Bến đò cũ
+man ve
+bam Mở đọc
+man tranh
+
+phim NEXT
+cham 340,600
+man tranhmenu
+bam Hình
+man chinhhinh
+bam +
+nghi 900
+bam Đen trắng, nhanh
+nghi 900
+bam Phải sang trái
+nghi 900
+chup hinh
+cham 340,200
+man tranh
+chup nhanh
+vuot 150,600,560,600
+nghi 700
+thay 3 / 24
+vuot 560,600,150,600
+nghi 700
+thay 2 / 24
+cham 300,500,900
+nghi 1200
+thay Đang phóng to
+chup phong
+cham 340,600
+nghi 700
+thay Bến đò cũ, tập 1

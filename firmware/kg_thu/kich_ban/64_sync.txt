@@ -1,0 +1,54 @@
+# đồng bộ chỗ đọc KOSync: đăng nhập, gửi, nhận
+#the .may/sim_bimat.json={"wifi":"[{\"s\":\"Simulator WiFi (fake)\",\"p\":\"\"}]","gemini":"khoa-thu","groq":"khoa-groq","opds_ten":"","opds_mk":""}
+bam Cài đặt
+man caidat
+bam Kết nối
+man ketnoi
+bam Đồng bộ chỗ đọc
+man go
+cham 588,140
+nghi 300
+go https://sync.test
+bam Xong
+nghi 500
+go ban
+bam Xong
+nghi 500
+go matkhau
+bam Xong
+nghi 1500
+thay Đã bật đồng bộ
+chup sync
+phim HOME:900
+man nha
+bam Đọc
+man doc
+bam Chữ
+man tailieu
+phim NEXT
+nghi 400
+bam Người giữ thư viện
+man chu
+nghi 900
+thay Kobo đọc tới 50%
+bam Ở lại
+nghi 500
+chup doc
+phim NEXT
+nghi 500
+phim HOME:900
+man nha
+nghi 5000
+log syncs/progress
+# mở lại: máy khác (Kobo) đã đọc tới 50%
+bam Đọc
+man tailieu
+bam Người giữ thư viện
+man chu
+nghi 900
+thay Kobo đọc tới 50%
+chup hoi
+bam Tới 50%
+nghi 700
+chup toi
+khong Kobo

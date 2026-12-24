@@ -1,0 +1,10 @@
+# mạng chặn máy chủ giờ: sau bốn giây lấy giờ qua trang web, không cần bấm gì
+#env CROSSPOINT_SIM_RTC_LOST=1
+#env CROSSPOINT_SIM_NTP=none
+#the .may/sim_bimat.json={"wifi":"[{\"s\":\"Simulator WiFi (fake)\",\"p\":\"\"}]"}
+thay Đặt giờ
+cho tu lay gio: dat .HTTP
+nghi 1500
+thay 20:5
+khong Đặt giờ
+chup nha

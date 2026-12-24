@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Cửa sổ chỉ hiện trang do máy chủ nội bộ phục vụ, không gọi lệnh nào của vỏ.",
+  "windows": ["main"],
+  "permissions": ["core:event:default"]
+}

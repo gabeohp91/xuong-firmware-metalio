@@ -1,0 +1,11 @@
+# chép sách bằng máy tính rồi mở máy: tự thấy tệp mới, không phải bấm Quét lại
+#chep .source/kg_thu/muc_phim.idx=.may/mucluc/muc.idx
+cho soat the: doi
+nghi 500
+thay Thấy thêm
+chup bao
+log soat the: doi
+bam Đọc
+man doc
+bam Kho 13 bộ
+man kho
