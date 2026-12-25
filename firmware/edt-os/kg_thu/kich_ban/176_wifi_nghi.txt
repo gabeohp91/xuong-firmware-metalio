@@ -1,4 +1,5 @@
 # mức Bền: Wi-Fi nghỉ sau 30 giây không dùng, không tự dậy; qua màn chờ thì nối lại
+#env KG_SIM_PIN=80,0
 #the .may/caidat.json={"wifi":true,"mucPin":2,"ngu":10}
 #the .may/sim_bimat.json={"wifi":"[{\"s\":\"Simulator WiFi (fake)\",\"p\":\"\"}]"}
 cho! MANG.*tu noi: xong

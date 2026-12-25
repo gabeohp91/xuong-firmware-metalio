@@ -9,7 +9,19 @@
 #include "kg_chu.h"
 
 namespace kg {
-std::string boDauKieu(const std::string& s) { std::string r; r.reserve(s.size()); for (char c : s) if (c != 1 && c != 2) r += c; return r; }
+std::string boDauKieu(const std::string& s) { std::string r; r.reserve(s.size()); for (char c : s) if (!dauKieu(c)) r += c; return r; }
+// Duyệt từng byte được đọc thành tiếng: f(vị trí trong d.chu), trả false là dừng.
+template <typename F> static void duyetDoc(const Doan& d, F f) {
+  size_t cap = 0; bool bo = false, trong = false;
+  for (size_t i = 0; i < d.chu.size(); ++i) {
+    const char c = d.chu[i];
+    if (c == 3) { trong = !trong; bo = trong && cap < d.lien.size() && !d.lien[cap].empty(); if (!trong) ++cap; continue; }
+    if (bo || dauKieu(c)) continue;
+    if (!f(i)) return;
+  }
+}
+std::string chuDoc(const Doan& d) { if (d.lien.empty()) return boDauKieu(d.chu); std::string r; r.reserve(d.chu.size()); duyetDoc(d, [&](size_t i) { r += d.chu[i]; return true; }); return r; }
+uint32_t viTriGoc(const Doan& d, uint32_t n) { uint32_t ra = uint32_t(d.chu.size()); duyetDoc(d, [&](size_t i) { if (n--) return true; ra = uint32_t(i); return false; }); return ra; }
 
 static std::string giaiPhanTram(const std::string& s) {
   std::string r;
@@ -103,7 +115,7 @@ std::string thuocTinh(const The& t, const char* ten) {
 
 // gom chữ thành đoạn, gộp khoảng trắng, giữ cờ đậm nghiêng khép kín trong từng đoạn
 struct Gom {
-  std::vector<Doan>& ra; std::string s; bool trang = false, d = false, n = false, coChu = false; Doan::Loai loai = Doan::THUONG;
+  std::vector<Doan>& ra; std::string s; std::vector<std::string> lien; int nho = 0; bool trang = false, d = false, n = false, coChu = false; Doan::Loai loai = Doan::THUONG;
   explicit Gom(std::vector<Doan>& r) : ra(r) {}
   void ky(uint32_t c) {
     if (c == 0xAD || c == 0x200B || c == 0xFEFF || c == 0x200C || c == 0x200D) return;
@@ -114,26 +126,50 @@ struct Gom {
   }
   void dam(bool x) { if (x != d) { if (trang) { s += ' '; trang = false; } d = x; s += '\x01'; } }
   void ngh(bool x) { if (x != n) { if (trang) { s += ' '; trang = false; } n = x; s += '\x02'; } }
+  // Chữ nhỏ nâng cao, lồng nhau được: <sup><a>1</a></sup>. l: chỗ chú thích nằm, rỗng là chữ mũ thường.
+  void mu(bool x, const std::string& l = "") {
+    if (x) { if (!nho++) { if (trang) { s += ' '; trang = false; } s += '\x03'; lien.push_back(l); } else if (!l.empty()) lien.back() = l; }
+    else if (nho && !--nho) { trang = false; s += '\x03'; }
+  }
   void het() {
+    if (nho) { nho = 0; s += '\x03'; }
     if (coChu) {
       if (d) s += '\x01';
       if (n) s += '\x02';
       while (!s.empty() && s.back() == ' ') s.pop_back();
-      Doan o; o.loai = loai; o.chu = dungSan(s); ra.push_back(std::move(o));
+      Doan o; o.loai = loai; o.chu = dungSan(s); for (const auto& l : lien) if (!l.empty()) { o.lien = lien; break; } ra.push_back(std::move(o));
     }
-    s.clear(); if (d) s += '\x01'; if (n) s += '\x02';
+    lien.clear(); s.clear(); if (d) s += '\x01'; if (n) s += '\x02';
     trang = coChu = false;
   }
   void anh(const std::string& m) { het(); if (!m.empty()) { Doan o; o.loai = Doan::ANH; o.chu = m; ra.push_back(std::move(o)); } }
   void chuoiTho(const std::string& t) { const char *p = t.data(), *e = p + t.size(); while (p < e) ky(maTiep(p, e)); }
   void chuoi(const char* p, const char* e) { while (p < e) { if (*p == '&') ky(thucThe(p, e)); else ky(maTiep(p, e)); } }
 };
+// Chữ trong thẻ <a> vừa mở có phải ký hiệu chú thích không: 1, [1], (a), *, †. p đứng ngay sau thẻ mở.
+bool laKyHieu(const char* p, const char* e, bool& ngoac, bool& mu) {
+  std::string t; ngoac = mu = false; e = std::min(e, p + 400);
+  while (p < e) {
+    if (*p != '<') { if (*p == '&') themUtf8(t, thucThe(p, e)); else { if (uint8_t(*p) > 32) t += *p; ++p; } continue; }
+    The x; p = docThe(p, e, x);
+    if (x.nt > 0 && la(x, "a")) break;
+    if (x.nt > 0 && la(x, "sup")) mu = true;
+  }
+  if (t.empty() || t.size() > 8) return false;
+  if (t.size() > 2 && ((t[0] == '[' && t.back() == ']') || (t[0] == '(' && t.back() == ')'))) { ngoac = true; t = t.substr(1, t.size() - 2); }
+  bool so = true; for (char c : t) so = so && c >= '0' && c <= '9';
+  if (so) return t.size() <= 4;
+  if (t.size() == 1 && ((t[0] | 32) >= 'a' && (t[0] | 32) <= 'z')) return ngoac || mu;
+  std::string con = t; for (const char* k : {"*", "†", "‡", "§"}) for (size_t i; (i = con.find(k)) != std::string::npos;) con.erase(i, strlen(k));
+  if (con.empty()) { ngoac = true; return true; }
+  return false;
+}
 }  // namespace
 
 void docHtml(const char* p, size_t n, const std::string& tm, std::vector<Doan>& ra, std::map<std::string, int>* neo) {
   const char* e = p + n;
   Gom g(ra);
-  int boQua = 0, dam = 0, ngh = 0, trich = 0, pre = 0, giua = 0; std::vector<int> ds; Doan::Loai td = Doan::THUONG; bool li = false;
+  int boQua = 0, dam = 0, ngh = 0, trich = 0, pre = 0, giua = 0; std::vector<int> ds; Doan::Loai td = Doan::THUONG; bool li = false, aMu = false;
   const auto kieu = [&] { g.loai = td != Doan::THUONG ? td : li ? Doan::GACH_DAU : trich ? Doan::TRICH : giua ? Doan::GIUA : Doan::THUONG; };
   while (p < e) {
     if (*p != '<') {
@@ -153,6 +189,16 @@ void docHtml(const char* p, size_t n, const std::string& tm, std::vector<Doan>& 
     if (h) { g.het(); td = t.dong ? Doan::THUONG : t.ten[1] <= '1' ? Doan::TIEU_DE1 : t.ten[1] == '2' ? Doan::TIEU_DE2 : Doan::TIEU_DE3; kieu(); }
     else if (la(t, "b") || la(t, "strong") || la(t, "th")) { if (!t.tu) dam = std::max(0, dam + (t.dong ? -1 : 1)); g.dam(dam > 0 && td == Doan::THUONG); if (la(t, "th") && t.dong) { g.ky(' '); } }
     else if (la(t, "i") || la(t, "em") || la(t, "cite") || la(t, "dfn")) { if (!t.tu) ngh = std::max(0, ngh + (t.dong ? -1 : 1)); g.ngh(ngh > 0); }
+    else if (la(t, "sup")) { if (!t.tu) g.mu(!t.dong); }
+    else if (la(t, "a")) {
+      if (t.tu) continue;
+      if (t.dong) { if (aMu) g.mu(false); aMu = false; continue; }
+      const std::string l = thuocTinh(t, "href"); const size_t q = l.find('#');
+      if (q == std::string::npos || q + 1 >= l.size() || l.find("://") != std::string::npos) continue;
+      bool ngoac, mu; const bool kh = laKyHieu(p, e, ngoac, mu), ro = (thuocTinh(t, "epub:type") + thuocTinh(t, "role")).find("noteref") != std::string::npos;
+      // Số trần dính liền chữ trước nó mới là chú thích; "xem trang 12" thì không.
+      if (ro || (kh && g.coChu && (g.nho || mu || ngoac || !g.trang))) { aMu = true; g.mu(true, (q ? gopDuong(tm, l) : "") + "#" + giaiPhanTram(l.substr(q + 1))); }
+    }
     else if (la(t, "p") || la(t, "div") || la(t, "section") || la(t, "article") || la(t, "tr") || la(t, "dt") || la(t, "dd") || la(t, "figure") || la(t, "figcaption") || la(t, "table") || la(t, "body") || la(t, "header") || la(t, "footer") || la(t, "aside")) {
       g.het();
       if (!t.dong && la(t, "p")) { const std::string c = thuocTinh(t, "style"), l = thuocTinh(t, "align"); giua = l == "center" || c.find("text-align:center") != std::string::npos || c.find("text-align: center") != std::string::npos; }
@@ -464,6 +510,23 @@ const std::vector<MucSach>& Sach::mucLuc() {
   else if (loai == L_DOCX) { for (int i = 0; i < soPhan(); ++i) for (int j = dau_[i]; j < (i + 1 < soPhan() ? dau_[i + 1] : int(het_.size())); ++j) if (het_[j].loai >= Doan::TIEU_DE1 && het_[j].loai <= Doan::TIEU_DE3) { MucSach m; m.ten = boDauKieu(het_[j].chu); m.cap = het_[j].loai - Doan::TIEU_DE1; m.phan = i; m.doan = j - dau_[i]; ml_.push_back(m); } }
   else if (loai == L_PDF) { std::vector<MucLuc> v; pdf.mucLuc(v); for (const auto& x : v) { MucSach m; m.ten = x.ten; m.cap = x.cap; m.phan = int(x.cho) / PDF_GOP; m.neo = "trang:" + std::to_string(x.cho); ml_.push_back(m); } }
   return ml_;
+}
+bool Sach::chuThich(int nay, const std::string& l, std::string& ra) {
+  ra.clear(); if (loai != L_EPUB) return false;
+  const size_t q = l.find('#'); if (q == std::string::npos) return false;
+  int i = nay; if (q) { i = -1; for (size_t j = 0; j < muc_.size() && i < 0; ++j) if (muc_[j] == l.substr(0, q)) i = int(j); }
+  std::vector<Doan> v; if (i < 0 || !phan(i, v)) return false;
+  const auto k = neo_.find(l.substr(q + 1)); if (k == neo_.end()) return false;
+  // Lấy tới chỗ có neo khác (chú thích kế) hoặc tiêu đề, không quá sáu đoạn.
+  for (int j = k->second, n = 0; j < int(v.size()) && n < 6 && ra.size() < 6000; ++j) {
+    if (v[j].loai == Doan::ANH) continue;
+    if (n) { if (v[j].loai >= Doan::TIEU_DE1 && v[j].loai <= Doan::TIEU_DE3) break; if (v[j].loai == Doan::NGAT_TRANG || v[j].chu == "* * *") break; bool khac = false; for (const auto& x : neo_) khac |= x.second == j; if (khac) break; }
+    std::string t = boDauKieu(v[j].chu); for (const char* x : {"↩\xEF\xB8\x8E", "↩", "↑"}) for (size_t z; (z = t.find(x)) != std::string::npos;) t.erase(z, strlen(x));
+    while (!t.empty() && t.back() == ' ') t.pop_back();
+    if (t.empty()) continue;
+    ra += (n++ ? "\n" : "") + t;
+  }
+  return !ra.empty();
 }
 void Sach::giaiNeo(MucSach& m) {
   if (m.neo.empty()) return;

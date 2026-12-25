@@ -1,0 +1,47 @@
+# lưới ảnh nhỏ: ảnh cất ra thẻ, ảnh hỏng hiện dấu nhân, đổi sang danh sách rồi đổi lại, chọn nhiều, chọn hình nền trong thư mục con
+#env KG_SIM_PIN=80,0
+#chep 2_process/the_kg/Anh/Bờ sông.jpg=Anh/HinhNen/Biển/Sóng.jpg
+#chep 2_process/the_kg/Anh/Ảnh vuông.png=Anh/HinhNen/Đồi.png
+#the Anh/Hỏng.jpg=không phải ảnh
+bam Công cụ
+man congcu
+bam Tệp
+man tep
+bam Ảnh
+nghi 1500
+thay Bờ sông
+khong Bờ sông.jpg
+thay Hỏng
+chup luoi
+giu Bờ sông
+man tepmenu
+thay  × 
+chup menutep
+bam Đóng
+man tep
+phim ENTER
+man menuman
+bam Danh sách
+nghi 500
+chup ds
+phim ENTER
+man menuman
+bam Ảnh nhỏ
+nghi 600
+thay Bờ sông
+khong Bờ sông.jpg
+bam Chọn nhiều
+nghi 300
+bam Ảnh vuông
+nghi 400
+thay Làm gì với 1
+chup chon
+bam Thôi
+nghi 300
+bam Hình nền
+nghi 800
+thay Đồi
+bam Biển
+nghi 800
+thay Sóng
+#tep ^.may/anhnho/../......\.bin$

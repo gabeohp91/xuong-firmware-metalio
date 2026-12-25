@@ -146,7 +146,7 @@ addEventListener('dragover', (e) => { e.preventDefault(); vungTha().classList.ad
 addEventListener('drop', (e) => { e.preventDefault(); thoiTha(); const f = e.dataTransfer.files[0]; if (!f) return; if (tab === 'ao' && f.type.startsWith('image/')) return xemMau(f); if (/\.lua$/i.test(f.name) || (tab === 'ao' && /\.(bin|zip)$/i.test(f.name))) { if (tab !== 'ao') mo('ao'); return nhanThu([...e.dataTransfer.files]); } if (/\.bin$/i.test(f.name) || (tab === 'fw' && /\.zip$/i.test(f.name))) { mo('fw'); return them(e.dataTransfer.files); } mo('doi'); thaVao(e.dataTransfer); });
 
 // ---------------------------------------------------------------- đổi tệp
-const doiO = { noi: 'ao', giu_doc: '0', anh: 'Anh', gop: '1', fps: '5', ...JSON.parse(localStorage.doi ?? '{}') }, DUOI_ANH = /\.(jpe?g|png|webp|gif|bmp|tiff?|heic|heif|avif|jp2|jfif)$/i, NOI = { ao: 'thẻ của máy ảo', the: 'thẻ nhớ', thu_muc: 'thư mục trên máy tính' };
+const doiO = { noi: 'ao', giu_doc: '0', anh: 'Anh', gop: '1', fps: '5', xam: '16', co: 'tu', tp: '0', ...JSON.parse(localStorage.doi ?? '{}') }, DUOI_ANH = /\.(jpe?g|png|webp|gif|bmp|tiff?|heic|heif|avif|jp2|jfif)$/i, NOI = { ao: 'thẻ của máy ảo', the: 'thẻ nhớ', thu_muc: 'thư mục trên máy tính' };
 const cc = (n) => n < 1e6 ? Math.max(1, Math.round(n / 1000)) + ' KB' : mb(n);
 let doi = { viec: [], the: null, thuMuc: '' }, henDoi, doiCu = '', dangGui = Promise.resolve(); const tienGui = new Map();
 /** Đọc các mục được thả, kể cả thư mục, thành [{ten, thuMuc, tep: [[đường, File]]}]. */
@@ -164,35 +164,72 @@ function gopAnh(ds) {
 const guiTep = (id, duong, f, bao2) => new Promise((ok, hong) => { const x = new XMLHttpRequest(); x.open('POST', '/api/doi/gui?' + new URLSearchParams({ id, duong })); x.setRequestHeader('x-xuong', MA); x.upload.onprogress = (e) => bao2(e.loaded); x.onload = () => x.status === 200 ? ok() : hong(new Error(JSON.parse(x.responseText || '{}').loi ?? 'Không gửi được tệp')); x.onerror = () => hong(new Error('Failed to fetch')); x.send(f); });
 /** Gửi lần lượt từng món để ổ đĩa không bị giằng co; máy chủ tự xếp hàng phần đổi. */
 const nhanDoi = (ds) => { for (const m of gopAnh(ds)) if (m.tep.length) dangGui = dangGui.then(thu(async () => {
-  const co = m.tep.reduce((a, [, f]) => a + f.size, 0), { id } = await gui('/api/doi/moi', { ten: m.ten, co, noi: doiO.noi, giu_doc: doiO.giu_doc, anh: doiO.anh, fps: doiO.fps, thu_muc: m.thuMuc ? 1 : 0 }); taiDoi(); let da = 0;
+  const co = m.tep.reduce((a, [, f]) => a + f.size, 0), { id } = await gui('/api/doi/moi', { ten: m.ten, co, noi: doiO.noi, giu_doc: doiO.giu_doc, anh: doiO.anh, fps: doiO.fps, ...mucAnh(), thu_muc: m.thuMuc ? 1 : 0 }); taiDoi(); let da = 0;
   try { for (const [d, f] of m.tep) { await guiTep(id, d, f, (n) => { tienGui.set(id, (da + n) / Math.max(1, co)); veDoi(); }); da += f.size; } await gui('/api/doi/chay', { id }); } catch (e) { await gui('/api/doi/huy', { id }).catch(() => {}); if (doi.viec.find((v) => v.id === id)?.trang !== 'huy') throw e; } finally { tienGui.delete(id); taiDoi(); }
 })); };
 const thaVao = thu(async (dt) => nhanDoi(await docTha(dt)));
 $('doitep').onchange = (e) => { nhanDoi([...e.target.files].map((f) => ({ ten: f.name, tep: [[f.name, f]] }))); e.target.value = ''; };
 $('doithumuc').onchange = (e) => { const f = [...e.target.files]; if (f.length) nhanDoi([{ ten: f[0].webkitRelativePath.split('/')[0], thuMuc: true, tep: f.map((x) => [x.webkitRelativePath, x]) }]); e.target.value = ''; };
-const taiDoi = thu(async () => { clearTimeout(henDoi); doi = await goi('/api/doi'); if (doiO.noi === 'the' && !doi.the && !localStorage.doi) doiO.noi = 'ao'; veDoi(); if (tab === 'doi') henDoi = setTimeout(taiDoi, doi.viec.some((v) => ['cho', 'dang', 'gui'].includes(v.trang)) ? 700 : 3000); });
-function datDoi(k, v) { doiO[k] = v; localStorage.doi = JSON.stringify(doiO); doiCu = ''; veDoi(); }
-for (const [i, k] of [['doinoi', 'noi'], ['doiphim', 'giu_doc'], ['doianh', 'anh'], ['doigop', 'gop']]) for (const b of $(i).children) b.onclick = () => datDoi(k, b.dataset.v); $('doifps').value = doiO.fps; $('doifps').onchange = () => datDoi('fps', $('doifps').value);
+let lanDoi = 0; const taiDoi = thu(async () => { clearTimeout(henDoi); const lan = ++lanDoi, moi = await goi('/api/doi'); if (lan !== lanDoi) return; doi = moi;   // có lượt hỏi mới hơn thì bỏ câu trả lời cũ
+  if (doiO.noi === 'the' && !doi.the && !localStorage.doi) doiO.noi = 'ao'; veDoi(); if (tab === 'doi') henDoi = setTimeout(taiDoi, doi.viec.some((v) => ['cho', 'dang', 'gui'].includes(v.trang)) ? 700 : 3000); });
+const mucAnh = () => ({ xam: doiO.xam, co: doiO.co, tp: doiO.tp });
+const NUT_DOI = [['doinoi', 'noi'], ['doiphim', 'giu_doc'], ['doianh', 'anh'], ['doigop', 'gop'], ...['doi', 'xet'].flatMap((t) => [[t + 'xam', 'xam'], [t + 'co', 'co'], [t + 'tp', 'tp']])];
+function datDoi(k, v) { doiO[k] = v; localStorage.doi = JSON.stringify(doiO); doiCu = ''; if (k === 'noi' && ngan === 'doixet') dongNgan(); veDoi(); if (['xam', 'co', 'tp'].includes(k)) xemThu(); }
+for (const [i, k] of NUT_DOI) for (const b of $(i).children) b.onclick = () => datDoi(k, b.dataset.v); $('doifps').value = doiO.fps; $('doifps').onchange = () => datDoi('fps', $('doifps').value);
 $('doimo').onclick = thu(() => gui('/api/doi/mo', { noi: doiO.noi })); $('doidon').onclick = thu(async () => { await gui('/api/doi/don'); taiDoi(); });
 /** Máy ảo đang chạy thì bật lại để nó soát thẻ và thấy tệp mới. */
 const xemAo = () => { mo('ao'); const id = may.ao?.kieu === 'nhanh' ? may.ao.id : (dangChon()?.nhanh ? chon : kho.find((x) => x.nhanh)?.id); kieuAo = localStorage.kieuao = 'nhanh'; if (id) batAo(id); else bao('Chưa có bản nào chạy nhanh được trên máy ảo'); };
 function veDoi() {
   const dau = JSON.stringify([doi, [...tienGui], doiO]); if (dau === doiCu) return; doiCu = dau;
-  for (const [i, k] of [['doinoi', 'noi'], ['doiphim', 'giu_doc'], ['doianh', 'anh'], ['doigop', 'gop']]) for (const b of $(i).children) b.setAttribute('aria-pressed', b.dataset.v === doiO[k]);
+  for (const [i, k] of NUT_DOI) for (const b of $(i).children) b.setAttribute('aria-pressed', b.dataset.v === doiO[k]);
   $('doinoi').children[1].textContent = doi.the ? `Thẻ nhớ ${doi.the.ten}` : 'Thẻ nhớ'; const cho = (n) => (n / 1e9).toFixed(1).replace('.', ',') + ' GB';
   for (const i of ['thadoi', 'doinut']) $(i).hidden = !!doi.thieu; $('noict').textContent = doi.thieu ? doi.thieu : doiO.noi === 'ao' ? 'Đổi xong là xem được ngay trên máy ảo.' : doiO.noi === 'thu_muc' ? doi.thuMuc.replaceAll('/', '\\') : doi.the ? `Còn trống ${cho(doi.the.trong)} trên ${cho(doi.the.tong)}.` : 'Chưa thấy thẻ. Cắm đầu đọc thẻ, hoặc bật chế độ ổ đĩa USB trên máy.'; $('noict').className = 'nho ' + (doiO.noi === 'the' && !doi.the ? 'luu_y' : 'mo');
-  $('doimo').disabled = doiO.noi === 'the' && !doi.the; $('doidon').hidden = !doi.viec.some((v) => ['xong', 'hong', 'huy'].includes(v.trang));
-  thay('doids', doi.viec.map((v) => {
+  $('doimo').disabled = doiO.noi === 'the' && !doi.the; $('doidon').hidden = !doi.viec.some((v) => v.kieu !== 'xet' && ['xong', 'hong', 'huy'].includes(v.trang));
+  veXet();
+  thay('doids', doi.viec.filter((v) => v.kieu !== 'xet').map((v) => {
     const chay = ['gui', 'cho', 'dang'].includes(v.trang), phan = v.trang === 'gui' ? tienGui.get(v.id) ?? 0 : v.phan, tep = v.muc.flatMap((m) => m.ra), co = tep.reduce((a, x) => a + x[1], 0), sach = v.muc.findIndex((m) => /\.(txt|epub|docx)$/i.test(m.ra[0][0]));
     const dem = {}; for (const m of v.muc) dem[m.loai] = (dem[m.loai] ?? 0) + 1;
     return h('div', { class: 'viec' + (v.trang === 'xong' && !v.loi.length ? ' dat_o' : v.trang === 'hong' ? ' hong_o' : '') }, h('div', {}, h('h3', {}, v.ten),
       chay ? h('p', { class: 'mo nho' }, v.trang === 'gui' ? `Đang nhận tệp ${Math.round(phan * 100)}%` : v.chu.replace(`${v.ten.replace(/\.[^.]+$/, '')}: `, '')) :
-      v.trang === 'huy' ? h('p', { class: 'mo nho' }, 'Đã huỷ') : v.muc.length > 0 && h('p', { class: 'nho' }, v.muc.length === 1 ? [h('span', { class: 'dat' }, v.muc[0].loai), [v.muc[0].nhac, co > 0 && cc(co)].filter(Boolean).map((s) => ', ' + s).join(''), `. Đã đưa vào ${NOI[v.noi]}.`] : [h('span', { class: 'dat' }, Object.entries(dem).map(([l, n]) => `${n} ${l.toLowerCase()}`).join(', ')), `, ${cc(co)}. Đã đưa vào ${NOI[v.noi]}.`]),
+      v.trang === 'huy' ? h('p', { class: 'mo nho' }, v.kieu === 'nhe' ? 'Đã huỷ. Tệp nào làm xong thì đã thay, còn lại giữ nguyên.' : 'Đã huỷ') : v.kieu === 'nhe' ? v.kq && h('p', { class: 'nho' }, h('span', { class: 'dat' }, `Xong ${v.kq.xong} tệp`), v.kq.truoc > 0 ? `, từ ${cc(v.kq.truoc)} còn ${cc(v.kq.sau)}` : '', v.kq.giu > 0 ? `. ${v.kq.giu} tệp đã gọn sẵn nên giữ nguyên` : '', '. Bản gốc cất trên máy tính.') : v.muc.length > 0 && h('p', { class: 'nho' }, v.muc.length === 1 ? [h('span', { class: 'dat' }, v.muc[0].loai), [v.muc[0].nhac, co > 0 && cc(co)].filter(Boolean).map((s) => ', ' + s).join(''), `. Đã đưa vào ${NOI[v.noi]}.`] : [h('span', { class: 'dat' }, Object.entries(dem).map(([l, n]) => `${n} ${l.toLowerCase()}`).join(', ')), `, ${cc(co)}. Đã đưa vào ${NOI[v.noi]}.`]),
       v.loi.length > 0 && h('ul', {}, v.loi.slice(0, 6).map((l) => h('li', { class: 'hong nho' }, l.tep && (v.loi.length > 1 || v.muc.length > 0) ? `${l.tep}: ` : '', hoa(l.loi))), v.loi.length > 6 && h('li', { class: 'mo nho' }, `và ${v.loi.length - 6} lỗi khác`))),
-      h('div', { class: 'hang' }, chay ? h('button', { onclick: thu(async () => { await gui('/api/doi/huy', { id: v.id }); taiDoi(); }) }, 'Huỷ') : v.muc.length > 0 && [sach >= 0 && !v.doc && h('button', { title: 'Đọc thành MP3 trên máy tính bằng giọng Hải Đăng của VieNeu, rồi đặt vào mục Nghe', onclick: thu(async () => { await gui('/api/doi/doc', { id: v.id, muc: sach }); taiDoi(); }) }, 'Đọc thành MP3'), h('button', { onclick: thu(() => gui('/api/doi/mo', { id: v.id })) }, 'Mở thư mục'), v.noi === 'ao' && h('button', { class: 'chinh', onclick: xemAo }, 'Xem trên máy ảo')]),
+      h('div', { class: 'hang' }, chay ? h('button', { onclick: thu(async () => { await gui('/api/doi/huy', { id: v.id }); taiDoi(); }) }, 'Huỷ') : v.kieu === 'nhe' ? (v.kq || v.trang === 'huy') && h('button', { onclick: thu(() => gui('/api/doi/mo', { id: v.id })) }, 'Mở bản gốc') : v.muc.length > 0 && [sach >= 0 && !v.doc && h('button', { title: 'Đọc thành MP3 trên máy tính bằng giọng Hải Đăng của VieNeu, rồi đặt vào mục Nghe', onclick: thu(async () => { await gui('/api/doi/doc', { id: v.id, muc: sach }); taiDoi(); }) }, 'Đọc thành MP3'), h('button', { onclick: thu(() => gui('/api/doi/mo', { id: v.id })) }, 'Mở thư mục'), v.noi === 'ao' && h('button', { class: 'chinh', onclick: xemAo }, 'Xem trên máy ảo')]),
       chay && h('div', { class: 'rong thanh', role: 'progressbar', 'aria-valuenow': Math.round(phan * 100) }, h('i', { style: `width:${phan * 100}%` })));
   }));
 }
+
+// ---------------------------------------------------------------- đánh giá và làm nhẹ những tệp đang có trên thẻ
+let xetId = 0, xetXem = '', xetLan = 0, xetSau = 0; const xetChon = new Set();
+const viecXet = () => doi.viec.find((v) => v.kieu === 'xet' && v.noi === doiO.noi), dangLamDoi = (v) => ['gui', 'cho', 'dang'].includes(v?.trang), chayXet = thu(async () => { await gui('/api/doi/xet', { noi: doiO.noi }); taiDoi(); });
+const demTep = (n, s) => n > 0 && `${n} tệp ${s}`, xemDuoc = (x) => x.k !== 'hong' && x.k !== 'la' && /\.(jpe?g|png|webp|gif|bmp|tiff?|heic|heif|avif|jp2|jfif|cbz|epub)$/i.test(x.tep);
+function veXet() {
+  // làm nhẹ xong thì đánh giá lại, để con số trên trang đúng với thẻ lúc này
+  const nhe = doi.viec.find((x) => x.kieu === 'nhe' && x.noi === doiO.noi && !dangLamDoi(x)); if (nhe && (viecXet()?.id ?? 0) < nhe.id && xetSau !== nhe.id) { xetSau = nhe.id; setTimeout(chayXet); }
+  const v = viecXet(), q = v?.kq, chay = dangLamDoi(v), ban = doi.viec.some((x) => x.kieu === 'nhe' && x.noi === doiO.noi && dangLamDoi(x)), co = !doi.thieu && (doiO.noi !== 'the' || doi.the);
+  if ((v?.id ?? 0) !== xetId && q) { xetId = v.id; xetXem = ''; $('xetanh').replaceChildren(); xetChon.clear(); for (const x of q.tep) if (x.k === 'nang' || x.k === 'doi') xetChon.add(x.tep); veXetDs(); }
+  if (!co || (!q && ngan === 'doixet')) { if (ngan === 'doixet') dongNgan(); }
+  const viec = q && (q.dem.nang ?? 0) + (q.dem.doi ?? 0), y = q && [demTep(q.dem.nang, 'nặng hơn mức máy cần'), demTep(q.dem.doi, 'máy chưa đọc được nhưng đổi được'), demTep(q.dem.hong, 'hỏng'), demTep(q.dem.la, 'máy không dùng')].filter(Boolean).join(', ');
+  thay('xetthe', co && h('div', { class: 'viec' }, h('div', {}, h('h3', { style: 'margin:0' }, q ? `${NOI[doiO.noi][0].toUpperCase() + NOI[doiO.noi].slice(1)}: ${q.tong} tệp, ${cc(q.co)}` : 'Tệp đang có sẵn'),
+    h('p', { class: 'nho ' + (v?.trang === 'hong' ? 'hong' : 'mo') }, chay ? v.chu : v?.trang === 'hong' ? hoa(v.loi[0]?.loi ?? 'Không đánh giá được') : q ? (y ? y + '.' : 'Mọi tệp đều hợp với máy.') : 'Xem tệp nào nặng quá mức máy cần, tệp nào máy chưa đọc được.')),
+    h('div', { class: 'hang' }, chay ? h('button', { onclick: thu(async () => { await gui('/api/doi/huy', { id: v.id }); taiDoi(); }) }, 'Huỷ') : [h('button', { disabled: ban, onclick: chayXet }, q ? 'Đánh giá lại' : 'Đánh giá'), q && q.tep.length > 0 && h('button', { class: viec ? 'chinh' : '', disabled: ban, onclick: (e) => moNgan('doixet', e.currentTarget) }, viec ? 'Xem và làm nhẹ' : 'Xem')]),
+    chay && h('div', { class: 'rong thanh', role: 'progressbar', 'aria-valuenow': Math.round(v.phan * 100) }, h('i', { style: `width:${v.phan * 100}%` }))));
+}
+function veXetDs() {
+  const q = viecXet()?.kq; if (!q) return; const nhom = (ks) => q.tep.filter((x) => ks.includes(x.k)).sort((a, b) => b.co - a.co), lam = nhom(['nang', 'doi']), bo = nhom(['hong', 'la']);
+  const ten = (x) => [x.tep.split('/').pop(), h('small', {}, [x.tep.split('/').slice(0, -1).join('/'), x.y].filter(Boolean).join(': '))];
+  thay('xetds', lam.length > 0 && [h('label', { class: 'hang', style: 'margin-bottom:6px' }, h('input', { type: 'checkbox', checked: lam.every((x) => xetChon.has(x.tep)), onchange: (e) => { for (const x of lam) if (e.target.checked) xetChon.add(x.tep); else xetChon.delete(x.tep); veXetDs(); } }), `Chọn cả ${lam.length} tệp`),
+    lam.map((x) => h('div', { class: 'xettep' + (x.tep === xetXem ? ' xem' : '') }, h('input', { type: 'checkbox', 'aria-label': x.tep, checked: xetChon.has(x.tep), onchange: (e) => { if (e.target.checked) xetChon.add(x.tep); else xetChon.delete(x.tep); veXetDs(); } }),
+      xemDuoc(x) ? h('button', { title: 'Xem thử trước và sau', onclick: () => { xetXem = x.tep; veXetDs(); xemThu(); } }, ten(x)) : h('div', {}, ten(x)), h('em', {}, cc(x.co), x.con > 0 && x.con < x.co * .95 && h('b', {}, `còn ~${cc(x.con)}`))))],
+    bo.length > 0 && [h('p', { class: 'nhom' }, 'Không làm nhẹ được'), bo.map((x) => h('div', { class: 'xettep khong' }, h('div', {}, ten(x)), h('em', {}, cc(x.co))))]);
+  const n = lam.filter((x) => xetChon.has(x.tep)); thay('xetlam', h('button', { class: 'chinh', disabled: !n.length, onclick: () => hoi(`Làm nhẹ ${n.length} tệp?`, [`Tệp trên ${NOI[doiO.noi]} được thay bằng bản hợp với máy, tên giữ nguyên. Bản gốc được chép về máy tính trước, trong ${doi.thuMuc.replaceAll('/', '\\')}\\Ban_goc.`, doiO.noi === 'the' ? 'Đừng rút cáp hay thẻ khi đang làm.' : ''].filter(Boolean), 'Làm nhẹ', thu(async () => { await gui('/api/doi/nhe', { noi: doiO.noi, ...mucAnh() }, JSON.stringify(n.map((x) => x.tep))); dongNgan(); taiDoi(); })) }, n.length ? `Làm nhẹ ${n.length} tệp` : 'Chưa chọn tệp nào'));
+}
+const xemThu = thu(async () => {
+  if (!xetXem || ngan !== 'doixet') return; const lan = ++xetLan, tep = xetXem; $('xetanh').classList.add('cho');
+  try {
+    const t = await gui('/api/doi/xem-thu', { noi: doiO.noi, tep, ...mucAnh() }); if (lan !== xetLan) return; const u = 'data:image/png;base64,' + t.anh;
+    thay('xetanh', h('figure', {}, h('img', { src: u, alt: 'Hình trên màn máy: bên trái là bây giờ, bên phải là sau khi làm nhẹ', onclick: () => hienHop(h('img', { class: 'ngang', src: u, alt: '' })) }), h('div', { class: 'hai' }, h('span', {}, h('b', {}, 'Bây giờ'), `${t.w} × ${t.h}`, t.co ? `, ${cc(t.co)}` : ''), h('span', {}, h('b', {}, 'Sau khi làm nhẹ'), `${t.w2} × ${t.h2}, ${cc(t.co2)}`))));
+  } catch (e) { if (lan === xetLan) { $('xetanh').replaceChildren(); throw e; } } finally { if (lan === xetLan) $('xetanh').classList.remove('cho'); }
+});
 
 // ---------------------------------------------------------------- hộp thoại
 const nutDong = () => h('button', { onclick: () => $('hop').close() }, 'Đóng'), hienHop = (...con) => { thay('hop', ...con); $('hop').showModal(); };
@@ -271,7 +308,7 @@ const VE = {
 };
 const doiBan = () => chonTrong('Chọn firmware để nạp', 'Chỉ hiện những bản đã kiểm thử và không có mục hỏng.', kho.filter((y) => duocNap(y) && y.loai !== 'sao_luu'), (y) => { chonBan(y.id); veMay(true); });
 async function veMay(ep) {
-  const dau = JSON.stringify([may, chon, tab]); if (!ep && dau === veCu) return; const t = tab; veCu = dau; if (!may.viec || may.viec.xong) try { kho = await goi('/api/thu-vien'); } catch { return; }      // vừa sao lưu xong thì phải thấy bản mới
+  const dau = JSON.stringify([may, chon, tab]); if (!ep && dau === veCu) return; const t = tab; veCu = dau; if (!may.viec || may.viec.xong) try { kho = await goi('/api/thu-vien'); nhoBan(); } catch { return; }      // vừa sao lưu xong thì phải thấy bản mới
   if (t !== tab || !VE[t]) return;
   const v = may.viec, ban = !!v && !v.xong, co = may.cong?.length > 0, m = co ? may.may : null, nut = (c1, c, f, tat) => h('button', { class: c, onclick: f, disabled: tat || ban || !co }, c1), chay = m?.ngan?.find((n) => n.dang_chon);
   thay(t + 'ct', may.gia && h('p', { class: 'luu_y' }, 'Đang dùng máy giả để thử, không đụng tới máy thật.'), VE[t]({ co, m, ban, nut }));
@@ -420,7 +457,7 @@ $('pin').onchange = $('sac').onchange = () => { const p = +$('pin').value, u = $
 let khoThu = { noi: '', lua: [], dau: '' }, thuCu = '', luaDang = null, dangThu = ''; let tuNap = localStorage.tunap !== '0';      // luaDang: công cụ đang mở trên máy ảo, để tệp đổi thì nạp lại
 const taiThu = async () => {
   let t; try { t = await goi('/api/thu'); } catch { return; } const doiFw = khoThu.dau && t.dau !== khoThu.dau; khoThu = t;
-  if (doiFw || !kho.length) { try { kho = await goi('/api/thu-vien'); chonAo(); } catch { /* lần sau */ } }
+  if (doiFw || !kho.length) { try { kho = await goi('/api/thu-vien'); nhoBan(); chonAo(); } catch { /* lần sau */ } }
   const x = luaDang && t.lua.find((y) => y.tep === luaDang.tep); if (x && x.luc !== luaDang.luc) { luaDang.luc = x.luc; if (tuNap && bat && !tat) { await chayLua(x.tep); bao(`${x.ten}: đã nạp lại bản vừa sửa`); } } veThu();
 };
 /** Mở công cụ trên máy ảo đang chạy; chưa bật thì bật bản mới nhất chạy nhanh được. */
@@ -436,7 +473,7 @@ const nhanThu = thu(async (ds) => {
   let cuoi = null; const la = ds.filter((f) => !/\.(bin|zip|lua)$/i.test(f.name)); if (la.length) bao(`${la[0].name}: chỉ nhận .bin, .zip và .lua`);
   for (const f of ds) if (!la.includes(f)) { bao(`Đang cất ${f.name}…`); cuoi = await gui('/api/them', { ten: f.name }, f); }
   if (!cuoi) return; await taiThu(); if (cuoi.lua) { bao(''); return chayLua(cuoi.lua); }
-  kho = await goi('/api/thu-vien'); chonAo(); const x = kho.find((y) => y.id === cuoi.id); if (x?.chan) { chonBan(x.id); mo('fw'); moNgan('chitiet'); return veCt(); } bao(''); luaDang = null; await batAo(cuoi.id); veThu();
+  kho = await goi('/api/thu-vien'); nhoBan(); chonAo(); const x = kho.find((y) => y.id === cuoi.id); if (x?.chan) { chonBan(x.id); mo('fw'); moNgan('chitiet'); return veCt(); } bao(''); luaDang = null; await batAo(cuoi.id); veThu();
 });
 /** Đưa công cụ vào máy thật. Thử hỏng thì nói trước, còn chép hay không là do người dùng. */
 const vaoMay = (x) => { const lam = thu(async () => { const r = await gui('/api/thu/vao-may', { ten: x.tep }); hienHop(h('h2', {}, r.thay ? `Đã thay ${x.ten} trong máy` : `Đã chép ${x.ten} vào máy`), h('p', {}, `Công cụ nằm ở ${r.o}\\${r.noi}. Rút ổ an toàn, bấm Home trên máy rồi mở mục Công cụ là thấy.`), h('div', { class: 'hang' }, nutDong())); }); if (x.kiem?.ket === 'hong') hoi('Công cụ này đang có lỗi', `${x.kiem.y[0][1]} Vẫn chép vào máy?`, 'Vẫn chép', lam); else lam(); };
@@ -456,6 +493,6 @@ setInterval(() => { if (tab === 'ao') taiThu(); }, 1500);
 window.moChay = async (p) => { const m = /^#?chay(?:=(\d+))?$/.exec(p); if (!m) return; mo('ao'); kieuAo = localStorage.kieuao = 'nhanh'; await batAo((m[1] ? kho.find((x) => x.ten === `Bản tốt ${m[1]}`) : kho.find((x) => x.nhanh) ?? kho[0])?.id); };
 bo(); (async () => {
   const cu = location.hash; await hoiMay(); if (may.ao?.kieu === 'chip') { await gui('/api/ao/tat').catch(() => {}); may.ao = null; } if (may.ao) bat = true;
-  try { kho = await goi('/api/thu-vien'); if (!dangChon()) chon = kho[0]?.id ?? ''; const u = await goi('/api/ung-dung'); $('banung').textContent = `Phiên bản ${u.phienBan}`; const thieu = !!(await goi('/api/doi')).thieu; for (const b of document.querySelectorAll('nav [data-tab="doi"]')) b.hidden = thieu; } catch { /* hiện ở lần sau */ }
-  doan($('pin')); $('pin').oninput = () => { doan($('pin')); $('pv').textContent = $('pin').value + '%'; }; mo(PHAN.includes(cu.slice(1)) ? cu.slice(1) : 'ao'); layViec(); await moChay(cu);
+  try { kho = await goi('/api/thu-vien'); nhoBan(); if (!dangChon()) chon = kho[0]?.id ?? ''; const u = await goi('/api/ung-dung'); $('banung').textContent = `Phiên bản ${u.phienBan}`; const thieu = !!(await goi('/api/doi')).thieu; for (const b of document.querySelectorAll('nav [data-tab="doi"]')) b.hidden = thieu; } catch { /* hiện ở lần sau */ }
+  doan($('pin')); $('pin').oninput = () => { doan($('pin')); $('pv').textContent = $('pin').value + '%'; }; const nay = location.hash.slice(1); mo(PHAN.includes(nay) ? nay : 'ao'); layViec(); await moChay(cu);
 })();

@@ -1,0 +1,44 @@
+# chạm số chú thích: nội dung trồi lên tại chỗ, đóng lại vẫn ở trang cũ; chú thích dài chia trang; liên kết hỏng thì báo; m² không thành nút
+#chep .source/kg_thu/sach/chu_thich.epub=TaiLieu/Bến sông có chú thích.epub
+bam Đọc
+man doc
+bam Chữ
+man tailieu
+bam Bến sông
+man chu
+nghi 900
+chup trang
+cham 623,193
+man chuthich
+thay Chú thích 1
+thay Chợ nổi là chợ họp trên sông
+thay Đoạn thứ hai
+khong Cây bẹo
+chup mot
+bam Đóng
+man chu
+nghi 400
+thay 1 / 
+cham 115,480
+man chuthich
+thay Cây bẹo
+chup hai
+phim NEXT
+nghi 400
+khong Cây bẹo
+chup hai2
+cham 340,60
+man chu
+nghi 400
+cham 158,770
+man chuthich
+thay tháng tám
+phim ENTER
+man chu
+nghi 400
+cham 365,1008
+nghi 500
+thay Không tìm thấy chú thích
+nghi 2200
+cham 286,596
+man chumenu

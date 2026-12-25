@@ -1,0 +1,10 @@
+# pin yếu mà đang chọn Nhanh: máy tự chạy như Bền và nói rõ ở màn Pin; mức đã chọn không đổi
+#the .may/caidat.json={"mucPin":0,"ngu":10,"tatSau":120}
+#env KG_SIM_PIN=12,0
+bam Cài đặt
+man caidat
+bam Pin
+man pin
+thay Pin còn 15% trở xuống
+thay 12%
+chup yeu

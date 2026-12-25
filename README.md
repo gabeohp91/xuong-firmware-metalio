@@ -6,12 +6,12 @@ Tác giả: **Nguyễn Duy Tùng**, [duytung.vn](https://duytung.vn) · [English
 
 ## Tải về
 
-Chọn **một** trong hai tệp. Hai bản có cùng tính năng, và đều kèm sẵn firmware tiếng Việt EDT-OS 1.7.1.
+Chọn **một** trong hai tệp. Hai bản có cùng tính năng, và đều kèm sẵn firmware tiếng Việt EDT-OS 1.10.1.
 
 | Bạn muốn | Tải tệp này |
 | :--- | :--- |
-| **Mở là dùng, không cần cài** | [**XuongFirmware-1.2.0-portable.exe**](https://github.com/gabeohp91/xuong-firmware-metalio/releases/download/v1.2.0/XuongFirmware-1.2.0-portable.exe) |
-| **Cài vào máy**, có lối tắt trong menu Start | [**XuongFirmware-1.2.0-setup.exe**](https://github.com/gabeohp91/xuong-firmware-metalio/releases/download/v1.2.0/XuongFirmware-1.2.0-setup.exe) |
+| **Mở là dùng, không cần cài** | [**XuongFirmware-1.3.0-portable.exe**](https://github.com/gabeohp91/xuong-firmware-metalio/releases/download/v1.3.0/XuongFirmware-1.3.0-portable.exe) |
+| **Cài vào máy**, có lối tắt trong menu Start | [**XuongFirmware-1.3.0-setup.exe**](https://github.com/gabeohp91/xuong-firmware-metalio/releases/download/v1.3.0/XuongFirmware-1.3.0-setup.exe) |
 
 [Mọi bản đã phát hành](https://github.com/gabeohp91/xuong-firmware-metalio/releases)
 
@@ -143,16 +143,16 @@ Từng bước có hình: [Đưa công cụ .lua vào máy](huong-dan/dua-cong-c
 | Dữ liệu nằm ở đâu | Bản portable: thư mục `Xuong firmware - du lieu` cạnh tệp exe. Bản cài: `%LOCALAPPDATA%\XuongFirmware` |
 | Muốn gỡ | Bản portable: xoá tệp và thư mục dữ liệu. Bản cài: gỡ trong Cài đặt của Windows. **Chép bản sao lưu máy ra chỗ khác trước** |
 
-## Firmware đi kèm: EDT-OS 1.7.1
+## Firmware đi kèm: EDT-OS 1.10.1
 
-Firmware tiếng Việt cho E-Ink 4 Plus, cùng tác giả, không bắt buộc phải dùng. Đọc truyện tranh và sách chữ, nghe nhạc và sách nói, đọc sách thành tiếng Việt không cần mạng, tai nghe Bluetooth, thẻ nhanh có mã QR, lịch âm, trò chơi.
+Firmware tiếng Việt cho E-Ink 4 Plus, cùng tác giả, không bắt buộc phải dùng. Đọc truyện tranh và sách chữ, xem ảnh dạng lưới ảnh nhỏ, nghe nhạc và sách nói, đọc sách thành tiếng Việt không cần mạng, tai nghe Bluetooth, thẻ nhanh có mã QR, lịch âm, trò chơi.
 
-Muốn có giọng đọc và công cụ trên máy thật: tải [EDT-OS-1.7.1-the-nho.zip](https://github.com/gabeohp91/xuong-firmware-metalio/releases/download/v1.2.0/EDT-OS-1.7.1-the-nho.zip), giải nén vào gốc thẻ nhớ. Có gì mới: [CHANGELOG](firmware/edt-os/CHANGELOG.md).
+Muốn có giọng đọc và công cụ trên máy thật: tải [EDT-OS-1.10.1-the-nho.zip](https://github.com/gabeohp91/xuong-firmware-metalio/releases/download/v1.3.0/EDT-OS-1.10.1-the-nho.zip), giải nén vào gốc thẻ nhớ. Có gì mới: [CHANGELOG](firmware/edt-os/CHANGELOG.md).
 
 ## Còn hạn chế
 
 - Chưa có chữ ký số nên Windows có thể cảnh báo.
-- Mới thử cài và khôi phục thật trên một máy. EDT-OS 1.7.1 đã qua mọi phép thử trên máy ảo; phần đổi tiếng từ tai nghe Bluetooth về loa trong của bản này chưa thử lại trên máy thật.
+- Mới thử cài và khôi phục thật trên một máy. EDT-OS 1.10.1 đã qua mọi phép thử trên máy ảo và đã cài lên máy đó. Phần nghe sách và đổi tiếng từ tai nghe Bluetooth về loa trong chưa được nghe thử lại trên máy thật.
 - Kiểm thử đạt không có nghĩa là chắc chắn chạy tốt trên máy thật: máy ảo chưa mô phỏng Wi-Fi, Bluetooth và âm thanh.
 
 ## Dành cho người phát triển
@@ -171,10 +171,10 @@ Muốn có giọng đọc và công cụ trên máy thật: tải [EDT-OS-1.7.1-
 
 Xưởng firmware ("Firmware Workshop") is a free Windows app for the **Metalio E-Ink 4 Plus** e-reader: try firmware in an emulator, back up the device, flash it, and restore it. The interface is in Vietnamese. Author: **Nguyễn Duy Tùng**, [duytung.vn](https://duytung.vn).
 
-**Download one of these** (same features, both include the EDT-OS 1.7.1 firmware):
+**Download one of these** (same features, both include the EDT-OS 1.10.1 firmware):
 
-- [XuongFirmware-1.2.0-portable.exe](https://github.com/gabeohp91/xuong-firmware-metalio/releases/download/v1.2.0/XuongFirmware-1.2.0-portable.exe): no installation. Put it in its own folder; its data folder is created next to it.
-- [XuongFirmware-1.2.0-setup.exe](https://github.com/gabeohp91/xuong-firmware-metalio/releases/download/v1.2.0/XuongFirmware-1.2.0-setup.exe): regular installer, no admin rights needed.
+- [XuongFirmware-1.3.0-portable.exe](https://github.com/gabeohp91/xuong-firmware-metalio/releases/download/v1.3.0/XuongFirmware-1.3.0-portable.exe): no installation. Put it in its own folder; its data folder is created next to it.
+- [XuongFirmware-1.3.0-setup.exe](https://github.com/gabeohp91/xuong-firmware-metalio/releases/download/v1.3.0/XuongFirmware-1.3.0-setup.exe): regular installer, no admin rights needed.
 
 **Requirements.** 64-bit Windows 10 (1809) or later. No Python, Java, .NET or USB driver to install. The window uses Microsoft WebView2, which ships with Windows 11 and most Windows 10 PCs; the installer downloads it if missing, and the portable version points you to Microsoft's page. The files are not code-signed, so SmartScreen may warn: choose **More info**, then **Run anyway**.
 

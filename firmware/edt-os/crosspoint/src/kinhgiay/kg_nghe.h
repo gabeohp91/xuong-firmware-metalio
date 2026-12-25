@@ -22,7 +22,9 @@ void nhayToi(uint32_t ms);
 uint32_t cho(); uint32_t dai();    // ms; giọng đọc: số thứ tự đoạn, tổng số đoạn
 std::string ten(); std::string tenBo(); std::string duong();
 int tap(); int soTap(); const Bo* bo();
-uint32_t choTaiLieu();             // giọng đọc: chỗ trong tài liệu đang đọc tới
+uint32_t choTaiLieu();             // giọng đọc: chỗ trong tài liệu đang đọc tới (chạy trước loa tới 3 giây)
+struct Cau { uint32_t cho = 0, a = 0, b = 0; };  // đoạn trong tài liệu, và khoảng byte của câu trong chữ đã đưa cho docSach
+bool cauDang(Cau& c);              // câu đang ra loa; false khi chưa biết
 void datLoa(int nac);
 void henTat(int phut);             // 0 bỏ hẹn
 int conHen();                      // phút còn lại, 0 khi không hẹn

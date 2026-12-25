@@ -116,6 +116,7 @@ def chay(a):
     from PIL import Image
     for b in RA.glob(f"_{p.stem}-*.bmp"): b.unlink()
     for b in RA.glob(f"{p.stem}-*.bmp"): Image.open(b).convert("L").save(b.with_suffix(".png")); b.unlink()
+    if "trang dung san lech" in log: loi.append("trang dựng sẵn khác trang vẽ thẳng")
     nhac = sorted(set(re.sub(r"^\[\d+\] *", "", d) for d in re.findall(r".*\[ERR\].*", log)))[:6]
     return p.stem, loi, nhac, time.time() - luc
 if __name__ == "__main__":

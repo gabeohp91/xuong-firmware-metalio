@@ -1,5 +1,47 @@
 # Nhật ký thay đổi
 
+## 1.10.1 — 2026-12-26
+
+### Sửa
+- Đặt ảnh của mình làm hình nền thì màn chính trắng trơn. Trước đây chỉ ảnh đúng tỉ lệ màn mới hiện; nay ảnh ngang, vuông hay nhỏ hơn màn đều tự phủ kín.
+- Ảnh nền tối thì giờ, pin và biểu tượng trên màn chính chuyển sang màu trắng cho dễ đọc.
+- Đang để Giấy trắng mà chọn hình nền thì máy tự chuyển sang Kính mờ, để thấy được ảnh.
+- Ảnh không mở được thì máy báo và giữ nền cũ, không còn báo là đã đổi.
+- Đổi tên hoặc chuyển ảnh sang thư mục khác thì hình nền và ảnh màn chờ vẫn giữ.
+
+## 1.10.0 — 2026-12-26
+
+### Thêm
+- Màn Tệp và màn chọn ảnh hiện ảnh nhỏ, chín ảnh một trang. Đổi qua lại giữa Ảnh nhỏ và Danh sách ở menu.
+- Chọn hình nền, ảnh màn chờ và ảnh cho mã QR bằng lưới ảnh; ảnh đang dùng có dấu tích. Tìm được cả ảnh trong thư mục con.
+- Menu của một tệp ảnh ghi rộng, cao, và báo khi ảnh lớn nên mở chậm.
+- Ảnh nhỏ làm một lần rồi cất trên thẻ nên lần sau mở nhanh hơn. Mức Nhanh làm sẵn hai trang bên cạnh, Cân bằng làm sẵn trang sau, Bền chỉ làm trang đang xem.
+- Ảnh trong phần đã khoá bằng PIN không để lại ảnh nhỏ trên thẻ.
+
+## 1.9.0 — 2026-12-26
+
+### Thêm
+- Ba mức pin Nhanh, Cân bằng, Bền nay quyết định luôn cách các tính năng chạy. Nhanh dựng sẵn cả trang sau và trang trước; Cân bằng và Bền dựng sẵn một trang. Nhanh và Cân bằng gạch chân câu đang nghe, Bền thì không. Bền chỉ đếm trước số trang cả cuốn khi cắm sạc.
+- Mức pin tự chuyển: cắm cáp thì máy chạy như Nhanh, pin còn 15% trở xuống thì chạy như Bền. Mức đã chọn và hai mốc giờ ngủ, tắt không đổi.
+- Trang sắp lật được dựng sẵn lúc ngơi tay, nên bấm là màn đổi sớm hơn.
+- Chữ căn đều hai bên và thụt đầu dòng, bật tắt ở màn Chữ.
+- Chạm số chú thích trong sách EPUB thì nội dung hiện ngay trên trang đang đọc. Chữ mũ như m² hiện đúng dạng nhỏ.
+- Đang nghe sách thì câu đang đọc được gạch chân.
+
+### Sửa
+- Nghe một đoạn dài hơn một trang thì trang không lật theo. Nay trang lật đúng lúc câu sang trang được đọc.
+- Giọng đọc không còn đọc số chú thích dính vào chữ.
+
+## 1.8.0 — 2026-12-25
+
+### Thêm
+- Nghe trong sách có thanh điều khiển ở chân trang: lùi một đoạn, Tạm dừng hoặc Đọc tiếp, tới một đoạn, tắt. Dùng được cả khổ dọc và khổ ngang; lúc đó số trang chuyển lên đầu trang.
+- Đang nghe mà lật sang trang khác thì menu đọc có nút Đọc từ đây.
+
+### Sửa
+- Bấm Nghe trong sách EPUB nhiều chương báo "Không mở được đường tiếng". Lý do là cuốn sách và Wi-Fi dùng hết phần bộ nhớ mà loa cần. Nay máy giữ sẵn phần của loa từ lúc mở máy, và sách không lấn vào đó nữa.
+- Mở sách dài không còn làm cạn bộ nhớ trong của máy.
+
 ## 1.7.1 — 2026-12-25
 
 ### Sửa

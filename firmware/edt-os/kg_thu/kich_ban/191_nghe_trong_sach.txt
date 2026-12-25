@@ -1,0 +1,53 @@
+# đang đọc thành tiếng: chân trang có nút tạm dừng, đọc tiếp, lùi và tới một đoạn, tắt; tự lật trang thì nút vẫn còn
+bam Đọc
+man doc
+bam Chữ
+man tailieu
+phim NEXT
+nghi 400
+bam Nhật ký sông
+man chu
+nghi 500
+cham 340,600
+man chumenu
+bam Nghe
+man chu
+nghi 3000
+thay Tạm dừng
+chup dang
+bam Tạm dừng
+nghi 900
+thay Đọc tiếp
+chup dung
+bam Đọc tiếp
+nghi 900
+thay Tạm dừng
+phim NEXT
+nghi 900
+thay Tạm dừng
+thay 2 / 36
+chup lat
+cham 340,600
+man chumenu
+thay Đọc từ đây
+chup menu
+cham 340,200
+man chu
+bam Tạm dừng
+nghi 900
+bam Đọc tiếp
+nghi 1500
+thay 1 / 36
+cham 450,1160
+nghi 1200
+thay Tạm dừng
+chup sau
+cham 610,1160
+nghi 900
+khong Tạm dừng
+khong Đọc tiếp
+thay trang hết phần
+chup tat
+cham 340,600
+man chumenu
+thay Nghe

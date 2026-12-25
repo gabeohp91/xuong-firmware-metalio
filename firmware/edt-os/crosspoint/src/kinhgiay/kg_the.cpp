@@ -181,7 +181,7 @@ void taoThuMuc() {
 // ---------------------------------------------------------------- cài đặt
 #define MOI_SO(X) X(hinhNen, 0, 3) X(kieuCho, 0, 3) X(choTin, 0, 63) X(phong, 0, 5) X(co, 30, 64) X(net, 1, 5) X(dong, 12, 20) X(le, 1, 6) X(kieuTranh, 0, 2) \
   X(damTranh, 1, 9) X(sang, 0, 10) X(am, 0, 10) X(loa, 0, 10) X(ngu, 1, 30) X(tatSau, 3, 240) X(mucPin, 0, 2) X(moCho, 0, 2) X(mucTieu, 5, 240) X(ai, 0, 1) X(docTab, 0, 2) X(sachMoi, 0, 20) X(rung, 0, 3) X(tocDo, 0, 1) X(tuSach, 0, 120) X(xoay, 0, 3)
-#define MOI_BAT(X) X(giay) X(trai) X(choNgay) X(choDoc) X(choNhan) X(catLe) X(phaiTrai) X(tranhNhanh) X(denToi) X(denKhuya) X(denSang) X(wifi) X(sync) X(nhay) X(homeLui) X(ngheHang) X(bt)
+#define MOI_BAT(X) X(giay) X(trai) X(choNgay) X(choDoc) X(choNhan) X(catLe) X(phaiTrai) X(tranhNhanh) X(denToi) X(denKhuya) X(denSang) X(wifi) X(sync) X(nhay) X(homeLui) X(ngheHang) X(bt) X(deu) X(luoiAnh)
 #define MOI_CHU(X) X(moLai) X(anhNen) X(anhCho) X(qrCho) X(qrCho2) X(menuO) X(menuGiu) X(oNhanh) X(ghimCho) X(doiDv) X(oNha) X(giong) X(loiNhan) X(phongThe) X(thanhPho) X(opds) X(syncMay) X(syncTen)
 bool docCaiDat() {
   std::string s;
@@ -586,6 +586,7 @@ bool doiTen(const std::string& tu, const std::string& den) {
   if (Storage.exists(den.c_str()) || !Storage.rename(tu.c_str(), den.c_str())) return false;
   napKhoa(); bool doi = false; for (auto& k : kh) if (duoi_(k, tu)) { k = den + k.substr(tu.size()); doi = true; }  // khoá đi theo thư mục
   if (doi) luuKhoa();
+  for (std::string* k : {&cd.anhNen, &cd.anhCho}) if (!k->empty() && duoi_(*k, tu)) { *k = den + k->substr(tu.size()); hoanCaiDat(); }  // hình nền, ảnh màn chờ đi theo tệp
   return true;
 }
 bool chepTep(const std::string& tu, const std::string& den, bool (*tiep)(int)) {
@@ -615,13 +616,17 @@ static void maTrong(const std::string& d, std::map<uint32_t, bool>& con, int sau
   std::vector<MucTM> v; lietKe(d, v);
   for (const MucTM& m : v) { const std::string p = d + "/" + m.ten; if (m.thuMuc) { if (sau < 5) maTrong(p, con, sau + 1); } else if (loaiTep(m.ten) != L_KHAC) { NguonTep g; if (g.mo(p)) con[maTep(g)] = true; } }
 }
+static void maAnh(const std::string& d, std::map<uint32_t, bool>& con, int sau = 0) {  // mã của mọi ảnh còn trên thẻ, để biết ảnh nhỏ nào thừa
+  std::vector<MucTM> v; lietKe(d, v);
+  for (const MucTM& m : v) { const std::string p = (d == "/" ? "" : d) + "/" + m.ten; if (m.ten.empty() || m.ten[0] == '.') continue; if (m.thuMuc) { if (sau < 5) maAnh(p, con, sau + 1); } else if (loaiTep(m.ten) == L_ANH) { NguonTep g; if (g.mo(p)) con[maTep(g)] = true; } }
+}
 Thua donThua(bool xoa) {
   Thua r; std::vector<MucTM> goc; if (!lietKe("/", goc) || goc.empty()) return r;
   std::map<uint32_t, bool> con;
   for (const ThuVien* t : {&tv, &tvAn}) for (const auto* n : {&t->truyen, &t->taiLieu, &t->nghe}) for (const Bo& b : *n) for (const Tep& x : b.tap) con[x.ma] = true;
   for (const Gan& g : ganDu) if (!g.mat) con[g.ma] = true;
-  maTrong("/.may/thungrac", con);
-  for (const char* nhom : {"bia", "doc"}) {
+  maTrong("/.may/thungrac", con); maAnh("/", con);
+  for (const char* nhom : {"bia", "doc", "anhnho"}) {
     const std::string d = std::string("/.may/") + nhom; std::vector<MucTM> hai; lietKe(d, hai);
     for (const MucTM& h : hai) {
       if (!h.thuMuc || h.ten.size() != 2) continue;
@@ -642,12 +647,12 @@ Thua donThua(bool xoa) {
   }
   return r;
 }
-void dungLaiMucLuc(void (*bao)(int)) { xoaTrong("/.may/bia"); xoaDemBia(); Storage.remove(TEP_ML); tv = ThuVien(); tvAn = ThuVien(); sanMucLuc = false; quetThe(bao); }
+void dungLaiMucLuc(void (*bao)(int)) { xoaTrong("/.may/bia"); xoaTrong("/.may/anhnho"); xoaDemBia(); Storage.remove(TEP_ML); tv = ThuVien(); tvAn = ThuVien(); sanMucLuc = false; quetThe(bao); }
 void xoaGan() { ganDu.clear(); luuGan(); locGan(); }
 void xoaChoDoc() { xoaTrong("/.may/doc"); Storage.remove("/.may/thongke.json"); tk.clear(); tkDoc = true; xoaGan(); }
 void nhuMayMoi() {
   xoaChoDoc();
-  for (const char* d : {"/.may/bia", "/.may/congcu", "/.may/tam"}) xoaTrong(d);
+  for (const char* d : {"/.may/bia", "/.may/anhnho", "/.may/congcu", "/.may/tam"}) xoaTrong(d);
   xoaDemBia();
   for (const char* t : {"/.may/mucluc/muc.idx", "/.may/ganday.json", "/.may/datra.json", "/.may/thoitiet.json", "/.may/caidat.json", "/.may/caidat_saoluu.json", "/.may/caidat_ngay.txt"}) if (Storage.exists(t)) Storage.remove(t);
   cd = CaiDat(); luuCaiDat();

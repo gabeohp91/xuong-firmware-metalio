@@ -1,5 +1,6 @@
 //! Phần Đổi tệp: nhận tệp thả vào, gọi doi_tep.py hoặc sach_noi.py của dự án, giữ hàng việc và tiến độ.
-//! Hai bộ đổi vẫn là Python vì dựa vào nhiều thư viện (đọc PDF, HEIC, MOBI, giọng đọc); máy không có dự án thì phần này báo rõ là thiếu.
+//! Kèm phần Đánh giá và Làm nhẹ những tệp đã nằm trên thẻ (toi_uu.py): cũng là việc trong hàng, `kieu` là "xet" hoặc "nhe".
+//! Các bộ đổi vẫn là Python vì dựa vào nhiều thư viện (đọc PDF, HEIC, MOBI, giọng đọc); máy không có dự án thì phần này báo rõ là thiếu.
 use crate::kem;
 use crate::xuong::{Kq, bay_gio, khoa, loi};
 use serde_json::{Value, json};
@@ -13,7 +14,7 @@ use std::sync::{Arc, Mutex};
 const EM: u32 = 0x0800_0000;
 const UU_TIEN_THAP: u32 = 0x4000;
 
-struct Viec { id: u64, ten: String, co: u64, noi: String, goc: PathBuf, doc: Option<PathBuf>, trang: &'static str, chu: String, phan: f64, muc: Vec<Value>, loi: Vec<Value>, luc: i64, lenh: Vec<String>, pid: Option<u32> }
+struct Viec { id: u64, ten: String, co: u64, noi: String, goc: PathBuf, doc: Option<PathBuf>, trang: &'static str, chu: String, phan: f64, muc: Vec<Value>, loi: Vec<Value>, luc: i64, lenh: Vec<String>, pid: Option<u32>, kieu: &'static str, kq: Value, cat: Option<PathBuf> }
 #[derive(Default)]
 struct Hang { viec: Vec<Viec>, so: u64, chay: usize, the: Option<(PathBuf, String, u64, u64)>, luc_the: i64 }
 struct Trong { h: Mutex<Hang>, tam: PathBuf, pack: PathBuf, py: PathBuf, thu_muc: PathBuf }
@@ -52,7 +53,7 @@ impl Trong {
                         v.pid = None;
                         if v.trang == "dang" {
                             if let Err(e) = cuoi && v.loi.is_empty() { v.loi.push(json!({ "loi": e })); }
-                            v.trang = if v.muc.is_empty() { "hong" } else { "xong" };
+                            v.trang = if v.muc.is_empty() && v.kq.is_null() { "hong" } else { "xong" };
                             v.phan = 1.;
                         }
                     }
@@ -85,6 +86,8 @@ impl Trong {
 }
 fn nhan_json(v: &mut Viec, s: &str) {
     let Ok(j) = serde_json::from_str::<Value>(s) else { return };
+    if j["xet"].is_object() { v.kq = j["xet"].clone(); return; }
+    if j["nhe"].is_object() { v.kq = j["nhe"].clone(); }
     if j["loi"].is_string() { v.loi.push(json!({ "loi": j["loi"], "tep": j["tep"] })); }
     else if j["ra"].is_array() { v.muc.push(json!({ "loai": j["loai"], "ra": j["ra"], "nhac": j["nhac"] })); }
     else { if let Some(c) = j["chu"].as_str() { v.chu = c.into(); } if let Some(p) = j["phan"].as_f64() { v.phan = p; } }
@@ -104,6 +107,14 @@ fn nhan_doc(v: &mut Viec, s: &str) {
 
 pub type Tham = HashMap<String, String>;
 fn so(u: &Tham, k: &str) -> u64 { u.get(k).and_then(|x| x.parse().ok()).unwrap_or(0) }
+
+/// Ba lựa chọn cho ảnh: số mức xám, độ nét, tăng tương phản. Giá trị lạ thì về mặc định.
+fn muc_anh(u: &Tham) -> Vec<String> {
+    [("xam", ["16", "8", "4", "2"].as_slice()), ("co", &["tu", "1", "1.5", "2"]), ("tp", &["0", "1"])].iter()
+        .flat_map(|(k, v)| [format!("--{k}"), u.get(*k).filter(|x| v.contains(&x.as_str())).map_or(v[0], String::as_str).to_string()]).collect()
+}
+/// Đường dẫn trong thẻ do trang gửi lên: chỉ gồm tên thường, không leo ra ngoài.
+fn trong_the(t: &str) -> bool { !t.is_empty() && Path::new(t).components().all(|c| matches!(c, Component::Normal(_))) && !t.contains(':') }
 
 impl Doi {
     pub fn moi(goc: &Path, lam: &Path) -> Self {
@@ -130,7 +141,7 @@ impl Doi {
         if bay_gio() - khoa(&self.0.h).luc_the > 4000 { self.do_the(); }
         let h = khoa(&self.0.h);
         json!({ "the": h.the.as_ref().map(|t| json!({ "goc": t.0, "ten": t.1, "trong": t.2, "tong": t.3 })), "thuMuc": self.0.thu_muc, "thieu": self.thieu(),
-            "viec": h.viec.iter().map(|v| json!({ "id": v.id, "trang": v.trang, "chu": v.chu, "phan": v.phan, "muc": v.muc, "loi": v.loi, "luc": v.luc, "ten": v.ten, "co": v.co, "noi": v.noi, "goc": v.goc, "doc": v.doc })).collect::<Vec<_>>() })
+            "viec": h.viec.iter().map(|v| json!({ "id": v.id, "trang": v.trang, "chu": v.chu, "phan": v.phan, "muc": v.muc, "loi": v.loi, "luc": v.luc, "ten": v.ten, "co": v.co, "noi": v.noi, "goc": v.goc, "doc": v.doc, "kieu": v.kieu, "kq": v.kq })).collect::<Vec<_>>() })
     }
     pub fn moi_viec(&self, u: &Tham, the_nhanh: &Path) -> Kq<Value> {
         if let Some(t) = self.thieu() { return loi(409, t); }
@@ -140,14 +151,58 @@ impl Doi {
         std::fs::create_dir_all(&self.0.tam)?;
         if kem::cho_trong(&self.0.tam).is_some_and(|t| co as f64 * 1.1 > t.0 as f64) { return loi(413, "Ổ đĩa không đủ chỗ để nhận tệp này"); }
         let ten: String = u.get("ten").map_or("Tệp", String::as_str).chars().take(200).collect();
-        let id = self.them(Viec { id: 0, ten, co, noi: noi.into(), goc: g.clone(), doc: None, trang: "gui", chu: "Đang nhận tệp".into(), phan: 0., muc: vec![], loi: vec![], luc: bay_gio(), lenh: vec![], pid: None });
+        let id = self.them(Viec { id: 0, ten, co, noi: noi.into(), goc: g.clone(), doc: None, trang: "gui", chu: "Đang nhận tệp".into(), phan: 0., muc: vec![], loi: vec![], luc: bay_gio(), lenh: vec![], pid: None, kieu: "", kq: Value::Null, cat: None });
         let d = self.0.tam.join(id.to_string());
         std::fs::create_dir_all(d.join("vao"))?;
         let mut l: Vec<String> = [self.0.pack.join("doi_tep.py").display().to_string(), "--ra".into(), g.display().to_string(), "--tam".into(), d.display().to_string(), "--fps".into(), u.get("fps").and_then(|x| x.parse::<u32>().ok()).unwrap_or(5).clamp(1, 10).to_string(), "--anh".into(), if u.get("anh").is_some_and(|x| x == "TheNhanh") { "TheNhanh" } else { "Anh" }.into()].into();
         if u.get("giu_doc").is_some_and(|x| x == "1") { l.push("--giu-doc".into()); }
+        l.extend(muc_anh(u));
         l.push("--".into());
         self.voi(id, |v| { v.lenh = l; Ok(()) })?;
         Ok(json!({ "id": id }))
+    }
+    fn viec_the(&self, u: &Tham, the_nhanh: &Path, kieu: &'static str, ten: &str) -> Kq<(PathBuf, Viec)> {
+        if let Some(t) = self.thieu() { return loi(409, t); }
+        let noi = u.get("noi").map_or("", String::as_str);
+        if noi == "the" { self.do_the(); }
+        let g = self.noi_nhan(noi, the_nhanh)?;
+        if !g.is_dir() { return loi(404, "Nơi này chưa có gì để xem"); }
+        let mut h = khoa(&self.0.h);
+        if h.viec.iter().any(|v| v.goc == g && !v.kieu.is_empty() && CHAY.contains(&v.trang)) { return loi(409, "Đang làm việc này rồi"); }
+        h.viec.retain(|v| !(v.kieu == "xet" && v.goc == g));     // kết quả đánh giá cũ không còn đúng
+        Ok((g.clone(), Viec { id: 0, ten: ten.into(), co: 0, noi: noi.into(), goc: g, doc: None, trang: "gui", chu: "Đang chờ lượt".into(), phan: 0., muc: vec![], loi: vec![], luc: bay_gio(), lenh: vec![], pid: None, kieu, kq: Value::Null, cat: None }))
+    }
+    fn toi_uu(&self) -> String { self.0.pack.join("toi_uu.py").display().to_string() }
+    /// Xem từng tệp đang có trên thẻ đã hợp với máy chưa. Chỉ đọc.
+    pub fn xet(&self, u: &Tham, the_nhanh: &Path) -> Kq<Value> {
+        let (g, v) = self.viec_the(u, the_nhanh, "xet", "Đánh giá tệp")?;
+        let id = self.them(Viec { lenh: vec![self.toi_uu(), "xet".into(), g.display().to_string()], trang: "cho", ..v });
+        self.0.chay_hang();
+        Ok(json!({ "id": id }))
+    }
+    /// Làm nhẹ những tệp được chọn, thay ngay trên thẻ. Bản gốc cất về máy tính trước.
+    pub fn nhe(&self, u: &Tham, the_nhanh: &Path, ds: &[u8]) -> Kq<Value> {
+        let Some(ds) = serde_json::from_slice::<Vec<String>>(ds).ok().filter(|d| !d.is_empty() && d.iter().all(|t| trong_the(t))) else { return loi(400, "Chưa chọn tệp nào") };
+        let (g, v) = self.viec_the(u, the_nhanh, "nhe", &format!("Làm nhẹ {} tệp", ds.len()))?;
+        let cat = self.0.thu_muc.join("Ban_goc").join(chrono::Local::now().format("%Y-%m-%d_%H%M%S").to_string());
+        let id = self.them(Viec { cat: Some(cat.clone()), ..v });
+        let d = self.0.tam.join(id.to_string());
+        let dat = std::fs::create_dir_all(&d).and_then(|()| std::fs::write(d.join("ds.json"), json!(ds).to_string()));
+        let mut l: Vec<String> = [self.toi_uu(), "nhe".into(), g.display().to_string(), "--goc".into(), cat.display().to_string(), "--tep".into(), d.join("ds.json").display().to_string(), "--tam".into(), d.display().to_string()].into();
+        l.extend(muc_anh(u));
+        self.voi(id, |v| { v.trang = if dat.is_ok() { "cho" } else { "hong" }; v.lenh = l; Ok(()) })?;
+        dat?;
+        self.0.chay_hang();
+        Ok(json!({ "id": id }))
+    }
+    /// Một tệp trông thế nào trên màn máy, trước và sau khi làm nhẹ. Không ghi gì.
+    pub fn xem_thu(&self, u: &Tham, the_nhanh: &Path) -> Kq<Value> {
+        if let Some(t) = self.thieu() { return loi(409, t); }
+        let Some(t) = u.get("tep").filter(|t| trong_the(t)) else { return loi(400, "Tên tệp không hợp lệ") };
+        let f = self.noi_nhan(u.get("noi").map_or("", String::as_str), the_nhanh)?.join(t.replace('/', "\\"));
+        if !f.is_file() { return loi(404, "Tệp này không còn trên thẻ"); }
+        let r = Command::new(&self.0.py).args(["-B", &self.toi_uu(), "thu", &f.display().to_string()]).args(muc_anh(u)).env("PYTHONUTF8", "1").creation_flags(EM).stdin(Stdio::null()).output()?;
+        match String::from_utf8_lossy(&r.stdout).lines().filter_map(|l| serde_json::from_str::<Value>(l).ok()).find(|j| j["thu"].is_object()) { Some(j) => Ok(j["thu"].clone()), None => loi(409, "Tệp này không xem thử được") }
     }
     /// Chỗ cất một tệp đang gửi lên; đường dẫn do trang đưa chỉ được nằm trong thư mục của việc đó.
     pub fn cho_gui(&self, u: &Tham) -> Kq<PathBuf> {
@@ -180,7 +235,7 @@ impl Doi {
         let Some(f) = f else { return loi(409, "Tài liệu này không đọc thành tiếng được") };
         if khoa(&self.0.h).viec.iter().any(|v| v.doc.as_ref() == Some(&f) && ["cho", "dang"].contains(&v.trang)) { return loi(409, "Đang đọc tài liệu này rồi"); }
         let lenh = vec![self.0.pack.join("sach_noi.py").display().to_string(), f.display().to_string(), "--ra".into(), goc.join("Nghe").join("SachNoi").display().to_string()];
-        let id = self.them(Viec { id: 0, ten: format!("Đọc “{}” giọng Hải Đăng", f.file_stem().unwrap_or_default().to_string_lossy()), co: 0, noi, goc, doc: Some(f), trang: "cho", chu: "Đang chờ lượt".into(), phan: 0., muc: vec![], loi: vec![], luc: bay_gio(), lenh, pid: None });
+        let id = self.them(Viec { id: 0, ten: format!("Đọc “{}” giọng Hải Đăng", f.file_stem().unwrap_or_default().to_string_lossy()), co: 0, noi, goc, doc: Some(f), trang: "cho", chu: "Đang chờ lượt".into(), phan: 0., muc: vec![], loi: vec![], luc: bay_gio(), lenh, pid: None, kieu: "", kq: Value::Null, cat: None });
         self.0.chay_hang();
         Ok(json!({ "id": id }))
     }
@@ -190,10 +245,10 @@ impl Doi {
         match pid { Some((_, Some(p))) => giet(p), Some((false, None)) => self.0.don_tam(id), _ => {} }
         Ok(json!({}))
     }
-    pub fn don(&self) -> Kq<Value> { khoa(&self.0.h).viec.retain(|v| CHAY.contains(&v.trang)); Ok(json!({})) }
+    pub fn don(&self) -> Kq<Value> { khoa(&self.0.h).viec.retain(|v| CHAY.contains(&v.trang) || v.kieu == "xet"); Ok(json!({})) }
     pub fn mo(&self, u: &Tham, the_nhanh: &Path) -> Kq<Value> {
         let g = if u.contains_key("id") {
-            self.voi(so(u, "id"), |v| Ok(match v.muc.first().and_then(|m| m["ra"][0][0].as_str()) { Some(r) => { let f = v.goc.join(r.replace('/', "\\")); f.parent().map_or(f.clone(), Path::to_path_buf) } None => v.goc.clone() }))?
+            self.voi(so(u, "id"), |v| Ok(if let Some(c) = &v.cat { c.clone() } else { match v.muc.first().and_then(|m| m["ra"][0][0].as_str()) { Some(r) => { let f = v.goc.join(r.replace('/', "\\")); f.parent().map_or(f.clone(), Path::to_path_buf) } None => v.goc.clone() } }))?
         } else { let g = self.noi_nhan(u.get("noi").map_or("", String::as_str), the_nhanh)?; std::fs::create_dir_all(&g)?; g };
         if !g.exists() { return loi(404, "Không còn thư mục này"); }
         mo_thu_muc(&g);

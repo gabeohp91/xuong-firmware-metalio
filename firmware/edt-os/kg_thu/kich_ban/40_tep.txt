@@ -6,16 +6,16 @@ man tep
 chup goc
 bam Ảnh
 nghi 500
-thay Bờ sông.jpg
-giu Bờ sông.jpg
+thay Bờ sông
+giu Bờ sông
 man tepmenu
 chup menu
 bam Sao chép
 man tep
 bam Chép vào đây
 nghi 800
-thay Bờ sông (2).jpg
-giu Bờ sông (2).jpg
+thay Bờ sông (2)
+giu Bờ sông (2)
 man tepmenu
 bam Đổi tên
 man go
@@ -24,13 +24,11 @@ nghi 300
 go song_que
 bam Xong
 nghi 800
-phim NEXT
-nghi 800
-thay song que.jpg
+thay song que
 chup doiten
 cham 92,1127
 nghi 400
-bam song que.jpg
+bam song que
 nghi 400
 bam Làm gì với 1
 nghi 400
@@ -38,6 +36,6 @@ bam Xoá vào Thùng rác
 nghi 400
 bam Xoá
 nghi 900
-khong song que.jpg
+khong song que
 #ktep ^Anh/song que.jpg$
 #tep ^.may/thungrac/

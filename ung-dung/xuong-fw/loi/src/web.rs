@@ -131,6 +131,9 @@ async fn lam(x: &Arc<Xuong>, la_get: bool, duong: &str, u: Tham, than_q: Body) -
         "/api/doi/gui" => { let (t, v) = (x.clone(), u.clone()); let f = chan(move || t.doi.cho_gui(&v)).await?; ghi_vao(than_q, &f).await?; Ok(tra(200, &json!({}))) }
         "/api/doi/chay" => dia!(s.doi.bat_dau(&u)),
         "/api/doi/doc" => dia!(s.doi.doc(&u)),
+        "/api/doi/xet" => dia!(s.doi.xet(&u, &s.the_nhanh())),
+        "/api/doi/nhe" => { let b = than(than_q, 8 << 20).await?; dia!(s.doi.nhe(&u, &s.the_nhanh(), &b)) }
+        "/api/doi/xem-thu" => dia!(s.doi.xem_thu(&u, &s.the_nhanh())),
         "/api/doi/huy" => dia!(s.doi.huy(&u)),
         "/api/doi/don" => dia!(s.doi.don()),
         "/api/doi/mo" => dia!(s.doi.mo(&u, &s.the_nhanh())),

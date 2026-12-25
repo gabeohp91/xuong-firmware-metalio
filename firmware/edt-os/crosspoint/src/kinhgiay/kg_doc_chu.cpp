@@ -1,5 +1,6 @@
 // Màn đọc tài liệu chữ và xem bản gốc PDF.
 #include <Arduino.h>
+#include <HalPowerManager.h>
 #include <Logging.h>
 
 #include <algorithm>
@@ -16,7 +17,7 @@
 namespace kg {
 namespace {
 constexpr int DINH = 88;   // vùng chữ từ đây tới CAO - 94
-struct DongChu { int32_t doan; uint32_t a, b; int16_t x, y, h; uint8_t kieu, loai; };
+struct DongChu { int32_t doan; uint32_t a, b; int16_t x, y, h; uint8_t kieu, loai; int16_t gian = 0; };   // gian: 1/64 điểm cộng vào mỗi dấu cách để căn đều
 struct PhanXep { int phan = -1; std::vector<Doan> doan; std::vector<DongChu> dong; std::vector<int> trang; };
 
 struct KhuonChu { Phong f, fd, fn; int8_t dam; int co, dong, le, rong, cao; uint32_t khoa; };
@@ -26,24 +27,26 @@ KhuonChu khuon() {
   static const int8_t N[5] = {-7, 0, 9, 18, 27}; k.dam = N[cd.net - 1];
   k.co = cd.co; k.dong = cd.co * cd.dong / 10; k.le = 20 + cd.le * 8; k.rong = RONG - 2 * k.le; k.cao = CAO - 94 - DINH;
   uint32_t h = 2166136261u; const auto t = [&](uint32_t v) { h = (h ^ v) * 16777619u; };
-  t(cd.phong); t(cd.co); t(cd.net); t(cd.dong); t(cd.le); if (cd.phong == 5) for (char c : cd.phongThe) t(uint8_t(c)); t(3); if (RONG != MAN_W) t(uint32_t(RONG));
+  t(cd.deu); t(cd.phong); t(cd.co); t(cd.net); t(cd.dong); t(cd.le); if (cd.phong == 5) for (char c : cd.phongThe) t(uint8_t(c)); t(3); if (RONG != MAN_W) t(uint32_t(RONG));
   k.khoa = h; return k;
 }
 KieuNet net(const KhuonChu& k, uint8_t loai, uint8_t ki) {
   KieuNet n;
   int co = k.co; bool dam = ki & 1; const bool ngh = (ki & 2) || loai == Doan::TRICH;
   if (loai == Doan::TIEU_DE1) { co = co * 14 / 10; dam = true; } else if (loai == Doan::TIEU_DE2) { co = co * 12 / 10; dam = true; } else if (loai == Doan::TIEU_DE3) { co = co * 108 / 100; dam = true; }
+  if (ki & 4) co = co * 64 / 100;   // số chú thích, chữ mũ
   n.co = uint8_t(std::min(96, co));
   n.f = dam ? k.fd : ngh ? k.fn : k.f;
   n.dam = int8_t(dam ? (k.fd == k.f ? 32 : 0) : k.dam);
   n.ngh = ngh && (dam || k.fn == k.f);
   return n;
 }
+int nang(const KhuonChu& k, uint8_t ki) { return ki & 4 ? k.co * 34 / 100 : 0; }   // chữ mũ nhấc lên chừng này
 int caoDong(const KhuonChu& k, uint8_t loai) { return loai >= Doan::TIEU_DE1 && loai <= Doan::TIEU_DE3 ? net(k, loai, 0).co * 12 / 10 : k.dong; }
 
 void xep(Sach& s, PhanXep& p, const KhuonChu& k) {
   p.dong.clear(); p.trang.clear();
-  const int cao = k.cao, cach = k.co * 45 / 100;
+  const int cao = k.cao, cach = k.co * 45 / 100, thut = cd.deu ? k.co * 12 / 10 : 0;
   int y = 0; bool dau = true;
   const auto trangMoi = [&] { p.trang.push_back(int(p.dong.size())); y = 0; dau = true; };
   trangMoi();
@@ -64,17 +67,20 @@ void xep(Sach& s, PhanXep& p, const KhuonChu& k) {
     const int lh = caoDong(k, d.loai);
     const bool td = d.loai >= Doan::TIEU_DE1 && d.loai <= Doan::TIEU_DE3;
     if (td && !dau) { y += cach; if (y + lh + 3 * k.dong > cao) trangMoi(); }
-    const int lui = d.loai == Doan::GACH_DAU ? k.co * 7 / 10 : d.loai == Doan::TRICH ? k.co : 0, rong = (k.rong - lui - (d.loai == Doan::TRICH ? k.co / 2 : 0)) * 64;
+    const int lui = d.loai == Doan::GACH_DAU ? k.co * 7 / 10 : d.loai == Doan::TRICH ? k.co : 0, rongDu = (k.rong - lui - (d.loai == Doan::TRICH ? k.co / 2 : 0)) * 64;
+    const bool deu = cd.deu && (d.loai == Doan::THUONG || d.loai == Doan::GACH_DAU || d.loai == Doan::TRICH);
+    int vao = d.loai == Doan::THUONG ? thut : 0;   // chỉ dòng đầu đoạn
     const char *g = d.chu.c_str(), *e = g + d.chu.size(), *c = g;
     uint8_t ki = 0;
     while (c < e) {
       while (c < e && *c == ' ') ++c;
       if (c >= e) break;
+      const int rong = rongDu - vao * 64;
       const char *a = c, *ngat = nullptr, *sau = nullptr; const uint8_t ki0 = ki; uint8_t kiN = ki;
       int64_t w = 0, wNgat = 0; bool day = false;
       KieuNet n = net(k, d.loai, ki);
       while (c < e) {
-        if (*c == 1 || *c == 2) { ki ^= *c == 1 ? 1 : 2; n = net(k, d.loai, ki); ++c; continue; }
+        if (const uint8_t dk = dauKieu(*c)) { ki ^= dk; n = net(k, d.loai, ki); ++c; continue; }
         const char* c0 = c; const uint32_t m = maTiep(c, e);
         if (m == ' ') { ngat = c0; sau = c; kiN = ki; wNgat = w; }
         const Net* t = layNet(n, m);
@@ -88,13 +94,15 @@ void xep(Sach& s, PhanXep& p, const KhuonChu& k) {
       const char* b = day ? ngat : e;
       if (!day) wNgat = w;
       if (!dau && y + lh > cao) trangMoi();
-      const int x = k.le + lui + (d.loai == Doan::GIUA ? int((rong - wNgat) / 128) : 0);
-      p.dong.push_back({int32_t(i), uint32_t(a - g), uint32_t(b - g), int16_t(x), int16_t(y), int16_t(lh), ki0, uint8_t(d.loai)});
-      y += lh; dau = false;
+      const int x = k.le + lui + vao + (d.loai == Doan::GIUA ? int((rong - wNgat) / 128) : 0);
+      // Dòng ít chữ quá thì để so le, giãn ra trông như bị thủng.
+      int gian = 0; if (deu && day && wNgat < rong) { const int kc = int(std::count(a, b, ' ')); gian = kc ? int((rong - wNgat) / kc) : 0; if (gian > k.co * 45) gian = 0; }
+      p.dong.push_back({int32_t(i), uint32_t(a - g), uint32_t(b - g), int16_t(x), int16_t(y), int16_t(lh), ki0, uint8_t(d.loai), int16_t(gian)});
+      y += lh; dau = false; vao = 0;
       if (!day) break;
       c = sau; ki = kiN;
     }
-    if (!dau) y += d.loai == Doan::GACH_DAU ? cach / 2 : cach;
+    if (!dau) y += d.loai == Doan::GACH_DAU ? cach / 2 : thut && d.loai == Doan::THUONG ? cach / 3 : cach;   // đã thụt đầu dòng thì không cần cách đoạn rộng
   }
   if (p.trang.size() > 1 && p.trang.back() == int(p.dong.size())) p.trang.pop_back();
 }
@@ -121,7 +129,7 @@ static bool docTu(Sach& s, const std::string& duong, const std::string& ten, uin
     if (!s.phan(p, v)) continue;
     for (size_t i = p == int(cho >> 20) ? (cho & 0xFFFFF) : 0; i < v.size(); ++i) {
       if (v[i].loai == Doan::ANH || v[i].loai == Doan::NGAT_TRANG || v[i].chu == "* * *") continue;
-      ds.push_back(boDauKieu(v[i].chu)); c.push_back(maCho(p, int(i))); n += v[i].chu.size();
+      ds.push_back(chuDoc(v[i])); c.push_back(maCho(p, int(i))); n += v[i].chu.size();
     }
   }
   return !ds.empty() && nghe::docSach(ten, duong, std::move(ds), std::move(c));
@@ -141,6 +149,11 @@ struct ManDoc : ManHinh {
   uint32_t lucTrang = 0, daLat = 0, giayLat = 0; unsigned long lucLuu = 0;
   bool theo = false; Anh anh; int anhDoan = -1, anhPhan = -1;
   int chDoan = -1; uint32_t chA = 0, chB = 0;   // chữ đang chọn
+  struct Gach { int phan = -1, doan = -1; uint32_t a = 0, b = 0; bool operator==(const Gach& o) const { return phan == o.phan && doan == o.doan && a == o.a && b == o.b; } };
+  Gach gach, gachVe;                            // câu đang nghe: đáng phải gạch, và đang có trên màn
+  // Trang dựng sẵn: lúc ngơi tay vẽ trước trang sắp lật vào khung chờ, mỗi vòng một ít để không lỡ cú chạm.
+  struct San { int phan = -1, trang = -1, dong = 0, hang = 0; uint32_t khoa = 0; bool xong = false; Anh anh; int anhDoan = -1, anhPhan = -1; } san[2];
+  int huongLat = 1, phanVe = -1, trangVe = -1; bool sanHong = false, coSan_ = false;
   const char* ten() override { return "chu"; } bool ngang() override { return true; }
 
   // ---- xếp trang
@@ -211,12 +224,20 @@ struct ManDoc : ManHinh {
     if (m.khoa != k.khoa) { uint32_t le; const uint32_t cho = choNay(&le); k = m; dem.clear(); docSo(); toiCho(cho, le); }
     lucTrang = millis() / 1000; hien = true;
   }
-  void roi() override { demGiay(); lucTrang = 0; luu(); hien = false; }
-  bool thucLau() override { return theo && nghe::dangPhat(); }
+  void roi() override { demGiay(); lucTrang = 0; luu(); hien = false; boSan(); }
+  bool thucLau() override { return coGiong() && nghe::dangPhat(); }
+  // Giọng đọc đang giữ cuốn này: 0 không, 1 đang tạm dừng, 2 đang đọc.
+  bool coGiong() const { return nghe::laGiong() && nghe::duong() == duong; }
+  int ttGiong() const { return !coGiong() ? 0 : nghe::dangPhat() ? 2 : 1; }
+  void veChoDoc() { theo = true; khoaTheo = ~0ull; lucNhay = millis() | 1; }   // trang theo lại giọng, kể cả phải lùi
+  void doiDung() { if (ttGiong() == 1) veChoDoc(); nghe::dungTiep(); veLai(); }
+  void doiDoan(int d) { nghe::chuyen(d); veChoDoc(); if (ttGiong() == 1) nghe::dungTiep(); veLai(); }
+  void tatGiong() { nghe::tat(); theo = false; gach = Gach(); veLai(); }
   void lat(int d) {
     if (chDoan >= 0) { chDoan = -1; }
     demGiay(); daLat += d == 1;
     if (d == 1 || d == -1) {
+      huongLat = d;
       const int n = int(lay(phan).trang.size());
       if (d > 0) { if (trang + 1 < n) ++trang; else if (phan + 1 < s->soPhan()) { ++phan; trang = 0; } else { bao("Đã hết tài liệu"); c.xong = true; return; } }
       else { if (trang) --trang; else if (phan) { --phan; trang = int(lay(phan).trang.size()) - 1; } else { bao("Đang ở trang đầu"); return; } }
@@ -229,25 +250,118 @@ struct ManDoc : ManHinh {
   void nhip() override {
     if (!hien) return;
     if (millis() - lucLuu > 60000) { demGiay(); luu(); }
-    if (theo && nghe::laGiong() && nghe::duong() == duong) {
-      const uint32_t cho = nghe::choTaiLieu(); const int p = int(cho >> 20), t = p == phan || nhanRoi() > 0 ? trangCua(lay(p), int(cho & 0xFFFFF), 0) : 0;
-      if (maCho(p, t) != maCho(phan, trang) && int(cho & 0xFFFFF) != doanTheo) { doanTheo = int(cho & 0xFFFFF); if (p > phan || (p == phan && t > trang)) { demGiay(); phan = p; trang = t; veLai(); } }
-      return;
-    }
+    if (ttGiong() != ttVe && tren() == this) veLai();   // giọng vừa dừng, vừa hết hay vừa hỏng: thanh nghe đổi theo
+    if (theo && !coGiong()) theo = false;
+    if (coGiong()) { theoGiong(); return; }
+    gach = Gach();
+    dungSan();
     // lúc rảnh: đếm trang các phần chưa đếm để số trang đúng tuyệt đối
-    if (!demXong && nhanRoi() > 1500 && tren() == this) {
+    if (!demXong && nhanRoi() > 1500 && tren() == this && MUC_PIN[mucDung()].dem) {
       int i = -1; for (int d = 0; d < int(so.size()) && i < 0; ++d) { const int a = phan + d, b = phan - d; if (a < int(so.size()) && !so[a]) i = a; else if (b >= 0 && !so[b]) i = b; }
       if (i < 0) { demXong = true; luuSo(); LOG_INF("DOC", "da dem %d trang", soTrang()); return; }
       PhanXep p; p.phan = i; s->phan(i, p.doan); xep(*s, p, k); so[i] = uint16_t(std::max<size_t>(1, p.trang.size())); doiSo = true;
     }
   }
-  int doanTheo = -1;
+  int ttVe = 0; uint64_t khoaTheo = ~0ull; unsigned long lucNhay = 0;
+
+  // ---- theo giọng đọc: lật trang đúng lúc câu ra loa, gạch chân câu đó
+  void theoGiong() {
+    boSan();
+    nghe::Cau q; const bool co = nghe::cauDang(q); const uint32_t cho = co ? q.cho : nghe::choTaiLieu();
+    const uint64_t khoa = uint64_t(cho) << 32 | (co ? q.a << 1 | 1 : 0);
+    if (khoa != khoaTheo || lucNhay) {
+      const int p = std::min(int(cho >> 20), s->soPhan() - 1), dn = int(cho & 0xFFFFF); PhanXep& x = lay(p);
+      Gach g; g.phan = p; g.doan = dn;
+      if (co && q.b > q.a && dn < int(x.doan.size())) { g.a = viTriGoc(x.doan[dn], q.a); g.b = viTriGoc(x.doan[dn], q.b - 1) + 1; }
+      const int t = trangCua(x, dn, g.a);
+      if (theo && (p != phan || t != trang) && (p > phan || (p == phan && t > trang) || lucNhay)) { demGiay(); phan = p; trang = t; veLai(); }
+      if (khoa != khoaTheo && g.b > g.a) raNgoai("cau " + boDauKieu(x.doan[dn].chu.substr(g.a, g.b - g.a)));
+      gach = MUC_PIN[mucDung()].gach && g.b > g.a ? g : Gach();
+      khoaTheo = khoa;
+    }
+    if (lucNhay && millis() - lucNhay > 1500) lucNhay = 0;
+    if (!(gach == gachVe) && tren() == this && chDoan < 0 && !manBan() && !coNoi()) doiGach();
+  }
+  // Chỉ vẽ lại những dòng có gạch cũ và gạch mới, rồi đẩy đúng mảng ấy ra màn.
+  void doiGach() {
+    PhanXep& p = lay(phan); const int a = p.trang[trang], b = trang + 1 < int(p.trang.size()) ? p.trang[trang + 1] : int(p.dong.size());
+    const auto dinh = [&](const Gach& g, const DongChu& d) { return g.phan == phan && g.doan == d.doan && g.a < d.b && g.b > d.a && d.loai != Doan::ANH; };
+    const Gach cu = gachVe; gachVe = gach; int y0 = CAO, y1 = 0; kinChu(true);
+    for (int i = a; i < b; ++i) if (const DongChu& d = p.dong[i]; dinh(cu, d) || dinh(gach, d)) {
+      const O o{0, DINH + d.y, RONG, d.h}; datCat(o); to(o, TRANG);
+      for (int j = std::max(a, i - 1); j <= std::min(b - 1, i + 1); ++j) if (p.dong[j].loai != Doan::ANH) veMot(p, j, anh, anhPhan, anhDoan);
+      y0 = std::min(y0, o.y); y1 = std::max(y1, o.d());
+    }
+    kinChu(false); boCat();
+    if (y0 < y1) dayO({0, y0, RONG, y1 - y0}, kieu());
+  }
+
+  // ---- dựng sẵn trang
+  void boSan() { if (coSan_) { traSan(); coSan_ = false; } for (San& x : san) x = San(); sanHong = false; }
+  uint32_t khoaThan() const { uint32_t h = k.khoa; const auto t = [&](uint32_t v) { h = (h ^ v) * 16777619u; }; for (const Mui& m : c.mui) if (m.kieu) { t(m.cho); t(m.le); t(uint32_t(m.chu.size())); t(m.kieu); } return h; }
+  bool coPhan(int i) const { for (const PhanXep& p : dem) if (p.phan == i) return true; return false; }
+  // Trang liền trước hay liền sau. Phần chưa nạp thì chờ ngơi tay lâu hơn, vì nạp một phần dài mất vài trăm mili giây.
+  bool keTrang(int d, int& p, int& t) {
+    p = phan; t = trang + d;
+    if (t >= 0 && t < int(lay(phan).trang.size())) return true;
+    p += d; if (p < 0 || p >= s->soPhan()) return false;
+    if (!coPhan(p)) { if (nhanRoi() < 800) return false; powerManager.setPowerSaving(false); }
+    t = d > 0 ? 0 : int(lay(p).trang.size()) - 1; return true;
+  }
+  void dungSan() {
+    const MucPin& m = MUC_PIN[mucDung()];
+    if (!m.san || sanHong || chDoan >= 0 || tren() != this || manBan()) return;
+    if (phan != phanVe || trang != trangVe) return;   // vừa lật mà chưa vẽ: khung chờ đang giữ đúng trang sắp hiện
+    const uint32_t kt = khoaThan(); int pw[2], tw[2]; bool co[2] = {false, false};
+    for (int j = 0; j < m.san; ++j) co[j] = (!j || nhanRoi() > 800) && keTrang(j ? -huongLat : huongLat, pw[j], tw[j]);
+    const auto khop = [&](const San& x, int j) { return co[j] && x.phan == pw[j] && x.trang == tw[j] && x.khoa == kt; };
+    for (int j = 0; j < m.san; ++j) {
+      if (!co[j]) continue;
+      int i = khop(san[0], j) ? 0 : khop(san[1], j) ? 1 : -1;
+      if (i >= 0 && san[i].xong) continue;
+      if (i < 0) { i = m.san == 1 || !khop(san[0], 1 - j) ? 0 : 1; San& x = san[i]; x = San(); x.phan = pw[j]; x.trang = tw[j]; x.khoa = kt; x.dong = -1; }
+      dungTiepSan(i); return;
+    }
+    if (m.san > 1 && phan + 1 < s->soPhan() && trang + 2 >= int(lay(phan).trang.size()) && !coPhan(phan + 1) && nhanRoi() > 800) { powerManager.setPowerSaving(false); lay(phan + 1); }
+  }
+  void dungTiepSan(int i) {
+    San& x = san[i]; PhanXep& p = lay(x.phan); const unsigned long t0 = millis();
+    powerManager.setPowerSaving(false);
+    const int a = p.trang[x.trang], b = x.trang + 1 < int(p.trang.size()) ? p.trang[x.trang + 1] : int(p.dong.size());
+    if (x.dong < 0) x.dong = a;
+    if (x.dong < b && p.dong[x.dong].loai == Doan::ANH && x.dong > a && nhanRoi() < 800) return;   // giải ảnh lâu: đợi ngơi tay
+    if (x.dong >= b) { if (doiSan(i, x.hang, t0 + 7)) { x.xong = true; LOG_DBG("DOC", "dung san phan %d trang %d", x.phan, x.trang); } return; }
+    if (!vaoSan(i)) { sanHong = true; return; }
+    coSan_ = true;
+    if (x.dong == a) to({0, 0, RONG, CAO}, TRANG);
+    while (x.dong < b) {
+      const DongChu& d = p.dong[x.dong]; if (d.loai == Doan::ANH && nhanRoi() < 800) break;
+      veMot(p, x.dong++, x.anh, x.anhPhan, x.anhDoan);
+      if (millis() - t0 >= 6) break;
+    }
+    raSan();
+  }
+  // Trang đang cần đã dựng sẵn thì đổi khung, không vẽ lại chữ.
+  bool laySan(PhanXep& p, int a, int b) {
+    if (chDoan >= 0 || ttVe) return false;
+    const uint32_t kt = khoaThan();
+    for (int i = 0; i < 2; ++i) { San& x = san[i]; if (!x.xong || x.phan != phan || x.trang != trang || x.khoa != kt) continue;
+      dungSan_(i, {0, 0, RONG, DINH}, {0, CAO - 98, RONG, 98}); if (x.anhDoan >= 0) { std::swap(anh, x.anh); anhPhan = x.anhPhan; anhDoan = x.anhDoan; }
+      x = San(); raNgoai("trang san");
+#ifdef SIMULATOR
+      if (vaoSan(i)) { to({0, 0, RONG, CAO}, TRANG); for (int j = a; j < b; ++j) veMot(p, j, anh, anhPhan, anhDoan); raSan(); if (!giongSan(i, 0, CAO)) LOG_ERR("DOC", "trang dung san lech"); }
+#endif
+      for (int j = a; j < b; ++j) if (const DongChu& d = p.dong[j]; d.loai != Doan::ANH) ghiChuMan(d.x, DINH + d.y, k.rong, d.h, boDauKieu(p.doan[d.doan].chu.substr(d.a, d.b - d.a)));
+      return true;
+    }
+    return false;
+  }
 
   // ---- vẽ
   int32_t xTai(const DongChu& d, const std::string& t, uint32_t den) const {
     int32_t x = d.x * 64; uint8_t ki = d.kieu; KieuNet n = net(k, d.loai, ki);
     const char *p = t.c_str() + d.a, *e = t.c_str() + std::min(den, d.b);
-    while (p < e) { if (*p == 1 || *p == 2) { ki ^= *p == 1 ? 1 : 2; n = net(k, d.loai, ki); ++p; continue; } const Net* g = layNet(n, maTiep(p, e)); if (g) x += g->tien; }
+    while (p < e) { if (const uint8_t dk = dauKieu(*p)) { ki ^= dk; n = net(k, d.loai, ki); ++p; continue; } const uint32_t m = maTiep(p, e); const Net* g = layNet(n, m); if (g) x += g->tien; if (m == ' ') x += d.gian; }
     return x;
   }
   void veDong(const DongChu& d, const std::string& t, int mau, uint32_t a, uint32_t b) const {
@@ -255,10 +369,10 @@ struct ManDoc : ManHinh {
     int len, xuong; const KieuNet n0 = net(k, d.loai, 0); thuocDong(n0.f, n0.co, len, xuong);
     const int yg = DINH + d.y + (d.h - len - xuong) / 2 + len;
     while (p < e) {
-      if (*p == 1 || *p == 2) { ki ^= *p == 1 ? 1 : 2; ++p; continue; }
+      if (const uint8_t dk = dauKieu(*p)) { ki ^= dk; ++p; continue; }
       const char* q = p; const bool tr = uint32_t(p - g) >= a && uint32_t(p - g) < b;
-      while (q < e && *q != 1 && *q != 2 && (uint32_t(q - g) >= a && uint32_t(q - g) < b) == tr) ++q;
-      x = chuTho(x, yg, p, int(q - p), net(k, d.loai, ki), tr ? 255 - mau : mau);
+      while (q < e && !dauKieu(*q) && (uint32_t(q - g) >= a && uint32_t(q - g) < b) == tr) ++q;
+      x = chuTho(x, yg - nang(k, ki), p, int(q - p), net(k, d.loai, ki), tr ? 255 - mau : mau, d.gian);
       p = q;
     }
   }
@@ -268,48 +382,84 @@ struct ManDoc : ManHinh {
     for (int i = std::min<int>(d ? std::max<int>(d->doan, cuoi - 1) : 0, int(p.doan.size()) - 1); i >= 0; --i) if (p.doan[i].loai >= Doan::TIEU_DE1 && p.doan[i].loai <= Doan::TIEU_DE3) return boDauKieu(p.doan[i].chu);
     return s->soPhan() > 1 ? "Phần " + std::to_string(phan + 1) + " / " + std::to_string(s->soPhan()) : s->ten;
   }
+  // Một dòng của trang: ảnh, chỗ đã tô, câu đang nghe, chữ. An, aP, aD: ảnh đang giữ và chỗ của nó.
+  void veMot(PhanXep& p, int i, Anh& an, int& aP, int& aD) {
+    const DongChu& d = p.dong[i]; const Doan& dd = p.doan[d.doan];
+    if (d.loai == Doan::ANH) {
+      if (aP != p.phan || aD != d.doan) { an = Anh(); s->anh(dd.chu, k.rong, d.h, an); aP = p.phan; aD = d.doan; }
+      const int w = an ? std::min(k.rong, an.w * d.h / std::max(1, an.h)) : k.rong; const O o{(RONG - w) / 2, DINH + d.y, w, d.h};
+      if (an) ganAnh(an, o, true); else { tron(o, 14, TRANG, 3); chu(o.x, o.y, "Không mở được ảnh này", K30, DEN, GIUA, o.w, o.h); }
+      return;
+    }
+    const auto duoiChu = [&](uint32_t x, uint32_t y, int day, bool dut) {
+      x = std::max(d.a, x); y = std::min(d.b, y); if (x >= y) return;
+      const int x0 = xTai(d, dd.chu, x) / 64, x1 = xTai(d, dd.chu, y) / 64, yy = DINH + d.y + d.h - 5;
+      if (dut) netDut(x0, yy, x1 - x0, day, 10, 6); else to({x0, yy, x1 - x0, day}, DEN);
+    };
+    if (gachVe.phan == p.phan && gachVe.doan == d.doan && ttVe) duoiChu(gachVe.a, gachVe.b, 3, false);
+    for (const Mui& m : c.mui) if (m.kieu && m.cho == maCho(p.phan, d.doan)) duoiChu(m.le, m.le + uint32_t(m.chu.size()), 5, m.kieu != 1);
+    if (d.loai == Doan::TRICH) to({k.le + k.co / 4, DINH + d.y, 4, d.h}, DEN);
+    uint32_t ca = 0, cb = 0;
+    if (chDoan == d.doan && p.phan == phan) { ca = std::max(d.a, chA); cb = std::min(d.b, chB); if (ca < cb) { const int x0 = xTai(d, dd.chu, ca) / 64, x1 = xTai(d, dd.chu, cb) / 64; to({x0 - 2, DINH + d.y + 2, x1 - x0 + 4, d.h - 4}, DEN); } }
+    veDong(d, dd.chu, DEN, ca, cb);
+    ghiChuMan(d.x, DINH + d.y, k.rong, d.h, boDauKieu(dd.chu.substr(d.a, d.b - d.a)));
+  }
   void veTrang() {
-    to({0, 0, RONG, CAO}, TRANG);
     PhanXep& p = lay(phan);
     if (trang >= int(p.trang.size())) trang = int(p.trang.size()) - 1;
     const int a = p.trang[trang], b = trang + 1 < int(p.trang.size()) ? p.trang[trang + 1] : int(p.dong.size());
-    chu(44, 16, catVua(s->ten, K30N, dauTrang() ? RONG - 154 : RONG - 88), K30N, DEN, TRAI, 0, 56);
+    gachVe = gach; phanVe = phan; trangVe = trang;
+    if (a >= b || !laySan(p, a, b)) { to({0, 0, RONG, CAO}, TRANG); for (int i = a; i < b; ++i) veMot(p, i, anh, anhPhan, anhDoan); }
+    const bool nghe_ = ttGiong() && chDoan < 0; const std::string so_ = std::to_string(trangNay() + 1) + " / " + std::to_string(soTrang());
+    const int phai = (dauTrang() ? 110 : 44), rs = nghe_ ? doRong(so_, K30N) + 24 : 0;   // đang nghe thì chân trang là thanh nghe, số trang lên đầu
+    chu(44, 16, catVua(s->ten, K30N, RONG - 44 - phai - rs), K30N, DEN, TRAI, 0, 56);
+    if (nghe_) chu(44, 16, so_, K30N, DEN, PHAI, RONG - 44 - phai, 56);
     if (dauTrang()) hinh("dau", RONG - 80, 22, 40, DEN, 3);
     if (a >= b) trong_(400, "chu", "Phần này không có chữ", "Sang trang để đọc tiếp.");
-    for (int i = a; i < b; ++i) {
-      const DongChu& d = p.dong[i]; const Doan& dd = p.doan[d.doan];
-      if (d.loai == Doan::ANH) {
-        if (anhPhan != phan || anhDoan != d.doan) { anh = Anh(); s->anh(dd.chu, k.rong, d.h, anh); anhPhan = phan; anhDoan = d.doan; }
-        const int w = anh ? std::min(k.rong, anh.w * d.h / std::max(1, anh.h)) : k.rong; const O o{(RONG - w) / 2, DINH + d.y, w, d.h};
-        if (anh) ganAnh(anh, o, true); else { tron(o, 14, TRANG, 3); chu(o.x, o.y, "Không mở được ảnh này", K30, DEN, GIUA, o.w, o.h); }
-        continue;
-      }
-      // tô và ghi chú
-      for (const Mui& m : c.mui) if (m.kieu && m.cho == maCho(phan, d.doan)) {
-        const uint32_t x = std::max(d.a, m.le), y = std::min<uint32_t>(d.b, m.le + uint32_t(m.chu.size()));
-        if (x < y) { const int x0 = xTai(d, dd.chu, x) / 64, x1 = xTai(d, dd.chu, y) / 64, yy = DINH + d.y + d.h - 5; if (m.kieu == 1) to({x0, yy, x1 - x0, 5}, DEN); else netDut(x0, yy, x1 - x0, 5, 10, 6); }
-      }
-      if (d.loai == Doan::TRICH) to({k.le + k.co / 4, DINH + d.y, 4, d.h}, DEN);
-      uint32_t ca = 0, cb = 0;
-      if (chDoan == d.doan) { ca = std::max(d.a, chA); cb = std::min(d.b, chB); if (ca < cb) { const int x0 = xTai(d, dd.chu, ca) / 64, x1 = xTai(d, dd.chu, cb) / 64; to({x0 - 2, DINH + d.y + 2, x1 - x0 + 4, d.h - 4}, DEN); } }
-      veDong(d, dd.chu, DEN, ca, cb);
-      ghiChuMan(d.x, DINH + d.y, k.rong, d.h, boDauKieu(dd.chu.substr(d.a, d.b - d.a)));
-    }
+    if (nghe_) return;
     const int con = int(p.trang.size()) - 1 - trang; std::string t;
-    if (theo && nghe::laGiong()) t = nghe::dangPhat() ? "Đang đọc thành tiếng" : "Giọng đọc tạm dừng";
-    else if (daLat >= 4 && giayLat > 20 && con) t = "Còn " + gioPhut(std::max<uint32_t>(60, giayLat / daLat * con)) + " hết phần";
+    if (daLat >= 4 && giayLat > 20 && con) t = "Còn " + gioPhut(std::max<uint32_t>(60, giayLat / daLat * con)) + " hết phần";
     else t = con ? "Còn " + std::to_string(con) + " trang hết phần" : "Trang cuối phần";
     chu(44, CAO - 96, t, K30N, DEN, TRAI, 0, 56);
-    chu(44, CAO - 96, std::to_string(trangNay() + 1) + " / " + std::to_string(soTrang()), K30N, DEN, PHAI, RONG - 88, 56);
+    chu(44, CAO - 96, so_, K30N, DEN, PHAI, RONG - 88, 56);
+  }
+  // Thanh nghe ở chân trang: lùi một đoạn, dừng hay đọc tiếp, tới một đoạn, tắt hẳn.
+  void veThanhNghe() {
+    const int w = 652, x = (RONG - w) / 2, y = CAO - 98, h = 88, n = 100, k = 12, g = w - 3 * (n + k);
+    nut({0, y - 6, RONG, CAO - y + 6}, [] {});           // bấm trượt giữa hai nút thì không lật trang
+    nutTo({x, y, n, h}, "", false, [this] { doiDoan(-1); }, "truoc");
+    nutTo({x + n + k, y, g, h}, ttVe == 2 ? "Tạm dừng" : "Đọc tiếp", true, [this] { doiDung(); }, ttVe == 2 ? "dung" : "phat");
+    nutTo({x + n + g + 2 * k, y, n, h}, "", false, [this] { doiDoan(1); }, "sau");
+    nutTo({x + 2 * n + g + 3 * k, y, n, h}, "", false, [this] { tatGiong(); }, "dong");
   }
   void ve() override {
+    ttVe = ttGiong();
     veTrang();
     if (chDoan >= 0) { veChon(); return; }
     const int b = RONG / 4;
     nut({0, 0, b, CAO}, [this] { theo = false; lat(-1); });
     nut({RONG - b, 0, b, CAO}, [this] { theo = false; lat(1); });
     nut({b, 0, RONG - 2 * b, CAO}, [this] { moMenu(); });
+    nutChuThich();
+    if (ttVe) veThanhNghe();
   }
+  // Số chú thích trên trang: chạm vào là mở nội dung ngay tại chỗ.
+  void nutChuThich() {
+    PhanXep& p = lay(phan); const int a = p.trang[trang], b = trang + 1 < int(p.trang.size()) ? p.trang[trang + 1] : int(p.dong.size());
+    for (int i = a; i < b; ++i) {
+      const DongChu& d = p.dong[i]; const Doan& dd = p.doan[d.doan]; if (d.loai == Doan::ANH || dd.lien.empty()) continue;
+      size_t dem_ = size_t(std::count(dd.chu.begin(), dd.chu.begin() + d.a, '\x03'));
+      for (uint32_t u = d.a; u < d.b; ++u) {
+        if (dd.chu[u] != 3) continue;
+        const size_t cap = dem_++ / 2; if (dem_ % 2 == 0 || cap >= dd.lien.size() || dd.lien[cap].empty()) continue;
+        const size_t v = std::min<size_t>(d.b, dd.chu.find('\x03', u + 1));
+        const int x = (xTai(d, dd.chu, u) + xTai(d, dd.chu, uint32_t(v))) / 128, y = DINH + d.y + d.h / 2 - k.co / 5, w = 76;
+        const std::string l = dd.lien[cap], so_ = dd.chu.substr(u + 1, v - u - 1);
+        nut({x - w / 2, y - w / 2, w, w}, [this, l, so_] { moChuThich(l, so_); });
+      }
+    }
+  }
+  void moChuThich(const std::string& l, const std::string& so_);
   bool giu(int x, int y) override {
     PhanXep& p = lay(phan); uint32_t a, b; const int i = tuTai(p, x, y, a, b);
     if (i < 0) return true;
@@ -325,8 +475,8 @@ struct ManDoc : ManHinh {
       const std::string& t = p.doan[d.doan].chu;
       uint32_t u = d.a;
       while (u < d.b) {
-        while (u < d.b && t[u] == ' ') ++u;
-        uint32_t v = u; while (v < d.b && t[v] != ' ') ++v;
+        while (u < d.b && (t[u] == ' ' || t[u] == 3)) ++u;
+        uint32_t v = u; while (v < d.b && t[v] != ' ' && t[v] != 3) ++v;
         if (u < v && x < xTai(d, t, v) / 64 + 6) { if (x < xTai(d, t, u) / 64 - 40) return -1; a = u; b = v; gotTu(t, a, b); return a < b ? i : -1; }
         u = v;
       }
@@ -369,8 +519,8 @@ struct ManDoc : ManHinh {
     veLai();
   }
   void batNghe(uint32_t cho) {
-    dangLam("Đang mở giọng đọc…");
-    if (docTu(*s, duong, s->ten, cho)) { theo = true; doanTheo = -1; nghe::sachHet = docPhanKe; } else { const std::string l = nghe::loi(); bao(l.empty() ? "Từ đây tới cuối không có chữ để đọc" : l); }
+    boSan(); dangLam("Đang mở giọng đọc…");
+    if (docTu(*s, duong, s->ten, cho)) { theo = true; khoaTheo = ~0ull; nghe::sachHet = docPhanKe; } else { const std::string l = nghe::loi(); bao(l.empty() ? "Từ đây tới cuối không có chữ để đọc" : l); }
     veLai();
   }
   // ---- dấu trang
@@ -404,8 +554,9 @@ struct ManMenuDoc : ManHinh {
     KBuoc a; a.so = std::to_string(cd.co); a.coSo = 48; a.tru = a.cong = "A"; a.coTru = 32; a.coCong = 56; a.rongNut = 105; a.hetTru = cd.co <= 30; a.hetCong = cd.co >= 64;
     const int xc = cd.trai ? o.p() - 326 : o.x, xn = cd.trai ? o.x : o.x + 342;
     buoc({xc, o.y + 188, 326, 112}, a, [this](int n) { cd.co = std::max(30, std::min(64, cd.co + (n > 0 ? 4 : -4))); hoanCaiDat(); d.vao(); veLai(); });
-    const bool dang = d.theo && nghe::laGiong() && nghe::dangPhat();
-    nutTo({xn, o.y + 188, o.w - 342, 112}, dang ? "Dừng đọc" : "Nghe", true, [this, dang] { if (dang) { nghe::tat(); d.theo = false; veLai(); } else { lui(); d.batNghe(d.choNay()); } }, dang ? "dung" : "nghe");
+    // Giọng đang theo trang này: dừng hay đọc tiếp. Đã tự lật sang chỗ khác: đọc lại từ trang đang xem.
+    const int g = d.theo ? d.ttGiong() : 0;
+    nutTo({xn, o.y + 188, o.w - 342, 112}, g == 2 ? "Tạm dừng" : g ? "Đọc tiếp" : d.coGiong() ? "Đọc từ đây" : "Nghe", true, [this, g] { lui(); if (g) d.doiDung(); else d.batNghe(d.choNay()); }, g == 2 ? "dung" : g ? "phat" : "nghe", 32);
     const bool pdf = d.s->loai == L_PDF; const int n = pdf ? 5 : 4, y = o.y + 330; int i = 0;
     const auto cx = [&] { const int x = o.x + o.w * (2 * i + 1) / (2 * n); ++i; return x; };
     ap(cx(), y, 105, "mucluc", "Mục lục", [this] { lui(); d.moMucLuc(0); }, false, 56);
@@ -418,6 +569,32 @@ struct ManMenuDoc : ManHinh {
   void goc();
 };
 void ManDoc::moMenu() { kg::mo(new ManMenuDoc(*this)); }
+
+// Nội dung một chú thích, trồi lên trên trang đang đọc. Dài thì chia trang.
+struct ManChuThich : ManHinh {
+  std::string td; std::vector<std::string> l; int trang = 0, moi = 1, dg = 50, rong = 0; KieuNet n;
+  ManChuThich(const std::string& t, const std::string& nd, const KhuonChu& k) : td(t) {
+    n = net(k, Doan::THUONG, 0); dg = k.dong; rong = RONG;
+    nganDong(nd, n, RONG - 88, 400, l); moi = std::max(3, std::min(int(l.size()), (CAO * 62 / 100 - 240) / dg));
+  }
+  const char* ten() override { return "chuthich"; } bool ngang() override { return true; } bool trenNen() override { return true; }
+  int tong() const { return std::max(1, (int(l.size()) + moi - 1) / moi); }
+  bool sang(int d) override { if (tong() > 1) sangTrang(trang, tong(), d); return true; }
+  bool phim(Phim p, bool) override { if (p == Phim::MENU) { lui(); return true; } if (p != Phim::TRUOC && p != Phim::SAU) return false; if (tong() > 1) sangTrang(trang, tong(), p == Phim::SAU ? 1 : -1); else lui(); return true; }
+  void ve() override {
+    nut({0, 0, RONG, CAO}, [] { lui(); });
+    const int cao = 60 + std::min(moi, int(l.size())) * dg + 24 + 105; const O o = lop(cao + 56);
+    chu(o.x, o.y, td, K34B, DEN, TRAI, 0, 44);
+    for (int i = 0; i < moi && trang * moi + i < int(l.size()); ++i) chu(o.x, o.y + 60 + i * dg, l[trang * moi + i], n, DEN, TRAI, 0, dg);
+    const int y = o.d() - 105, w = tong() > 1 ? 190 : o.w;
+    if (tong() > 1) nutTrang(O{o.x, y, o.w - w - 16, 105}, trang, tong(), [this](int p) { trang = p; veLai(); });
+    nutTo({o.p() - w, y, w, 105}, "Đóng", true, [] { lui(); });
+  }
+};
+void ManDoc::moChuThich(const std::string& l, const std::string& so_) {
+  std::string t; if (!s->chuThich(phan, l, t)) { bao("Không tìm thấy chú thích này trong sách"); return; }
+  kg::mo(new ManChuThich("Chú thích " + boDauKieu(so_), t, k));
+}
 
 struct ManMucLuc : ManHinh {
   ManDoc& d; int tab, trang = 0; std::vector<MucSach> ml; int nay = -1;

@@ -10,6 +10,7 @@
 
 #include <ArduinoJson.h>
 
+#include "kg_anhnho.h"
 #include "kg_app.h"
 #include "kg_ma.h"
 #include "kg_mang.h"
@@ -35,6 +36,20 @@ bool moTepBatKy(const std::string& d) {
   return true;
 }
 namespace {
+// Chọn một ảnh trên lưới ảnh nhỏ.
+struct ManChonAnh : ManHinh {
+  std::string t; std::vector<OAnh> v; std::function<void(int)> lam; int trang = 0; LuoiAnh l;
+  ManChonAnh(const std::string& td, const std::vector<std::string>& ds, int x, std::function<void(int)> f) : t(td), lam(std::move(f)) { for (const auto& d : ds) { OAnh o; o.duong = d; o.ten = tenHien(tenDep(d)); o.dau = int(v.size()) == x; v.push_back(std::move(o)); } if (x > 0) trang = x / LuoiAnh::N; }
+  const char* ten() override { return "chonanh"; } int tong() const { return std::max(1, (int(v.size()) + LuoiAnh::N - 1) / LuoiAnh::N); }
+  void lat(int d) { sangTrang(trang, tong(), d); } bool sang(int d) override { lat(d); return true; }
+  void roi() override { l.thoi(); } void nhip() override { if (l.nhip()) veLai(); }
+  void ve() override {
+    to({0, 0, RONG, CAO}, TRANG); tt(); dauNho(t);
+    if (v.empty()) { trong_(420, "anh", "Chưa có ảnh nào", "Gửi ảnh từ điện thoại qua Nhận tệp, hoặc chép vào thư mục Anh trên thẻ."); return; }
+    l.ve(220, v, trang, [this](int i) { const auto f = lam; lui(); f(i); }, nullptr);
+    if (tong() > 1) nutTrang(CAO - 145, trang, tong(), [this](int p) { trang = p; veLai(); });
+  }
+};
 // Xem ảnh lần lượt trong một thư mục. Ảnh kế được giải mã sẵn ở tác vụ nền nên bấm là hiện.
 struct AnhSan { std::string d, loi; int w = RONG, h = CAO; Anh a; std::atomic<bool> xong{false}; };
 void giaiSan(AnhSan& s) { { NguonTep g; if (!g.mo(s.d) || !giaiAnh(g, s.w, s.h, s.a, false, nullptr, &s.loi)) s.a = Anh(); } s.xong = true; }
@@ -55,10 +70,10 @@ struct ManXemAnh : ManHinh {
   bool sang(int k) override { lat(k); return true; }
   void menu(MenuMan& m) override {
     const std::string x = d; m.ten = tenHien(tenDep(d)); m.phu = "Ảnh " + std::to_string(i + 1) + " / " + std::to_string(v.size());
-    m.them("anh", "Hình nền", [x] { cd.hinhNen = 3; cd.anhNen = x; hoanCaiDat(); napHinhNen(); bao("Đã đổi hình nền"); }); m.them("khoa", "Màn chờ", [x] { cd.kieuCho = 1; cd.anhCho = x; hoanCaiDat(); bao("Đã đổi màn chờ"); });
+    m.them("anh", "Hình nền", [x] { bao(datAnhNen(x) ? "Đã đổi hình nền" : "Không mở được ảnh này"); }); m.them("khoa", "Màn chờ", [x] { cd.kieuCho = 1; cd.anhCho = x; hoanCaiDat(); bao("Đã đổi màn chờ"); });
     m.them("luoi", "Mọi ảnh", [this] { moiAnh(); }); m.them("thumuc", "Tệp, đổi tên", [x] { moTep(x); }); m.them("rac", "Xoá", [this, x] { xoaTep(tenCuoi(x), {x}, [this] { vao(); veLai(); }); });
   }
-  void moiAnh() { std::vector<MucChon> c; for (const auto& x : v) { MucChon m; m.ten = tenHien(tenDep(x)); m.hinh = "anh"; c.push_back(m); } chonMot("Ảnh trong thư mục", c, i, [this](int k) { i = k; d = v[k]; veLai(); }); }
+  void moiAnh() { mo(new ManChonAnh("Ảnh trong thư mục", v, i, [this](int k) { i = k; d = v[k]; veLai(); })); }
   std::shared_ptr<AnhSan> xin(const std::string& x) {
     for (const auto& s : san) if (s->d == x && s->w == RONG) return s;
     auto s = std::make_shared<AnhSan>(); s->d = x; san.push_back(s); auto* q = new std::shared_ptr<AnhSan>(s); TaskHandle_t h = nullptr;
@@ -94,17 +109,21 @@ struct ManXemAnh : ManHinh {
 std::vector<std::string> bang; bool bangChuyen = false;   // tệp đang chép hoặc chuyển
 const char* hinhLoai(const std::string& t, bool tm) { if (tm) return "thumuc"; switch (loaiTep(t)) { case L_CBZ: return "khung"; case L_MP3: case L_WAV: return "nghe"; case L_PHIM: return "video"; case L_ANH: return "anh"; case L_PHONG: return "phong"; case L_EPUB: case L_PDF: case L_DOCX: case L_TXT: return "chu"; default: return "trang"; } }
 struct ManTep : ManHinh {
-  std::string d; std::vector<MucTM> v; std::vector<bool> ch; int trang = 0; bool nhieu = false; std::string loc;
+  std::string d; std::vector<MucTM> v; std::vector<bool> ch; int trang = 0; bool nhieu = false, coLuoi = false; std::string loc; LuoiAnh l;
   const char* ten() override { return "tep"; }
-  static constexpr int N = 5; int tong() const { return std::max(1, (int(v.size()) + N - 1) / N); }
+  // Thư mục mà ảnh chiếm từ nửa số tệp trở lên thì hiện lưới ảnh nhỏ, nếu người dùng không chọn dạng danh sách.
+  bool luoi() const { return coLuoi && cd.luoiAnh && bang.empty(); }  // đang chép, chuyển thì cần hàng lối tắt để tới thư mục đích
+  int N() const { return luoi() ? LuoiAnh::N : 5; } int tong() const { return std::max(1, (int(v.size()) + N() - 1) / N()); }
+  void roi() override { l.thoi(); } void nhip() override { if (luoi() && l.nhip()) veLai(); }
   static bool an(const std::string& cha, const std::string& t) { return t[0] == '.' || t == "System Volume Information" || (cha == THENHANH && t == "RiengTu") || biKhoa((cha == "/" ? "" : cha) + "/" + t); }
-  void vao() override { v.clear(); std::vector<MucTM> x; lietKe(d, x); for (auto& m : x) if (!an(d, m.ten) && (loc.empty() || boDau(m.ten).find(loc) != std::string::npos)) v.push_back(m); std::sort(v.begin(), v.end(), [](const MucTM& a, const MucTM& b) { return a.thuMuc != b.thuMuc ? a.thuMuc : xepTuNhien(a.ten, b.ten); }); ch.assign(v.size(), false); trang = std::min(trang, tong() - 1); }
+  void vao() override { v.clear(); std::vector<MucTM> x; lietKe(d, x); for (auto& m : x) if (!an(d, m.ten) && (loc.empty() || boDau(m.ten).find(loc) != std::string::npos)) v.push_back(m); std::sort(v.begin(), v.end(), [](const MucTM& a, const MucTM& b) { return a.thuMuc != b.thuMuc ? a.thuMuc : xepTuNhien(a.ten, b.ten); }); ch.assign(v.size(), false); int a = 0, t = 0; for (const auto& m : v) if (!m.thuMuc) { ++t; a += loaiTep(m.ten) == L_ANH; } coLuoi = a && a * 2 >= t; trang = std::min(trang, tong() - 1); }
   std::string du(const MucTM& m) const { return (d == "/" ? "" : d) + "/" + m.ten; }
   bool luiMot() override { if (nhieu) { nhieu = false; vao(); veLai(); return true; } if (d == "/") return false; toi(thuMucCha(d)); return true; }
   void menu(MenuMan& m) override {
     m.ten = d == "/" ? "Thẻ nhớ" : tenCuoi(d); m.phu = "Chạm để mở, giữ tay để ra menu của tệp đó";
     m.them("thumuc", "Thư mục mới", [this] { goChu("Tên thư mục mới", "", [this](const std::string& s) { std::string t; for (char k : s) if (!strchr("/\\:*?\"<>|", k)) t += k; while (!t.empty() && (t.back() == ' ' || t.back() == '.')) t.pop_back(); if (t.empty() || t[0] == '.') { bao("Tên này không dùng được"); return; } const std::string p = (d == "/" ? "" : d) + "/" + t; if (Storage.exists(p.c_str())) { bao("Đã có tên này"); return; } const bool ok = Storage.mkdir(p.c_str()); vao(); veLai(); bao(ok ? "Đã tạo " + t : "Không tạo được"); }); });
     m.them("dung2", "Chọn nhiều", [this] { nhieu = true; veLai(); }); m.them("tim", "Tìm ở đây", [this] { timDay(); });
+    if (coLuoi) m.them(cd.luoiAnh ? "mucluc" : "luoi", cd.luoiAnh ? "Danh sách" : "Ảnh nhỏ", [this] { const int i = trang * N(); cd.luoiAnh = !cd.luoiAnh; hoanCaiDat(); l.thoi(); trang = i / N(); veLai(); });
     m.them("sachman", "Quét thẻ", quetLaiThe); m.them("rac", "Thùng rác", moRac); m.them("don", "Dọn dữ liệu", moDonDep);
   }
   void timDay() { goChu("Tìm trong thư mục này", "", [this](const std::string& s) { loc = boDau(s); trang = 0; vao(); veLai(); }); }
@@ -117,12 +136,16 @@ struct ManTep : ManHinh {
   void ve() override {
     to({0, 0, RONG, CAO}, TRANG); tt(); dauNho("Tệp", "tim", [this] { timDay(); }, [] { luiMotBuoc(); });
     static const struct { const char *h, *t; const char* const* d; } K[5] = {{"khung", "Truyện", &TRUYEN}, {"chu", "Tài liệu", &TAILIEU}, {"nghe", "Nghe", &NGHE}, {"anh", "Ảnh", &ANH_}, {"congcu", "Cài thêm", &CAITHEM}};
-    for (int i = 0; i < 5; ++i) { const char* x = *K[i].d; ap(40 + 604 * (2 * i + 1) / 10, 212, 105, K[i].h, K[i].t, [this, x] { toi(x); }, false, 56); }
+    trang = std::min(trang, tong() - 1); const bool lu = luoi(); const int yD = lu ? 200 : 388;  // lưới ảnh cần chỗ: bớt hàng lối tắt, về gốc thẻ là có lại
+    if (!lu) for (int i = 0; i < 5; ++i) { const char* x = *K[i].d; ap(40 + 604 * (2 * i + 1) / 10, 212, 105, K[i].h, K[i].t, [this, x] { toi(x); }, false, 56); }
     std::string dg = "Thẻ nhớ"; if (d != "/") dg += " / " + tenNoi(d); if (!loc.empty()) dg += ", có “" + loc + "”";
-    const std::string tr = tong() > 1 && (nhieu || !bang.empty()) ? std::to_string(trang + 1) + " / " + std::to_string(tong()) : ""; chu(40, 388, catVua(dg, K30B, 604 - (tr.empty() ? 0 : 110)), K30B, DEN, TRAI, 0, 40); chu(40, 388, tr, K30B, DEN, PHAI, 604, 40);
+    const std::string tr = tong() > 1 && (nhieu || !bang.empty()) ? std::to_string(trang + 1) + " / " + std::to_string(tong()) : ""; chu(40, yD, catVua(dg, K30B, 604 - (tr.empty() ? 0 : 110)), K30B, DEN, TRAI, 0, 40); chu(40, yD, tr, K30B, DEN, PHAI, 604, 40);
     if (v.empty()) trong_(560, "thumuc", loc.empty() ? "Thư mục trống" : "Không thấy tên nào khớp", "");
-    for (int k = 0; k < N && trang * N + k < int(v.size()); ++k) {
-      const int i = trang * N + k; const MucTM& m = v[i]; const int y = 434 + k * 124; const std::string x = du(m); int n = 0; if (m.thuMuc) { std::vector<MucTM> c; lietKe(x, c, 1000); for (const auto& q : c) n += !an(x, q.ten); }
+    if (lu) {
+      std::vector<OAnh> o; for (size_t i = 0; i < v.size(); ++i) { OAnh q; q.duong = du(v[i]); q.ten = v[i].thuMuc ? hien(v[i]) : tenHien(tenDep(v[i].ten)); if (v[i].thuMuc || loaiTep(v[i].ten) != L_ANH) q.hinh = hinhLoai(v[i].ten, v[i].thuMuc); q.chon = nhieu && ch[i]; o.push_back(std::move(q)); }
+      l.ve(248, o, trang, [this](int i) { if (nhieu) { ch[i] = !ch[i]; veLai(); } else if (v[i].thuMuc) toi(du(v[i])); else moMuc(i); }, [this](int i) { menu(i); });
+    } else for (int k = 0; k < N() && trang * N() + k < int(v.size()); ++k) {
+      const int i = trang * N() + k; const MucTM& m = v[i]; const int y = 434 + k * 124; const std::string x = du(m); int n = 0; if (m.thuMuc) { std::vector<MucTM> c; lietKe(x, c, 1000); for (const auto& q : c) n += !an(x, q.ten); }
       const bool dang = nghe::co() && nghe::duong() == x; const std::string th = hien(m), ph = m.thuMuc ? std::to_string(n) + " mục" + (th == m.ten ? "" : ", thư mục " + m.ten) : coVN(m.co) + (dang ? ", đang nghe" : std::any_of(gan.begin(), gan.end(), [&](const Gan& g) { return g.duong == x; }) ? ", đang đọc" : "");
       hang(y, 124, nhieu ? (ch[i] ? "dung2" : hinhLoai(m.ten, m.thuMuc)) : hinhLoai(m.ten, m.thuMuc), th, ph, nhieu && ch[i] ? "Đã chọn" : "", [this, i, x] { if (nhieu) { ch[i] = !ch[i]; veLai(); } else if (v[i].thuMuc) toi(x); else moMuc(i); }, [this, i] { menu(i); }, nhieu ? nullptr : "menu");
       if (!nhieu) nut({549, y, 111, 124}, [this, i] { menu(i); });  // nút menu của từng dòng, khỏi phải nhớ là giữ tay
@@ -163,7 +186,7 @@ struct ManMenuTep : ManHinh {
   const char* ten() override { return "tepmenu"; } bool trenNen() override { return true; }
   void ve() override {
     nut({0, 0, RONG, CAO}, [] { lui(); }); const bool kh = d.d != THENHANH && !m.ten.empty() && (m.thuMuc ? x != THENHANH : (loaiTep(m.ten) != L_KHAC && loaiTep(m.ten) != L_ANH && loaiTep(m.ten) != L_PHONG)); const O o = lop(kh ? 648 : 520); const Loai l = m.thuMuc ? L_KHAC : loaiTep(m.ten);
-    chu(o.x, o.y, catVua(m.ten, KieuNet{SS7, 40}, o.w), KieuNet{SS7, 40}, DEN, TRAI, 0, 50); std::string p = m.thuMuc ? "Thư mục" : coVN(m.co); for (const Gan& g : gan) if (g.duong == x && g.tong) p += l == L_MP3 || l == L_WAV ? ", đang nghe dở" : ", đang đọc trang " + std::to_string(g.trang + 1); chu(o.x, o.y + 52, p, K30, DEN, TRAI, 0, 38);
+    chu(o.x, o.y, catVua(m.ten, KieuNet{SS7, 40}, o.w), KieuNet{SS7, 40}, DEN, TRAI, 0, 50); std::string p = m.thuMuc ? "Thư mục" : coVN(m.co); for (const Gan& g : gan) if (g.duong == x && g.tong) p += l == L_MP3 || l == L_WAV ? ", đang nghe dở" : ", đang đọc trang " + std::to_string(g.trang + 1); if (l == L_ANH) { NguonTep g; int w = 0, h = 0; if (g.mo(x) && coAnh(g, w, h)) p += ", " + std::to_string(w) + " × " + std::to_string(h) + (double(w) * h > 4e6 ? ", lớn nên mở chậm" : ""); } chu(o.x, o.y + 52, p, K30, DEN, TRAI, 0, 38);
     int bo = -1; for (size_t i = 0; i < tv.truyen.size(); ++i) for (const Tep& t : tv.truyen[i].tap) if (t.duong == x) bo = int(i);
     const O a{o.x, o.y + 112, (o.w - 16) / 2, 112}, b{o.x + (o.w + 16) / 2, o.y + 112, (o.w - 16) / 2, 112}; const std::string dg = x;
     if (bo >= 0) nutTo(a, "Vé truyện", false, [bo] { lui(); moVe(bo); }, "the"); else nutTo(a, "Đóng", false, [] { lui(); });
@@ -364,7 +387,7 @@ struct ManTheNhanh : ManHinh {
 void moTep(const std::string& x) {
   auto* m = new ManTep; HalFile f; bool tm = true; if (x != "/" && Storage.openFileForRead("TEP", x, f)) { tm = f.isDirectory(); f.close(); }
   m->d = tm ? x : thuMucCha(x); if (m->d.empty()) m->d = "/"; mo(m);
-  if (!tm) for (size_t i = 0; i < m->v.size(); ++i) if (m->du(m->v[i]) == x) { m->trang = int(i) / ManTep::N; m->menu(int(i)); break; }
+  if (!tm) for (size_t i = 0; i < m->v.size(); ++i) if (m->du(m->v[i]) == x) { m->trang = int(i) / m->N(); m->menu(int(i)); break; }
 }
 void xoaTep(const std::string& ten, std::vector<std::string> ds, Viec xong) {
   hoiLai("Xoá " + ten + "?", (ds.size() > 1 ? std::to_string(ds.size()) + " tập chuyển" : std::string("Chuyển")) + " vào Thùng rác, giữ 30 ngày rồi mới mất hẳn.", "Xoá", [ds, xong] {
@@ -390,9 +413,10 @@ void moTaoMa(std::function<void(const std::string&)> lam, bool tuAnh) {
   chonMot("Tạo mã mới", c, -1, [lam, g](int i) { if (i < 2) { TinThe t; t.loai = i ? MA_TIEN : MA_DANHTHIEP; moSuaThe("", t, lam); } else if (i == 2) hoiWifi(g); else hoiChu(g); });
 }
 void moChonAnh(const std::string& td, const std::string& tm, std::function<void(const std::string&)> lam) {
-  std::vector<MucChon> c; auto d = std::make_shared<std::vector<std::string>>();
+  std::vector<std::string> d;
   std::vector<std::string> noi{tm}; if (tm != ANH_) noi.push_back(ANH_); noi.push_back("/pictures");  // thư mục riêng đứng trước, rồi tới ảnh chung
-  for (const std::string& t : noi) { std::vector<MucTM> v; lietKe(t, v); std::sort(v.begin(), v.end(), [](const MucTM& a, const MucTM& b) { return xepTuNhien(a.ten, b.ten); }); for (const auto& m : v) if (!m.thuMuc && m.ten[0] != '.' && loaiTep(m.ten) == L_ANH) { MucChon x; x.ten = tenHien(tenDep(m.ten)); x.phu = coVN(m.co); x.hinh = "anh"; c.push_back(x); d->push_back(t + "/" + m.ten); } }
-  chonMot(td, c, -1, [d, lam](int i) { lam((*d)[i]); }, "Chưa có ảnh nào. Gửi ảnh từ điện thoại qua Nhận tệp, hoặc chép vào thư mục Anh trên thẻ.");
+  for (const std::string& t : noi) dsAnh(t, d);  // cả thư mục con
+  const std::string nay = tm == "/Anh/HinhNen" ? (cd.hinhNen == 3 ? cd.anhNen : "") : tm == "/Anh/ManCho" && cd.kieuCho == 1 ? cd.anhCho : ""; const auto x = std::find(d.begin(), d.end(), nay);
+  mo(new ManChonAnh(td, d, x == d.end() ? -1 : int(x - d.begin()), [d, lam](int i) { lam(d[i]); }));
 }
 }  // namespace kg

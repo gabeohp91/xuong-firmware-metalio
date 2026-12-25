@@ -95,6 +95,7 @@ struct Doan {
   enum Loai : uint8_t { THUONG, TIEU_DE1, TIEU_DE2, TIEU_DE3, GACH_DAU, TRICH, GIUA, ANH, NGAT_TRANG };
   Loai loai = THUONG;
   std::string chu;      // với ANH: đường dẫn hoặc mã ảnh trong tài liệu
+  std::vector<std::string> lien;  // chú thích: cặp \x03 thứ i trỏ tới "tệp#neo", rỗng là chữ nhỏ thường (m²)
   uint32_t trangGoc = 0;  // PDF: trang gốc, tính từ 0
 };
 struct MucLuc { std::string ten; uint8_t cap = 0; uint32_t cho = 0; };  // cho: số thứ tự đoạn hoặc trang

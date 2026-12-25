@@ -1,0 +1,32 @@
+# đang nghe: gạch chân đúng câu ra loa, câu sang trang thì trang lật theo dù vẫn cùng một đoạn; số chú thích không bị đọc
+#chep .source/kg_thu/sach/chu_thich.epub=TaiLieu/Bến sông có chú thích.epub
+#the .may/caidat.json={"co":64}
+#env KG_SIM_PIN=80,0
+bam Đọc
+man doc
+bam Chữ
+man tailieu
+bam Bến sông
+man chu
+nghi 900
+phim NEXT
+nghi 400
+phim NEXT
+nghi 400
+phim NEXT
+nghi 400
+chup dau
+cham 340,600
+man chumenu
+bam Nghe
+man chu
+log cau 
+nghi 4000
+chup cau1
+nghi 6000
+chup cau2
+nghi 6000
+chup cau3
+bam Tạm dừng
+nghi 900
+chup dung

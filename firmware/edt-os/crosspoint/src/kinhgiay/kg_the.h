@@ -17,6 +17,8 @@ struct CaiDat {
   bool choNgay = true, choDoc = true, choNhan = false;
   // chữ
   int phong = 0, co = 38, net = 2, dong = 15, le = 3;
+  bool deu = true;               // căn đều hai bên, thụt đầu dòng
+  bool luoiAnh = true;           // thư mục nhiều ảnh thì hiện lưới ảnh nhỏ
   std::string phongThe;          // tệp trên thẻ khi phong == 5
   // truyện
   int kieuTranh = 0, damTranh = 5; bool catLe = false, phaiTrai = false, tranhNhanh = false;

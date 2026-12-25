@@ -14,7 +14,7 @@
 #include "kg_truyen.h"
 
 namespace kg {
-void napHinhNen();
+bool napHinhNen();
 
 std::string dongCho(const Gan& g) {
   if (g.loai == L_CBZ || g.loai == L_PDF) return g.tong ? "Trang " + std::to_string(g.trang + 1) + " / " + std::to_string(g.tong) : "Chưa đọc";
@@ -33,14 +33,14 @@ struct ManNha : ManHinh {
   void ve() override {
     const Ngay n = homNay();
     if (cd.giay) to({0, 0, RONG, CAO}, TRANG); else veNen();
-    tt(nullptr, false);
+    const int mau = cd.giay ? DEN : mauNen(); tt(nullptr, false, mau);
     if (n.co) {
-      chu(40, 84, gioChu(), KieuNet{SS3, 250}, DEN, GIUA, 604, 250);
+      chu(40, 84, gioChu(), KieuNet{SS3, 250}, mau, GIUA, 604, 250);
       nut({40, 84, 604, 250}, [] { moCho(false); });
     } else {  // chip đồng hồ mất điện nên mất giờ
-      hinh("hen", 292, 104, 100);
-      chu(40, 210, "Đặt giờ", K64, DEN, GIUA, 604, 66);
-      chu(40, 278, mang::daLuu().empty() ? "Lấy từ Wi-Fi hoặc gõ tay" : "Đang tự lấy giờ qua Wi-Fi, hoặc bấm để gõ", K30, DEN, GIUA, 604, 40);
+      hinh("hen", 292, 104, 100, mau);
+      chu(40, 210, "Đặt giờ", K64, mau, GIUA, 604, 66);
+      chu(40, 278, mang::daLuu().empty() ? "Lấy từ Wi-Fi hoặc gõ tay" : "Đang tự lấy giờ qua Wi-Fi, hoặc bấm để gõ", K30, mau, GIUA, 604, 40);
       nut({40, 84, 604, 250}, [] { moNgayGio(); });
     }
 

@@ -1,0 +1,25 @@
+# khổ ngang: thanh nghe ở chân trang vẫn bấm được, không đè chữ
+#the .may/caidat.json={"xoay":1}
+bam Đọc
+man doc
+bam Chữ
+man tailieu
+phim NEXT
+nghi 400
+bam Nhật ký sông
+man chu
+nghi 900
+cham 340,600
+man chumenu
+bam Nghe
+man chu
+nghi 3000
+thay Tạm dừng
+chup dang
+bam Tạm dừng
+nghi 900
+thay Đọc tiếp
+chup dung
+bam Đọc tiếp
+nghi 900
+thay Tạm dừng

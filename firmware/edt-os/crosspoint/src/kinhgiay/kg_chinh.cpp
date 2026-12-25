@@ -21,6 +21,7 @@
 #include "platform/FirmwareGuard.h"
 #endif
 
+#include "kg_anhnho.h"
 #include "kg_app.h"
 #include "kg_congcu.h"
 #include "kg_loa.h"
@@ -36,23 +37,41 @@
 
 namespace kg {
 const MucPin MUC_PIN[3] = {
-    {"Nhanh", "Phản hồi nhanh nhất: Wi-Fi luôn nối, chip giữ tốc độ cao lâu hơn. Hao pin nhất.", 10, 120, 0, 10000},
-    {"Cân bằng", "Wi-Fi nghỉ sau 2 phút không dùng, cần thì tự nối. Hợp dùng hằng ngày.", 5, 15, 120, 3000},
-    {"Bền", "Wi-Fi nghỉ sau 30 giây, máy sớm tắt hẳn. Bật lại mất vài giây.", 2, 3, 30, 1000}};
+    {"Nhanh", "Dựng sẵn cả trang sau và trang trước, gạch chân câu đang nghe, Wi-Fi luôn nối. Hao pin nhất.", 10, 120, 0, 10000, 2, true, true, 2},
+    {"Cân bằng", "Dựng sẵn trang sau, gạch chân câu đang nghe, Wi-Fi nghỉ sau 2 phút. Hợp dùng hằng ngày.", 5, 15, 120, 3000, 1, true, true, 1},
+    {"Bền", "Dựng sẵn trang sau, không gạch câu đang nghe, Wi-Fi nghỉ sau 30 giây, máy sớm tắt hẳn.", 2, 3, 30, 1000, 1, false, false, 0}};
+int mucDung() {
+  static int m = -1; static unsigned long luc = 0;
+  if (m < 0 || millis() - luc > 1000) { luc = millis(); const int p = pinPt(); m = pinSac() ? 0 : p >= 0 && p <= PIN_YEU ? 2 : 3; }
+  return m == 3 ? cd.mucPin : m;
+}
 extern const uint8_t NEN_NUI[], NEN_SONG[], NEN_TRE[];
 extern const uint32_t NEN_NUI_N, NEN_SONG_N, NEN_TRE_N;
 
-void napHinhNen() {
+bool napHinhNen() {
   Anh a;
   bool ok = false;
-  if (cd.hinhNen == 3 && !cd.anhNen.empty()) { NguonTep g; ok = g.mo(cd.anhNen) && giaiAnh(g, MAN_W, MAN_H, a, true); }
-  if (!ok) {
+  if (cd.hinhNen == 3 && !cd.anhNen.empty()) {  // ảnh rất dài hoặc rất rộng thì bản phủ kín quá nặng: giải vừa khung rồi phóng lên
+    NguonTep g; std::string l;
+    ok = g.mo(cd.anhNen) && (giaiAnh(g, MAN_W, MAN_H, a, true, nullptr, &l) || (l == "Thiếu bộ nhớ" && giaiAnh(g, MAN_W, MAN_H, a))) && datNen(std::move(a), true);
+    if (ok) return true;
+    LOG_ERR("NEN", "khong mo duoc anh nen: %s", l.c_str());
+  }
+  const bool cua = cd.hinhNen != 3;
+  {
     const uint8_t* p[] = {NEN_NUI, NEN_SONG, NEN_TRE}; const uint32_t n[] = {NEN_NUI_N, NEN_SONG_N, NEN_TRE_N};
     const int i = cd.hinhNen < 3 ? cd.hinhNen : 0;
     NguonNho g(p[i], n[i]);
     ok = giaiAnh(g, MAN_W, MAN_H, a, true);
   }
-  if (ok) datNen(std::move(a));
+  return ok && datNen(std::move(a)) && cua;
+}
+// Đặt ảnh của người dùng làm nền. Ảnh không mở được thì giữ nền cũ và trả false.
+bool datAnhNen(const std::string& d) {
+  const int h = cd.hinhNen; const std::string c = cd.anhNen;
+  cd.hinhNen = 3; cd.anhNen = d;
+  if (napHinhNen()) { cd.giay = false; hoanCaiDat(); return true; }  // Giấy trắng thì che mất ảnh vừa chọn
+  cd.hinhNen = h; cd.anhNen = c; napHinhNen(); return false;
 }
 
 // Đèn theo giờ: tối ấm hơn, khuya mờ, sáng tắt. Chỉ chỉnh lúc sang khung giờ mới, người dùng vẫn đổi lại được.
@@ -285,7 +304,20 @@ void setup() {
   display.begin(false);
   if (!kg::moVe() || !kg::moChu()) { LOG_ERR("KG", "khong du bo nho cho khung ve"); return; }
   if (!kg::coThe) { kg::manLoiThe(); return; }
+  kg::loa::giuCho();
+#ifndef SIMULATOR
+  // Trình điều khiển đã lấy xong phần của mình. Từ đây mọi mẩu nhỏ cũng ra PSRAM: một cuốn EPUB nhiều chương có hàng chục nghìn mẩu, để ở RAM trong thì lúc mở sách cạn còn 3 KB.
+  heap_caps_malloc_extmem_enable(0);
+#endif
   kg::khoiDongMay();
+#ifdef KG_LOG_ROM
+  // Máy ảo không có Wi-Fi: tệp này cho biết phải chiếm bớt tới khi RAM trong chỉ còn chừng đó KB, như máy thật lúc bật Wi-Fi.
+  if (std::string t; kg::docTep("/.may/tam/an_ram.txt", t)) {
+    constexpr uint32_t LOAI = MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA; const size_t con = size_t(atoi(t.c_str())) << 10;
+    while (heap_caps_get_free_size(LOAI) > con && heap_caps_malloc(1024, LOAI)) {}
+    LOG_INF("BN", "da chiem, RAM trong con %u, khoi lon nhat %u", unsigned(heap_caps_get_free_size(LOAI)), unsigned(heap_caps_get_largest_free_block(LOAI)));
+  }
+#endif
   if (sap) { kg::nhatKy("Máy tự khởi động lại vì lỗi, xem tệp crash_report trên thẻ"); }
 }
 
@@ -343,7 +375,7 @@ void loop() {
   xemNguonMan();
 #endif
   const bool usb = kg::tren() && !strcmp(kg::tren()->ten(), "ousb");  // chép tệp qua cáp: giữ xung cao
-  const bool ranh = !usb && kg::nhanRoi() > kg::MUC_PIN[kg::cd.mucPin].ranh && !kg::dangQuet() && !kg::nghe::dangPhat() && !kg::mang::dangNoi();
+  const bool ranh = !usb && kg::nhanRoi() > kg::MUC_PIN[kg::mucDung()].ranh && !kg::dangQuet() && !kg::nhoBan() && !kg::nghe::dangPhat() && !kg::mang::dangNoi();
   powerManager.setPowerSaving(ranh);
   if (kg::nhanRoi() > 400) display.controllerIdle();
 #if defined(KG_LOG_ROM) && !defined(SIMULATOR)

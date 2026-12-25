@@ -7,8 +7,9 @@
 
 namespace kg::loa {
 constexpr int TAN_SO = 16000;
+bool giuCho();                              // xin sẵn bộ đệm phát; gọi một lần lúc mở máy, trước khi mở sách và Wi-Fi
 bool mo(std::string* loi = nullptr);        // mất khoảng 1 giây ở lần đầu; gọi trong tác vụ nền
-void tat();                                 // tắt công suất loa và trả I2S
+void tat();                                 // tắt công suất loa, dừng đường tiếng; bộ đệm phát vẫn giữ
 int ghi(const int16_t* haiKenh, int khung, int cuong256);  // chặn tới khi chép xong; trả số khung
 void congSuat(bool mo);
 void quenCheDo();                           // lần mở sau đặt lại chế độ chip từ đầu

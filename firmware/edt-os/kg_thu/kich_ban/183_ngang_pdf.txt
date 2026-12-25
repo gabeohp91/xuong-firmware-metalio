@@ -23,7 +23,7 @@ bam Tệp
 man tep
 bam Ảnh
 nghi 500
-bam Bờ sông.jpg
+bam Bờ sông
 man xemanh
 nghi 900
 chup anh

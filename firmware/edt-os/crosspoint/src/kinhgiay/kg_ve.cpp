@@ -3,6 +3,9 @@
 #include <HalDisplay.h>
 #include <HalPowerManager.h>
 #include <HalStorage.h>
+#ifndef SIMULATOR
+#include <esp_heap_caps.h>
+#endif
 #include <Logging.h>
 
 #include <algorithm>
@@ -75,6 +78,23 @@ bool moVe() {
   return true;
 }
 uint8_t* khung() { return kPx.p; }
+static Khoi kSan[2], raSan_[2]; static int dangSan = -1, sanRa = -1; static bool kin = false; static O manh[2];   // raSan_: khung chờ đã đổi sang 4 bit; sanRa: bản nào dùng được cho lượt đẩy tới
+void kinChu(bool k) { kin = k; }
+bool vaoSan(int i) {
+  if (!kSan[i]) {
+#ifndef SIMULATOR
+    if (heap_caps_get_free_size(MALLOC_CAP_SPIRAM) < 3u << 20) return false;   // chừa chỗ cho ảnh lớn và giọng đọc
+#endif
+    if (!kSan[i].cap(MAN_W * MAN_H) || !raSan_[i].cap(MAN_W * MAN_H / 2)) { kSan[i].tra(); return false; }
+  }
+  std::swap(kPx.p, kSan[i].p); dangSan = i; kin = true; boCat();
+  return true;
+}
+void raSan() { if (dangSan >= 0) std::swap(kPx.p, kSan[dangSan].p); dangSan = -1; kin = false; boCat(); }
+void dungSan_(int i, const O& a, const O& b) { std::swap(kPx.p, kSan[i].p); sanRa = i; manh[0] = a; manh[1] = b; }
+void boSanRa() { sanRa = -1; }
+bool giongSan(int i, int y0, int y1) { return kSan[i] && !std::memcmp(kPx.p + y0 * RONG, kSan[i].p + y0 * RONG, size_t(y1 - y0) * RONG); }
+void traSan() { raSan(); sanRa = -1; for (int i = 0; i < 2; ++i) { kSan[i].tra(); raSan_[i].tra(); } }
 int huongMan() { return huong; }
 void datHuong(int h) {
   h &= 3; if (h == huong) return;
@@ -385,6 +405,7 @@ void boBongDuoi(int x, int y, int w, int h, int cao) {
 // ---------------------------------------------------------------- chữ
 void ghiChuMan(int x, int y, int w, int h, const std::string& s) {
 #ifdef SIMULATOR
+  if (kin) return;
   if (!huong) { simulatorScreenText(x, y, s.c_str(), w, h, RONG); return; }
   const O o = raDoc({x, y, w, h}); simulatorScreenText(o.x, o.y, s.c_str(), o.w, o.h, MAN_W);   // kịch bản chạm theo toạ độ cầm dọc
 #else
@@ -436,9 +457,28 @@ int chuNhieu(int x, int y, const std::string& s, const KieuNet& k, int rong, int
 
 // ---------------------------------------------------------------- nền và kính
 bool coNen() { return bool(nenAnh); }
-bool datNen(Anh&& a) {
+// Đưa ảnh cỡ bất kỳ về đúng khổ màn: phóng cho phủ kín rồi cắt đều hai bên.
+static bool phuKin(Anh& a) {
+  if (!a) return false;
+  if (a.w == MAN_W && a.h == MAN_H) return true;
+  Anh b; if (!b.cap(MAN_W, MAN_H)) return false;
+  const bool vua = a.w >= MAN_W && a.h >= MAN_H && (a.w == MAN_W || a.h == MAN_H);  // chỉ cần cắt, không làm nhoè
+  const float s = vua ? 1.f : std::max(float(MAN_W) / a.w, float(MAN_H) / a.h);
+  const auto cho = [s](int i, int dich, int goc) { return kep(int((((i + .5f) / s - .5f) + (goc - dich / s) / 2) * 256), 0, (goc - 1) * 256); };
+  if (vua) { for (int y = 0; y < MAN_H; ++y) std::memcpy(b.d.p + y * MAN_W, a.d.p + (y + (a.h - MAN_H) / 2) * a.w + (a.w - MAN_W) / 2, MAN_W); a = std::move(b); return true; }
+  std::vector<int> cx(MAN_W); for (int x = 0; x < MAN_W; ++x) cx[x] = cho(x, MAN_W, a.w);
+  for (int y = 0; y < MAN_H; ++y) {
+    const int fy = cho(y, MAN_H, a.h), v = fy & 255; const uint8_t *q = a.d.p + (fy >> 8) * a.w, *q1 = (fy >> 8) + 1 < a.h ? q + a.w : q;
+    uint8_t* r = b.d.p + y * MAN_W;
+    for (int x = 0; x < MAN_W; ++x) { const int i = cx[x] >> 8, k = i + 1 < a.w ? i + 1 : i, u = cx[x] & 255; r[x] = uint8_t(((q[i] * (256 - u) + q[k] * u) * (256 - v) + (q1[i] * (256 - u) + q1[k] * u) * v + 32768) >> 16); }
+  }
+  a = std::move(b); return true;
+}
+static bool nenToi = false;
+int mauNen() { return nenAnh && nenToi ? TRANG : DEN; }
+bool datNen(Anh&& a, bool cua) {
+  if (!phuKin(a)) return false;
   nenAnh = std::move(a);
-  if (!nenAnh || nenAnh.w != MAN_W || nenAnh.h != MAN_H) { nenAnh = Anh(); return false; }
   // thu 1/8 rồi làm mờ hai lượt: đủ mờ như kính 20 điểm mà chỉ tốn 13 KB
   std::vector<int> t(MW * MH), b(MW * MH);
   for (int j = 0; j < MH; ++j) for (int i = 0; i < MW; ++i) {
@@ -458,6 +498,23 @@ bool datNen(Anh&& a) {
     for (int x = 0; x < MAN_W; ++x) {
       const int fx = std::max(0, 2 * x + 1 - MO), ix = fx / (2 * MO), u = fx - ix * 2 * MO;
       h[x] = uint8_t(((q[ix] * (16 - u) + q[ix + 1] * u) * (16 - v) + (q1[ix] * (16 - u) + q1[ix + 1] * u) * v + 128) >> 8);
+    }
+  }
+  nenToi = false;
+  if (!cua) return true;
+  // Giờ và thanh trạng thái nằm thẳng trên ảnh: ảnh tối thì chữ trắng. Chỗ nào ngược với phần chung thì kéo về cho đủ tương phản, nhạt dần tới hàng ô.
+  constexpr int HET = 350, TAN = 420;
+  uint32_t tong = 0; int dem = 0;
+  for (int y = 0; y < HET; y += 8) for (int x = 0; x < MAN_W; x += 8) { tong += kMo.p[y * MAN_W + x]; ++dem; }
+  nenToi = tong < uint32_t(dem) * 128;
+  for (int y = 0; y < TAN; ++y) {
+    const int phan = y < HET ? 256 : 256 * (TAN - y) / (TAN - HET);
+    const uint8_t* m = kMo.p + y * MAN_W; uint8_t* r = nenAnh.d.p + y * MAN_W;
+    for (int x = 0; x < MAN_W; ++x) {
+      const int xa = nenToi ? m[x] : 255 - m[x];   // cách màu nền mong muốn bao xa
+      if (xa <= 90) continue;
+      const int p = nenToi ? r[x] : 255 - r[x], q = p - (p - p * 90 / xa) * phan / 256;
+      r[x] = uint8_t(nenToi ? q : 255 - q);
     }
   }
   return true;
@@ -579,7 +636,7 @@ void lapBang() {
   coBang = true;
 }
 // Đổi các hàng tấm nền r0..r1 (cột c0..c1 chẵn) từ khung sang 4 bit. Trả về số byte khác lần đẩy trước; haiMau: chỉ có đen và trắng.
-uint32_t doiKhung(int r0, int r1, int c0, int c1, bool rai8, bool& haiMau) {
+uint32_t doiKhung(int r0, int r1, int c0, int c1, bool rai8, bool& haiMau, uint8_t* ra = nullptr) {
   lapBang();
   uint32_t khac = 0; uint8_t trung = 0;
   static const int GOC[4] = {MAN_W - 1, 0, (MAN_H - 1) * MAN_W, MAN_W * MAN_H - 1}, DC[4] = {MAN_W, 1, -MAN_W, -1}, DR[4] = {-1, MAN_H, 1, -MAN_H};
@@ -598,7 +655,7 @@ uint32_t doiKhung(int r0, int r1, int c0, int c1, bool rai8, bool& haiMau) {
       }
     }
     for (int k = 0; k < n; ++k) {
-      uint8_t *d = kRa.p + (r + k) * HANG + c0 / 2; const uint8_t* m = dai[k] + c0 / 2;
+      uint8_t *d = (ra ? ra : kRa.p) + (r + k) * HANG + c0 / 2; const uint8_t* m = dai[k] + c0 / 2;
       for (int i = 0; i < (c1 - c0) / 2; ++i) khac += d[i] != m[i];
       std::memcpy(d, m, (c1 - c0) / 2);
     }
@@ -606,9 +663,29 @@ uint32_t doiKhung(int r0, int r1, int c0, int c1, bool rai8, bool& haiMau) {
   haiMau = haiMau && !trung;
   return khac;
 }
+// Trang dựng sẵn đã đổi rồi: chỉ đổi hai mảng vừa vẽ thêm, phần còn lại đổi chỗ bộ đệm.
+uint32_t layRa() {
+  uint8_t* cu = kRa.p; const int i = sanRa; sanRa = -1;
+  std::swap(kRa.p, raSan_[i].p);
+  bool hai = false;
+  for (const O& m : manh) { const O o = raDoc(m); doiKhung(kep(MAN_W - o.p(), 0, MAN_W), kep(MAN_W - o.x, 0, MAN_W), kep(o.y, 0, MAN_H) & ~1, kep(o.d() + 1, 0, MAN_H) & ~1, false, hai); }
+  const auto *a = reinterpret_cast<const uint32_t*>(cu), *b = reinterpret_cast<const uint32_t*>(kRa.p); uint32_t khac = 0;
+  for (int n = MAN_W * HANG / 4, k = 0; k < n; k += 4) khac += a[k] != b[k];   // ước lượng: xem một phần tư
+#ifdef SIMULATOR
+  { Khoi t(size_t(MAN_W) * HANG); if (t) { doiKhung(0, MAN_W, 0, MAN_H, false, hai, t.p); if (std::memcmp(t.p, kRa.p, t.n)) LOG_ERR("KG", "trang dung san lech"); } }
+#endif
+  return khac * 12;   // mỗi từ khác thường lệch khoảng ba byte
+}
 void henHoan(unsigned long sau) { lucHoan = millis() + sau; if (!lucHoan) lucHoan = 1; }
 }  // namespace
 
+bool doiSan(int i, int& hang, unsigned long han) {
+  if (!vaoSan(i)) return false;
+  bool hai = false;
+  while (hang < MAN_W && long(millis() - han) < 0) { const int r = std::min(MAN_W, hang + DAI); doiKhung(hang, r, 0, MAN_H, false, hai, raSan_[i].p); hang = r; }
+  raSan();
+  return hang >= MAN_W;
+}
 bool manBan() {
 #ifdef SIMULATOR
   return false;
@@ -638,7 +715,7 @@ void dayO(const O& q, Day kieu) {
   const O o = raDoc(q);
   const int r0 = kep(MAN_W - o.p(), 0, MAN_W), r1 = kep(MAN_W - o.x, 0, MAN_W), c0 = kep(o.y, 0, MAN_H) & ~1, c1 = kep(o.d() + 1, 0, MAN_H) & ~1;
   if (r0 >= r1 || c0 >= c1) return;
-  choMan();
+  choMan(); sanRa = -1;
   powerManager.setPowerSaving(false);
   bool hai = false;
   doiKhung(r0, r1, c0, c1, kieu != NHANH, hai);
@@ -657,7 +734,9 @@ void dayRa(Day kieu) {
   freeink_panel_speed = uint8_t(cd.tocDo);
 #endif
   bool haiMau = kieu == NHANH;
-  const uint32_t khac = doiKhung(0, MAN_W, 0, MAN_H, kieu != NHANH, haiMau);
+  uint32_t khac;
+  if (sanRa >= 0 && kieu == NHANH) { haiMau = false; khac = layRa(); }
+  else { sanRa = -1; khac = doiKhung(0, MAN_W, 0, MAN_H, kieu != NHANH, haiMau); }
   // Đổi càng nhiều thì mực cũ đọng càng nhiều. Đủ số lần đã chọn thì lượt đổi lớn kế tiếp quét sạch luôn; gõ phím, chỉnh số thì không chớp màn.
   bong += std::min(1.f, khac * 4.f / (RONG * CAO / 2));
   if (kieu != SACH && cd.sachMoi && bong >= cd.sachMoi && khac > uint32_t(RONG * CAO / 2 / 8)) kieu = SACH;

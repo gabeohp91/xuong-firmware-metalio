@@ -12,6 +12,7 @@
 #include <mutex>
 
 #include "kg_avi.h"
+#include "kg_chu.h"
 #include "kg_giong.h"
 #include "kg_loa.h"
 #include "kg_nghe_ma.h"
@@ -47,6 +48,32 @@ uint32_t choCu = 0;
 
 void datLoi(const std::string& s) { std::lock_guard<std::mutex> g(khoa); loiChu = s; }
 uint32_t dem() { return ghiT.load() - docT.load(); }
+
+// Câu nào bắt đầu ở khung nào của vòng đệm, để biết câu đang ra loa chứ không phải câu đang dựng.
+struct MocCau { uint32_t t, doan, a, b; };
+std::vector<MocCau> mocCau;   // giữ bằng `khoa`
+void xoaMoc() { std::lock_guard<std::mutex> g(khoa); mocCau.clear(); }
+bool chuSo(uint32_t c) { return (c >= '0' && c <= '9') || ((c | 32) >= 'a' && (c | 32) <= 'z') || (c >= 0xC0 && c < 0x2000 && c != 0xD7 && c != 0xF7) || (c >= 0x3041 && c < 0xF900); }
+// Tìm lại từng câu trong đoạn gốc bằng cách đi song song theo chữ và số. Lệch là thôi, câu ấy có a == b.
+void dinhCau(const std::string& goc, const std::vector<std::string>& cau, std::vector<std::pair<uint32_t, uint32_t>>& vt) {
+  vt.assign(cau.size(), {0, 0});
+  const char *g0 = goc.data(), *g = g0, *ge = g0 + goc.size();
+  for (size_t i = 0; i < cau.size(); ++i) {
+    const char *p = cau[i].data(), *pe = p + cau[i].size(), *dau = nullptr, *cuoi = nullptr;
+    while (p < pe) {
+      const uint32_t c = maTiep(p, pe); if (!chuSo(c)) continue;
+      uint32_t m = 0; const char* g1 = g;
+      while (g < ge) { g1 = g; m = maTiep(g, ge); if (chuSo(m)) break; m = 0; }
+      if (m != c) return;
+      if (!dau) dau = g1;
+      cuoi = g;
+    }
+    if (!dau) continue;
+    while (dau > g0 && uint8_t(dau[-1]) > 32 && (!i || dau - g0 > int(vt[i - 1].second))) --dau;   // ngoặc, dấu mở lời
+    while (cuoi < ge && uint8_t(*cuoi) > 32) ++cuoi;                                              // dấu chấm, dấu đóng lời
+    vt[i] = {uint32_t(dau - g0), uint32_t(cuoi - g0)};
+  }
+}
 
 void nghi(int ms) { vTaskDelay(pdMS_TO_TICKS(ms)); }
 
@@ -130,8 +157,9 @@ void tacVuRa(void*) {
   }
   loa::congSuat(false);
   loa::tat();
+  l = std::string();
   raSong = false;
-  vTaskDelete(nullptr);
+  hetTacVu();
 }
 void xaVong() { docT.store(ghiT.load()); }
 
@@ -175,15 +203,17 @@ void tacVuGiong(void*) {
   else if (!tg->mo(tep) || !gd->mo(tg, l)) { datLoi(l.empty() ? "Không mở được tệp giọng" : l); ngung = true; }
   tg->dong();
   if (!ngung && Storage.exists("/.may/giong/anh.vlex") && td->mo("/.may/giong/anh.vlex")) { std::string l2; gd->moTuDien(td, l2); td->dong(); }
-  std::vector<std::string> cau;
+  std::vector<std::string> cau; std::vector<std::pair<uint32_t, uint32_t>> vt;
   while (!ngung) {
     const uint32_t n = nhayCho.exchange(~0u);
-    if (n != ~0u) { doanDang = n; xaVong(); hetNguon = false; }
+    if (n != ~0u) { doanDang = n; xaVong(); xoaMoc(); hetNguon = false; }
     const uint32_t i = doanDang;
     if (i >= dsDoan.size()) { hetNguon = true; nghi(30); continue; }
-    cau.clear(); tachCau(dsDoan[i], cau);
-    for (const std::string& c : cau) {
+    cau.clear(); tachCau(dsDoan[i], cau); dinhCau(dsDoan[i], cau, vt);
+    for (size_t j = 0; j < cau.size(); ++j) {
+      const std::string& c = cau[j];
       if (ngung || nhayCho != ~0u) break;
+      { std::lock_guard<std::mutex> g(khoa); if (mocCau.size() > 100) mocCau.erase(mocCau.begin(), mocCau.begin() + 50); mocCau.push_back({ghiT.load(), i, vt[j].first, vt[j].second}); }
       dt.dat(gd->tanSo(), 1);
       gd->noi(c, tocDoGiong / 100.f, [](void*, const int16_t* d, int k) { return dt.them(d, k) && nhayCho == ~0u; }, nullptr);
     }
@@ -228,7 +258,7 @@ bool batDau(void (*tv)(void*)) {
   if (!vong) vong = static_cast<int16_t*>(capLon(size_t(VONG) * 4));
   if (!vong) { datLoi("Không đủ bộ nhớ để phát"); return false; }
   if (giong) { const std::string g = giongDang(); tepGiong = g.empty() ? "" : "/.may/giong/" + g; }
-  ngung = tamDung = hetNguon = xongBai = false; ghiT = docT = 0;
+  ngung = tamDung = hetNguon = xongBai = false; ghiT = docT = 0; xoaMoc();
   giaiSong = raSong = true; nap = true;
   TaskHandle_t h = nullptr;
 #if defined(ESP_PLATFORM)
@@ -238,7 +268,11 @@ bool batDau(void (*tv)(void*)) {
   const bool a = xTaskCreatePinnedToCore(tv, "kg_giai", 48 * 1024, nullptr, 4, &h, 0) == pdPASS;
 #endif
   if (!a) giaiSong = false;
+#if defined(ESP_PLATFORM)
+  if (xTaskCreatePinnedToCoreWithCaps(tacVuRa, "kg_loa", 8192, nullptr, 10, &h, 0, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) != pdPASS) raSong = false;
+#else
   if (xTaskCreatePinnedToCore(tacVuRa, "kg_loa", 6144, nullptr, 10, &h, 0) != pdPASS) raSong = false;
+#endif
   if (!giaiSong || !raSong) { ngungHet(); datLoi("Không đủ bộ nhớ để phát"); return false; }
   lucLuu = millis();
   return true;
@@ -305,6 +339,16 @@ int tap() { return tapDang; }
 int soTap() { return int(boDang.tap.size()); }
 const Bo* bo() { return nap && !giong && !biKhoa(duongDang) ? &boDang : nullptr; }
 uint32_t choTaiLieu() { const uint32_t i = doanDang; return i < dsCho.size() ? dsCho[i] : (dsCho.empty() ? 0 : dsCho.back()); }
+bool cauDang(Cau& c) {
+  if (!laGiong() || nhayCho != ~0u) return false;
+  std::lock_guard<std::mutex> g(khoa);
+  const uint32_t d = docT; int i = -1;
+  for (size_t j = 0; j < mocCau.size() && int32_t(d - mocCau[j].t) >= 0; ++j) i = int(j);
+  if (i < 0) return false;
+  if (i) { mocCau.erase(mocCau.begin(), mocCau.begin() + i); }
+  const MocCau& m = mocCau[0]; if (m.doan >= dsCho.size()) return false;
+  c.cho = dsCho[m.doan]; c.a = m.a; c.b = m.b; return true;
+}
 void datLoa(int n) { cuong = n * n * 256 / 100; }
 void henTat(int p) { henDen = p ? millis() + p * 60000ul : 0; }
 int conHen() { return henDen && henDen > millis() ? int((henDen - millis() + 59999) / 60000) : 0; }

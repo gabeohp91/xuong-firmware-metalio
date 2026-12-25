@@ -76,7 +76,7 @@ bool coNoi();                                        // còn lời báo hay số
 
 // ---- khối dựng
 extern const KieuNet K34, K34B, K34N, K30, K30N, K30B, K44, K64;  // 34 thường, đậm, nửa đậm...
-int tt(const char* giua = nullptr, bool gioTrai = true);            // thanh trạng thái, bấm để mở cài đặt nhanh
+int tt(const char* giua = nullptr, bool gioTrai = true, int mau = DEN);            // thanh trạng thái, bấm để mở cài đặt nhanh
 void duoi(int x);                                    // thanh dưới, mục đang chọn 0..3
 void nutTron(int x, int y, const char* hinhTen, Viec v, int co = 52, int quay = 0);
 void dau(const std::string& t, const char* hinhTen = nullptr, Viec v = nullptr);

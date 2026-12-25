@@ -15,7 +15,7 @@ nghi 6000
 chup doc
 cham 340,600
 man chumenu
-thay Dừng đọc
+thay Tạm dừng
 chup menu
 cham 340,200
 man chu

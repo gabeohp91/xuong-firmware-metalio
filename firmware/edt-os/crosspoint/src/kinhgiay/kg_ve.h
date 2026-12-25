@@ -49,7 +49,8 @@ void ghiChuMan(int x, int y, int w, int h, const std::string& s);   // cho kịc
 int chuNhieu(int x, int y, const std::string& s, const KieuNet& k, int rong, int dong, int toiDa, Canh c = TRAI, int mau = DEN);
 
 // Hình nền và kính.
-bool datNen(Anh&& a);            // ảnh khổ màn
+bool datNen(Anh&& a, bool cua = false);  // cỡ nào cũng được, tự phủ kín màn. cua: ảnh của người dùng, chỉnh phần sau giờ và thanh trạng thái cho dễ đọc
+int mauNen();                    // màu chữ đặt thẳng lên hình nền
 bool coNen();
 void veNen(int nhat256 = 0);     // vẽ hình nền kín màn
 void kinh(const O& o, int r = 36, bool giay = false);
@@ -70,6 +71,15 @@ void sanNguonMan();              // ngón vừa chạm: bật sẵn nguồn tấ
 float bongMan(); void quetSach();   // bóng đọng tính bằng số lần đổi cả màn; quét sạch bằng đúng hình đang có
 uint32_t msLuotQuet();           // lượt quét gần nhất mất bao lâu, 0 là chưa biết
 void choMan();                   // chờ lượt quét đang chạy
+// Khung chờ (0, 1): dựng trước một trang trong lúc rảnh, tới lượt thì đổi chỗ với khung đang hiện.
+bool vaoSan(int i);              // từ đây mọi lệnh vẽ đi vào khung chờ; false là không đủ bộ nhớ
+void raSan();                    // trở lại khung đang hiện
+bool doiSan(int i, int& hang, unsigned long han);  // đổi dần khung chờ sang dạng của tấm nền, tới lúc `han` (millis) thì nghỉ; true là xong
+void dungSan_(int i, const O& a, const O& b);  // khung chờ thành khung đang hiện, khung cũ thành khung chờ. a, b: hai mảng sẽ vẽ thêm lên trên
+void boSanRa();                  // có thứ vẽ ngoài hai mảng ấy: lượt đẩy tới đổi lại cả khung
+bool giongSan(int i, int y0, int y1);  // hai khung giống nhau ở các hàng y0..y1 (để kiểm)
+void traSan();                   // trả bộ nhớ
+void kinChu(bool k);             // đang vẽ thử hay vẽ lại một mảng: không ghi vào danh sách chữ trên màn
 bool chupMan(const char* duong); // ghi PGM ra thẻ
 uint32_t soLanDay();
 

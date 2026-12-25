@@ -5,9 +5,9 @@ bam Màn chính
 man tcnen
 nghi 900
 chup nen
-bam Giấy trắng
-nghi 1500
 cham 250,980
+nghi 1500
+bam Giấy trắng
 nghi 1500
 chup nen2
 phim HOME:900

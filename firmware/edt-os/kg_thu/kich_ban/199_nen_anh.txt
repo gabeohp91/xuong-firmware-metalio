@@ -1,0 +1,82 @@
+# ảnh của mình làm hình nền: ảnh nhỏ hơn màn, ảnh lệch tỉ lệ, đang ở Giấy trắng, ảnh hỏng giữ nền cũ, đổi tên ảnh thì nền đi theo
+#chep 2_process/the_kg/Anh/Ảnh vuông.png=Anh/HinhNen/Vuông.png
+#chep 2_process/the_kg/Anh/Mã ngân hàng.jpg=Anh/HinhNen/Dài.jpg
+#the Anh/HinhNen/Hỏng.jpg=không phải ảnh
+bam Cài đặt
+man caidat
+bam Màn chính
+man tcnen
+nghi 900
+bam Giấy trắng
+nghi 1200
+bam của bạn
+nghi 900
+bam Vuông
+man tcnen
+nghi 1500
+thay Đang dùng Vuông
+chup caidat
+phim HOME:900
+man nha
+nghi 700
+chup vuong
+bam Cài đặt
+man caidat
+bam Màn chính
+man tcnen
+nghi 900
+bam của bạn
+nghi 900
+bam Hỏng
+man tcnen
+nghi 600
+thay Không mở được ảnh này
+nghi 2500
+thay Đang dùng Vuông
+phim HOME:900
+man nha
+bam Công cụ
+man congcu
+bam Tệp
+man tep
+bam Ảnh
+nghi 600
+bam Hình nền
+nghi 900
+bam Dài
+man xemanh
+nghi 600
+phim ENTER
+man menuman
+bam Hình nền
+nghi 900
+thay Đã đổi hình nền
+phim HOME:900
+man nha
+nghi 700
+chup dai
+bam Công cụ
+man congcu
+bam Tệp
+man tep
+bam Ảnh
+nghi 600
+bam Hình nền
+nghi 900
+giu Dài
+man tepmenu
+bam Đổi tên
+man go
+cham 588,140
+nghi 300
+go moi
+bam Xong
+nghi 900
+phim HOME:900
+man nha
+bam Cài đặt
+man caidat
+bam Màn chính
+man tcnen
+nghi 1200
+thay Đang dùng moi

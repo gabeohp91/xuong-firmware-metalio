@@ -1,0 +1,29 @@
+# tắt căn đều ở màn Chữ: trang sách về căn trái, giữ chỗ đọc; các hàng chỉnh vẫn bấm đúng
+#chep .source/kg_thu/sach/chu_thich.epub=TaiLieu/Bến sông có chú thích.epub
+bam Đọc
+man doc
+bam Chữ
+man tailieu
+bam Bến sông
+man chu
+nghi 900
+phim NEXT
+nghi 600
+chup deu
+cham 340,600
+man chumenu
+bam Kiểu chữ
+man tcchu
+chup bat
+bam Căn đều hai bên
+nghi 500
+chup tat
+phim HOME
+man chu
+nghi 700
+thay 2 / 
+chup trai
+phim HOME:900
+man nha
+nghi 2500
+#tep ^.may/caidat.json$

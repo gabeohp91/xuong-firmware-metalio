@@ -568,7 +568,7 @@ void nhip() {
   if (!web) { nhipNoi(); nhipTroi(); }
   if (!cho_.duong.empty() && nhanRoi() > 2500) guiHen();
   if (web) { web->handleClient(); banDung(); return; }
-  const unsigned long han = ngu() ? 3000 : cd.wifi ? MUC_PIN[cd.mucPin].wifi * 1000ul : 120000;
+  const unsigned long han = ngu() ? 3000 : cd.wifi ? MUC_PIN[mucDung()].wifi * 1000ul : 120000;
   if (han && WiFi.getMode() != WIFI_OFF && buocNen == N_NGHI && !hopTroi && (cho_.duong.empty() || !dangNoi()) && millis() - lucDung > han) { LOG_INF("MANG", "tu tat Wi-Fi"); tatWifi(); nghi = cd.wifi; }
 }
 

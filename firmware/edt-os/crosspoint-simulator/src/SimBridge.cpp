@@ -178,7 +178,12 @@ void sendState(int brightness, int warmth, bool lit, bool asleep) {
   sendMessage('T', text, static_cast<uint32_t>(size));
 }
 
-int batteryPercent() { return battery.load(); }
-bool charging() { return onCharger.load(); }
+// Kịch bản thử đặt sẵn pin và cáp: KG_SIM_PIN="40,0" là 40 %, không cắm cáp.
+static bool datSan() {
+  if (const char* e = getenv("KG_SIM_PIN")) { int p = 100, c = 1; if (std::sscanf(e, "%d,%d", &p, &c) == 2) { battery.store(p); onCharger.store(c != 0); } }
+  return true;
+}
+bool charging() { static const bool d = datSan(); (void)d; return onCharger.load(); }
+int batteryPercent() { (void)charging(); return battery.load(); }
 
 } // namespace sim_bridge

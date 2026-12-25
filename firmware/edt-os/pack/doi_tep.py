@@ -1,6 +1,7 @@
 """Đổi mọi loại tệp sang dạng Kính giấy đọc được, rồi đặt vào đúng thư mục của thẻ nhớ.
   doi_tep.py --o-the             in JSON các ổ tháo rời là thẻ của máy đọc sách
-  doi_tep.py <tệp hoặc thư mục> … --ra <thư mục thẻ> [--giu-doc] [--fps 5] [--anh Anh|TheNhanh] [--tam <thư mục nháp>]
+  doi_tep.py <tệp hoặc thư mục> … --ra <thư mục thẻ> [--giu-doc] [--fps 5] [--anh Anh|TheNhanh] [--xam 16|8|4|2] [--co tu|1|1.5|2] [--tp 0|1] [--tam <thư mục nháp>]
+  xam: số mức xám. co: độ phân giải so với màn 684 × 1216. tp: 1 là tự chỉnh sáng tối cho hợp giấy điện tử.
 In mỗi dòng một JSON: {"chu", "phan"} khi đang làm; {"ra": [[đường, cỡ]], "loai", "nhac"} cho từng món xong; {"loi"} khi hỏng.
 Tệp gốc chỉ đọc. Trên thẻ chỉ thêm tệp mới: trùng tên mà khác nội dung thì thêm số vào cuối tên.
 """
@@ -20,6 +21,7 @@ PANDOC = {".odt": "odt", ".rtf": "rtf", ".html": "html", ".htm": "html", ".xhtml
 OFFICE = {".doc": "word", ".docm": "word", ".dot": "word", ".ppt": "ppt", ".pptx": "ppt", ".pps": "ppt", ".ppsx": "ppt", ".xls": "excel", ".xlsx": "excel", ".xlsm": "excel", ".xlsb": "excel"}
 KINDLE = {".mobi", ".azw", ".azw3", ".prc"}
 CAO, RONG = 1824, 1368          # trang truyện: gấp rưỡi chiều cao màn, đủ để phóng to mà lật vẫn nhanh
+MAN_W, MAN_H = 684, 1216
 EM = 0x08000000 if os.name == "nt" else 0   # không bật cửa sổ đen
 BAY_ZIP = shutil.which("7z") or r"C:\Program Files\7-Zip\7z.exe"
 
@@ -90,6 +92,38 @@ def mo_anh(nguon):
     return im.convert("L")
 
 
+def chinh_anh(im, o, trang=False):
+    """Đưa ảnh xám về cỡ và số mức xám hợp với máy, trả về (dữ liệu, đuôi tệp). trang: trang truyện, xếp trọn trong màn; ảnh lẻ thì phủ kín màn."""
+    import io, math
+    from PIL import Image, ImageFilter, ImageStat
+    xam, co, tp = int(getattr(o, "xam", 16)), getattr(o, "co", "tu"), str(getattr(o, "tp", "0")) == "1"
+    he = float(co) if co != "tu" else 1; w, h = im.size
+    if trang:
+        r, c = (RONG, CAO) if co == "tu" else (MAN_W * he, MAN_H * he)
+        if w > h * 1.15: r *= 2                      # trang đôi giữ to hơn để còn phóng
+        k = min(1, r / w, c / h)
+    else: k = min(1, max(MAN_W * he / w, MAN_H * he / h), MAN_W * he * 4 / w, MAN_H * he * 4 / h)
+    if k < 1: im = im.resize((max(1, round(w * k)), max(1, round(h * k))), Image.LANCZOS)
+    if tp:
+        # kéo giãn có chừng: nền phẳng màu giữa vẫn phải là màu giữa, không bị đẩy thành đen hay trắng
+        hs = im.histogram(); n = sum(hs) * .005; lo = hi = 0; d = 0
+        for lo in range(256):
+            d += hs[lo]
+            if d > n: break
+        d = 0
+        for hi in range(255, -1, -1):
+            d += hs[hi]
+            if d > n: break
+        lo, hi = min(lo, 40), max(hi, 200); im = im.point([max(0, min(255, round((v - lo) * 255 / (hi - lo)))) for v in range(256)]); tb = ImageStat.Stat(im).mean[0] / 255
+        if 0 < tb < .4: g = max(.55, math.log(.4) / math.log(tb)); im = im.point([round(255 * (v / 255) ** g) for v in range(256)])
+        im = im.filter(ImageFilter.UnsharpMask(1, 60, 2))
+    b = io.BytesIO()
+    if xam >= 16: im.save(b, "JPEG", quality=86, optimize=True); return b.getvalue(), ".jpg"   # để đủ 256 mức, máy tự rải về 16 mức đúng cỡ đang hiện
+    if xam == 2: im.convert("1").save(b, "PNG", optimize=True); return b.getvalue(), ".png"
+    bang = Image.new("P", (1, 1)); bang.putpalette([round(i * 255 / (xam - 1)) for i in range(xam) for _ in range(3)])
+    im.convert("RGB").quantize(palette=bang, dither=Image.Dither.FLOYDSTEINBERG).save(b, "PNG", optimize=True, bits=4 if xam > 4 else 2); return b.getvalue(), ".png"
+
+
 def cat_dai(im):
     """Truyện cuộn dọc: cắt thành từng trang vừa màn, ưu tiên cắt ở dải trống giữa hai khung."""
     import numpy as np
@@ -105,28 +139,21 @@ def cat_dai(im):
     return [t for t in trang if t.size[1] > 8 and (lambda e: e[1] - e[0] > 14)(t.getextrema())] or [im]
 
 
-def trang_jpeg(f):
-    """Một ảnh nguồn thành một hay nhiều trang JPEG xám."""
-    import io
-    from PIL import Image
-    ra = []
-    for t in cat_dai(mo_anh(f)):
-        ngang = t.size[0] > t.size[1] * 1.15        # trang đôi giữ to hơn để còn phóng
-        t.thumbnail((RONG * 2 if ngang else RONG, CAO), Image.LANCZOS)
-        b = io.BytesIO(); t.save(b, "JPEG", quality=84, optimize=True); ra.append(b.getvalue())
-    return ra
+def trang_xam(f, o=None):
+    """Một ảnh nguồn thành một hay nhiều trang xám."""
+    return [chinh_anh(t, o, True) for t in cat_dai(mo_anh(f))]
 
 
-def dong_cbz(ds, tam, ten, the, thu_muc, nhan):
+def dong_cbz(ds, tam, ten, the, thu_muc, nhan, o=None):
     ds = sorted(ds, key=theo_so); f = tam / "truyen.cbz"; n = hong = 0
     with zipfile.ZipFile(f, "w", zipfile.ZIP_STORED) as z, ThreadPoolExecutor(4) as p:
         def lam(x):
-            try: return trang_jpeg(x)
+            try: return trang_xam(x, o)
             except Exception: return None
         for i in range(0, len(ds), 16):              # từng mẻ, để truyện dài không ngốn RAM
             for k, r in enumerate(p.map(lam, ds[i:i + 16])):
                 if r is None: hong += 1; continue
-                for b in r: n += 1; z.writestr(f"{n:04}.jpg", b)
+                for b, e in r: n += 1; z.writestr(f"{n:04}{e}", b)
                 noi(chu=f"{nhan}: trang {i + k + 1}/{len(ds)}", phan=(i + k + 1) / len(ds))
     if not n: raise Loi("không mở được ảnh nào")
     r = the.dat(f, thu_muc, ten + ".cbz"); f.unlink()
@@ -137,13 +164,16 @@ def cac_anh(d):
     return [f for f in Path(d).rglob("*") if f.is_file() and f.suffix.lower() in ANH and not f.name.startswith(".") and "__MACOSX" not in f.parts]
 
 
-def truyen(d, ten, tam, the):
+def truyen(d, ten, tam, the, o=None):
     """Thư mục ảnh thành truyện; mỗi thư mục con là một tập."""
     tap = {}
     for f in cac_anh(d): tap.setdefault(f.parent, []).append(f)
-    if len(tap) == 1: return dong_cbz(next(iter(tap.values())), tam, ten, the, "Truyen", ten)
+    if len(tap) == 1: return dong_cbz(next(iter(tap.values())), tam, ten, the, "Truyen", ten, o)
     for t in sorted(tap, key=lambda x: theo_so(x.relative_to(d))):
-        r = " ".join(t.relative_to(d).parts) or ten; dong_cbz(tap[t], tam, r, the, f"Truyen/{sach_ten(ten)}", r)
+        r = " ".join(t.relative_to(d).parts) or ten; dong_cbz(tap[t], tam, r, the, f"Truyen/{sach_ten(ten)}", r, o)
+
+
+def mac_dinh(o): return (int(o.xam), o.co, str(o.tp)) == (16, "tu", "0")
 
 
 def cbz_dung_ngay(f):
@@ -161,7 +191,7 @@ def cbz_dung_ngay(f):
 
 
 def goi_nen(f, ten, tam, the, o):
-    if f.suffix.lower() == ".cbz" and cbz_dung_ngay(f):
+    if f.suffix.lower() == ".cbz" and mac_dinh(o) and cbz_dung_ngay(f):
         return noi(loai="Truyện tranh", ra=[the.dat(f, "Truyen", ten + ".cbz")], nhac="máy đọc thẳng được, giữ nguyên")
     d = tam / "mo"; d.mkdir(); noi(chu=f"{ten}: đang mở gói", phan=0)
     if not Path(BAY_ZIP).exists(): raise Loi("máy tính chưa có 7-Zip để mở gói này")
@@ -169,7 +199,7 @@ def goi_nen(f, ten, tam, the, o):
     except Loi as e: raise Loi("gói có mật khẩu" if re.search("password|encrypted", e.ca, re.I) else "gói nén bị hỏng hoặc không mở được")
     con = list(d.iterdir())
     goc = con[0] if len(con) == 1 and con[0].is_dir() else d
-    if f.suffix.lower().startswith(".cb") and cac_anh(goc): return truyen(goc, ten, tam, the)
+    if f.suffix.lower().startswith(".cb") and cac_anh(goc): return truyen(goc, ten, tam, the, o)
     thu_muc(goc, ten, tam, the, o)
 
 
@@ -239,7 +269,7 @@ def van_phong(f, kieu, ten, tam, the):
     noi(loai="Tài liệu", ra=[the.dat(ra, "TaiLieu", ten + ra.suffix)], nhac="đổi sang " + ra.suffix[1:].upper())
 
 
-def pdf(f, ten, tam, the):
+def pdf(f, ten, tam, the, o=None):
     try: so = int(re.search(r"Pages:\s+(\d+)", chay("pdfinfo", f))[1])
     except (Loi, TypeError) as e: raise Loi("PDF có mật khẩu" if "assword" in getattr(e, "ca", "") else "PDF bị hỏng hoặc không mở được")
     n = min(so, 40); ky = len(re.sub(r"\s", "", chay("pdftotext", "-l", n, "-enc", "UTF-8", f, "-")))
@@ -248,10 +278,10 @@ def pdf(f, ten, tam, the):
     def lam(i): chay("pdftoppm", "-jpeg", "-gray", "-scale-to-x", -1, "-scale-to-y", CAO, "-f", i, "-l", min(so, i + 7), f, d / "t")
     with ThreadPoolExecutor(3) as p:
         for k, _ in enumerate(p.map(lam, range(1, so + 1, 8))): noi(chu=f"{ten}: tách trang {min(so, k * 8 + 8)}/{so}", phan=min(1, (k * 8 + 8) / so) / 2)
-    noi(chu="PDF này toàn ảnh nên đổi thành truyện tranh"); dong_cbz(cac_anh(d), tam, ten, the, "Truyen", ten); shutil.rmtree(d)
+    noi(chu="PDF này toàn ảnh nên đổi thành truyện tranh"); dong_cbz(cac_anh(d), tam, ten, the, "Truyen", ten, o); shutil.rmtree(d)
 
 
-def epub(f, ten, tam, the):
+def epub(f, ten, tam, the, o=None):
     try:
         with zipfile.ZipFile(f) as z:
             if "META-INF/encryption.xml" in z.namelist() and re.search(rb"xmlenc#(aes|kw|rsa)", z.read("META-INF/encryption.xml")): raise Loi("sách có khoá bản quyền nên không đổi được")
@@ -266,7 +296,7 @@ def epub(f, ten, tam, the):
             if len(hinh) >= 8 and so_chu < 40 * len(hinh):
                 d = tam / "hinh"; d.mkdir()
                 for k, q in enumerate(hinh): (d / f"{k:05}{PurePosixPath(q).suffix.lower() or '.jpg'}").write_bytes(z.read(q))
-                return dong_cbz(cac_anh(d), tam, ten, the, "Truyen", ten)
+                return dong_cbz(cac_anh(d), tam, ten, the, "Truyen", ten, o)
     except (zipfile.BadZipFile, KeyError, AttributeError, ET.ParseError): raise Loi("EPUB bị hỏng")
     noi(loai="Tài liệu", ra=[the.dat(f, "TaiLieu", ten + ".epub")], nhac="máy đọc thẳng được, giữ nguyên")
 
@@ -329,12 +359,12 @@ def mot_tep(f, ten, tam, the, o, thu_muc=None):
     if e in PHIM: return phim(f, ten, tam, the, o, f"Nghe/Phim/{thu_muc}" if thu_muc else "Nghe/Phim")
     if e in TIENG: return tieng(f, ten, tam, the, f"Nghe/Nhac/{thu_muc}" if thu_muc else "Nghe/Nhac")
     if e in ANH:
-        from PIL import Image
-        im = mo_anh(f); im.thumbnail((RONG, 2432), Image.LANCZOS); g = tam / "anh.jpg"; im.save(g, quality=90, optimize=True)
-        return noi(loai="Thẻ nhanh" if o.anh == "TheNhanh" else "Ảnh", ra=[the.dat(g, o.anh, ten + ".jpg")], nhac=None)
+        # thẻ nhanh thường là mã QR: giữ to và đủ mức xám cho dễ quét
+        b, d = chinh_anh(mo_anh(f), argparse.Namespace(xam=16, co="2", tp="0") if o.anh == "TheNhanh" else o); g = tam / ("anh" + d); g.write_bytes(b)
+        return noi(loai="Thẻ nhanh" if o.anh == "TheNhanh" else "Ảnh", ra=[the.dat(g, o.anh, ten + d)], nhac=None)
     if e in GOI: return goi_nen(f, ten, tam, the, o)
-    if e == ".pdf": return pdf(f, ten, tam, the)
-    if e == ".epub": return epub(f, ten, tam, the)
+    if e == ".pdf": return pdf(f, ten, tam, the, o)
+    if e == ".epub": return epub(f, ten, tam, the, o)
     if e in KINDLE: return kindle(f, ten, tam, the)
     if e in (".txt", ".md", ".markdown", ".log", ".srt", ".nfo", ".json", ".xml", ".text"): return chu(f, ten, tam, the)
     if e in PANDOC: return pandoc(f, PANDOC[e], ten, tam, the)
@@ -359,7 +389,7 @@ def thu_muc(d, ten, tam, the, o):
         for g in ifo: noi(loai="Từ điển", ra=[the.dat(f, f"CaiThem/TuDien/{sach_ten(g.stem)}", f.name) for f in tat if f.parent == g.parent and f.name.startswith(g.stem + ".")], nhac=None)
         return
     anh = [f for f in tat if f.suffix.lower() in ANH]
-    if len(anh) >= 3 and len(anh) >= .7 * len(tat): return truyen(d, ten, tam, the)
+    if len(anh) >= 3 and len(anh) >= .7 * len(tat): return truyen(d, ten, tam, the, o)
     nghe = [f for f in tat if f.suffix.lower() in TIENG | PHIM]; loi = 0
     for i, f in enumerate(tat, 1):
         if nghe and f in anh: continue               # ảnh bìa đi kèm đĩa nhạc
@@ -391,6 +421,7 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     if sys.argv[1:] == ["--o-the"]: return print(json.dumps(o_the()))
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); p.add_argument("tep", nargs="+"); p.add_argument("--ra", required=True); p.add_argument("--giu-doc", action="store_true"); p.add_argument("--fps", type=int, default=5, choices=range(1, 11)); p.add_argument("--anh", choices=["Anh", "TheNhanh"], default="Anh"); p.add_argument("--tam")
+    p.add_argument("--xam", type=int, choices=[16, 8, 4, 2], default=16); p.add_argument("--co", choices=["tu", "1", "1.5", "2"], default="tu"); p.add_argument("--tp", choices=["0", "1"], default="0")
     o = p.parse_args(); the = The(o.ra); dat = True
     for t in map(Path, o.tep):
         with tempfile.TemporaryDirectory(dir=o.tam, ignore_cleanup_errors=True) as tam:

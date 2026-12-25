@@ -30,6 +30,7 @@ void dauWav(uint32_t byte) {
   ra.seek(0); ra.write(h, 44); ra.seek(44 + byte);
 }
 }  // namespace
+bool giuCho() { return true; }
 bool mo(std::string* loi) {
   if (dangMo) return true;
   if (bt::ban()) { if (loi) *loi = "Đang nối tai nghe, chờ vài giây rồi phát lại"; return false; }
@@ -104,6 +105,9 @@ int docDong(uint32_t ms, const std::function<int(const std::string&)>& f) {
 void gui(const char* s) { uart.print(s); uart.print("\r\n"); uart.flush(); }
 bool datCheDo(int m) {
   if (cheDo == m) return true;
+#ifdef KG_LOG_ROM
+  cheDo = m; return true;   // máy ảo không có chip âm thanh; bản này không giao
+#endif
   if (!uartOn) { uart.begin(115200, SERIAL_8N1, UART_RX, UART_TX); uartOn = true; }
   cheDo = 0;
   const std::string mong = "SET MODE " + std::to_string(m);
@@ -124,35 +128,51 @@ void huyI2s() {
   if (rx) { if (rxOn) i2s_channel_disable(rx); i2s_del_channel(rx); }
   tx = rx = nullptr; txOn = rxOn = false;
 }
-bool moI2s() {
-  if (tx) return true;
+// Vì sao không mở được: gần như luôn là hết RAM trong, nên ghi luôn còn bao nhiêu.
+bool hongI2s(const char* buoc, esp_err_t e) {
+  constexpr uint32_t LOAI = MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA;
+  LOG_ERR("LOA", "%s loi %d; RAM trong con %u, khoi lon nhat %u", buoc, int(e), unsigned(heap_caps_get_free_size(LOAI)), unsigned(heap_caps_get_largest_free_block(LOAI)));
+  huyI2s(); return false;
+}
+// Bộ đệm phát (12 KB RAM trong) xin một lần lúc mở máy rồi giữ luôn: xin lúc bấm Nghe thì Wi-Fi và sách đã lấy hết chỗ.
+bool taoKenh(bool thu) {
   // Chip âm thanh cấp nhịp, ESP32-S31 làm phía nhận nhịp.
   i2s_chan_config_t c = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_0, I2S_ROLE_SLAVE);
   c.auto_clear = true;
-  if (i2s_new_channel(&c, &tx, &rx) != ESP_OK) { tx = rx = nullptr; return false; }
+  if (const esp_err_t e = i2s_new_channel(&c, &tx, thu ? &rx : nullptr); e != ESP_OK) { tx = rx = nullptr; return hongI2s("tao kenh", e); }
   i2s_std_config_t s = {};
   s.clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(TAN_SO);
   s.slot_cfg = I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(I2S_DATA_BIT_WIDTH_32BIT, I2S_SLOT_MODE_STEREO);
-  s.gpio_cfg.mclk = I2S_GPIO_UNUSED; s.gpio_cfg.bclk = BCLK; s.gpio_cfg.ws = WS; s.gpio_cfg.dout = DOUT; s.gpio_cfg.din = DIN;
-  if (i2s_channel_init_std_mode(tx, &s) != ESP_OK || i2s_channel_init_std_mode(rx, &s) != ESP_OK || i2s_channel_enable(tx) != ESP_OK) { huyI2s(); return false; }
-  txOn = true;
-  return true;
+  s.gpio_cfg.mclk = I2S_GPIO_UNUSED; s.gpio_cfg.bclk = BCLK; s.gpio_cfg.ws = WS; s.gpio_cfg.dout = DOUT; s.gpio_cfg.din = thu ? DIN : I2S_GPIO_UNUSED;
+  esp_err_t e = i2s_channel_init_std_mode(tx, &s); if (e == ESP_OK && thu) e = i2s_channel_init_std_mode(rx, &s);
+  return e == ESP_OK || hongI2s("dat kenh", e);
+}
+bool moI2s() {
+  if (txOn) return true;
+  if (!tx && !taoKenh(false)) return false;
+  if (const esp_err_t e = i2s_channel_enable(tx); e != ESP_OK) return hongI2s("bat kenh", e);
+  return txOn = true;
 }
 }  // namespace
+bool giuCho() { return tx || taoKenh(false); }
 bool mo(std::string* loi) {
-  if (tx) return true;
+  if (txOn) return true;
   if (!freeink::metalioplus::ensureBooted()) { if (loi) *loi = "Mạch nguồn không trả lời"; return false; }
   if (bt::ban()) { if (loi) *loi = "Đang nối tai nghe, chờ vài giây rồi phát lại"; return false; }
   congSuat(false);
   if (!bt::daNoi()) { std::lock_guard<std::mutex> g(duong); if (!datCheDo(1)) { if (loi) *loi = "Chip loa không trả lời"; return false; } }
-  if (!moI2s()) { if (loi) *loi = "Không mở được đường tiếng"; return false; }
+  if (!moI2s()) { if (loi) *loi = "Máy đang thiếu bộ nhớ để phát tiếng. Tắt Wi-Fi rồi thử lại"; return false; }
   return true;
 }
-void tat() { congSuat(false); huyI2s(); }
+void tat() {
+  congSuat(false);
+  if (rx) { huyI2s(); taoKenh(false); return; }   // vừa thu xong: trả phần micro, chỉ giữ phần phát
+  if (txOn) { i2s_channel_disable(tx); txOn = false; }
+}
 void quenCheDo() { std::lock_guard<std::mutex> g(duong); cheDo = 0; }
 void congSuat(bool m) { freeink::metalioplus::setOutput(freeink::metalioplus::PIN_AMP_ENABLE, m && !bt::daNoi()); }
 int ghi(const int16_t* d, int k, int c) {
-  if (!tx) return 0;
+  if (!txOn) return 0;
   int32_t b[256];
   int da = 0;
   while (da < k) {
@@ -174,6 +194,7 @@ int ghi(const int16_t* d, int k, int c) {
 }
 bool thuMo(std::string* loi) {
   if (!mo(loi)) return false;
+  if (!rx) { huyI2s(); if (!taoKenh(true) || !moI2s()) { if (loi) *loi = "Máy đang thiếu bộ nhớ để mở micro"; return false; } }
   if (!rxOn) { if (i2s_channel_enable(rx) != ESP_OK) { if (loi) *loi = "Không mở được micro"; return false; } rxOn = true; }
   return true;
 }
@@ -190,7 +211,7 @@ int thu(int16_t* r, int m) {
   return da;
 }
 void thuTat() { if (rxOn) { i2s_channel_disable(rx); rxOn = false; } }
-bool sanSang() { return tx != nullptr; }
+bool sanSang() { return txOn; }
 bool cheDoChip(int m, std::string* loi) {
   std::lock_guard<std::mutex> g(duong);
   if (!freeink::metalioplus::ensureBooted()) { if (loi) *loi = "Mạch nguồn không trả lời"; return false; }

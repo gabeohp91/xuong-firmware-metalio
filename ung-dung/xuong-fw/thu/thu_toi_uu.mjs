@@ -1,0 +1,58 @@
+// Thử Đánh giá và Làm nhẹ (màn Đổi tệp) qua đúng trang của ứng dụng, với thẻ nhớ mẫu tự sinh. Không đụng thẻ thật.
+//   node thu_toi_uu.mjs <xuong-firmware.exe> <thư mục nháp> <python.exe của dự án> [thư mục thẻ có sẵn để chụp ảnh]
+import fs from 'fs';
+import path from 'path';
+import { createHash } from 'crypto';
+import { spawn, execFileSync } from 'child_process';
+import { fileURLToPath } from 'url';
+
+const DAY = path.dirname(fileURLToPath(import.meta.url)), GOC = path.resolve(DAY, '../../..'), [exe, nhap, py, san] = process.argv.slice(2).map((x) => path.resolve(x));
+const T = path.join(nhap, 'du_an'), THE = san ?? path.join(nhap, 'the'), RA = path.join(nhap, 'ra'), nghi = (ms) => new Promise((r) => setTimeout(r, ms)), bam = (f) => createHash('sha256').update(fs.readFileSync(f)).digest('hex');
+let hong = 0; const ghi = (ten, dat, them = '') => { hong += !dat; console.log(`${dat ? 'ĐẠT ' : 'HỎNG'} ${ten}${them ? `  [${them}]` : ''}`); };
+fs.rmSync(nhap, { recursive: true, force: true }); fs.mkdirSync(path.join(T, '.source/pack'), { recursive: true }); for (const f of ['doi_tep.py', 'toi_uu.py', 'doi_phim.py']) fs.copyFileSync(path.join(GOC, '.source/pack', f), path.join(T, '.source/pack', f));
+const mau = san ? {} : JSON.parse(execFileSync(py, ['-X', 'utf8', '-B', path.join(DAY, 'tao_the.py'), THE], { encoding: 'utf8' })), tatCa = () => fs.readdirSync(THE, { recursive: true, withFileTypes: true }).filter((x) => x.isFile()).map((x) => path.relative(THE, path.join(x.parentPath, x.name)).replaceAll('\\', '/')), dau = Object.fromEntries(tatCa().map((f) => [f, bam(path.join(THE, f))]));
+const may = path.join(nhap, 'may_gia.bin'); fs.writeFileSync(may, Buffer.alloc(16 << 20, 255));
+const sv = spawn(exe, ['--khong-cua-so', '--goc', T], { env: { ...process.env, XUONG_MAY_GIA: may, XUONG_O_THE: THE, XUONG_PY: py, XUONG_THU_MUC_DOI: RA }, stdio: ['ignore', 'pipe', 'inherit'], windowsHide: true });
+const U = await new Promise((ok, no) => { sv.stdout.on('data', (c) => { const m = /XUONG (\S+)/.exec(c); if (m) ok(m[1]); }); setTimeout(() => no(new Error('ứng dụng không mở được')), 15000); });
+const ho = path.join(nhap, 'edge'), ed = spawn('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', ['--headless=new', '--inprivate', '--no-first-run', '--disable-sync', '--remote-debugging-port=0', `--user-data-dir=${ho}`, 'about:blank'], { stdio: 'ignore', windowsHide: true });
+try {
+  const MA = /name="ma" content="(\w+)"/.exec(await (await fetch(U)).text())[1], goi = async (d, t = {}, m = 'POST', body) => { const r = await fetch(`${U}api/doi${d}?${new URLSearchParams(t)}`, { method: m, body, headers: m === 'GET' ? {} : { 'x-xuong': MA } }); return { ma: r.status, ...(await r.json().catch(() => ({}))) }; };
+  // ---- chốt chặn
+  ghi('thiếu mã phiên thì không làm nhẹ', (await fetch(`${U}api/doi/nhe?noi=the`, { method: 'POST', body: '["Anh/Hỏng.jpg"]' })).status === 403);
+  for (const t of ['../ngoai.jpg', 'C:/Windows/win.ini', '/Anh/a.jpg', '']) ghi(`đường dẫn lạ bị từ chối: “${t}”`, (await goi('/nhe', { noi: 'the' }, 'POST', JSON.stringify([t]))).ma === 400 && (await goi('/xem-thu', { noi: 'the', tep: t })).ma === 400);
+  // ---- trang thật
+  let t; for (let i = 0; i < 80 && !t; i++) { await nghi(250); try { const c = fs.readFileSync(path.join(ho, 'DevToolsActivePort'), 'utf8').split('\n')[0]; t = (await (await fetch(`http://127.0.0.1:${c}/json`)).json()).find((x) => x.type === 'page'); } catch { /* chờ */ } }
+  const w = new WebSocket(t.webSocketDebuggerUrl); await new Promise((ok) => { w.onopen = ok; }); let so = 0; const cho = {}, loi = [];
+  w.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id) { cho[m.id]?.(m.result ?? m); delete cho[m.id]; } else if (m.method === 'Runtime.exceptionThrown') loi.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text); };
+  const cdp = (method, params = {}) => new Promise((ok) => { cho[++so] = ok; w.send(JSON.stringify({ id: so, method, params })); }), js = async (x) => { const q = await cdp('Runtime.evaluate', { expression: x, returnByValue: true, awaitPromise: true, userGesture: true }); if (q.exceptionDetails) throw new Error(`${x.slice(0, 80)}: ${q.exceptionDetails.exception?.description}`); return q.result.value; };
+  const chuRac = [], chup = async (f) => { const c = await js("/\\[object|undefined|null|NaN/.exec(document.body.innerText)?.[0]"); if (c) chuRac.push(`${f}: ${c}`); fs.writeFileSync(path.join(nhap, f + '.png'), Buffer.from((await cdp('Page.captureScreenshot', { format: 'png' })).data, 'base64')); };
+  const doi = async (x, s = 40) => { for (let i = 0; i < s * 5; i++) { if (await js(x)) return true; await nghi(200); } return false; }, nut = (chu, trong = 'main') => js(`(()=>{const b=[...document.querySelectorAll('${trong} button')].find(b=>b.offsetParent&&b.textContent.trim().startsWith(${JSON.stringify(chu)})&&!b.disabled);b?.click();return !!b})()`);
+  for (const m of ['Runtime.enable', 'Page.enable']) await cdp(m); await cdp('Emulation.setDeviceMetricsOverride', { width: 1360, height: 960, deviceScaleFactor: 1, mobile: false }); await cdp('Page.navigate', { url: U + '#doi' }); await doi("typeof doi==='object'&&!!doi.the");
+  await js("document.querySelector('#doinoi [data-v=the]').click()"); await nghi(300); await chup('1_chua');
+  // một câu trả lời hỏi từ trước khi đánh giá, về muộn: không được đè lên kết quả mới hay đóng ngăn
+  await js("(()=>{const f=window.fetch;let giu=true;window.fetch=async(...a)=>{const r=await f(...a);if(giu&&String(a[0]).startsWith('/api/doi?')){giu=false;const s=await r.text();await new Promise(k=>{window.nhaCu=k});return new Response(s,{status:200})}return r}})()"); await js('void taiDoi()'); await doi('!!window.nhaCu', 5);
+  ghi('có nút Đánh giá', await nut('Đánh giá', '#xetthe'));
+  ghi('đánh giá xong', await doi("!!viecXet()?.kq")); await nghi(300); await chup('2_ket_qua'); const q = await js('viecXet().kq');
+  if (!san) { ghi('đếm đúng từng loại', JSON.stringify(Object.entries(q.dem).sort()) === JSON.stringify([['doi', 2], ['hong', 1], ['la', 1], ['nang', 4], ['tot', 2]]), JSON.stringify(q.dem)); ghi('không nhắc tới mục đã khoá và thẻ nhanh', !/Kín|TheNhanh/.test(JSON.stringify(q))); }
+  ghi('đánh giá không sửa gì trên thẻ', tatCa().every((f) => bam(path.join(THE, f)) === dau[f]) && tatCa().length === Object.keys(dau).length);
+  await nut(await js("document.querySelector('#xetthe .chinh')?.textContent") ?? 'Xem và làm nhẹ', '#xetthe'); await nghi(400); await js('nhaCu()'); await nghi(400); ghi('câu trả lời cũ về muộn không đóng ngăn', await js("ngan==='doixet'")); await js("[...document.querySelectorAll('#xetds .xettep button')][0].click()"); ghi('xem thử trước và sau', await doi("!!document.querySelector('#xetanh img')", 15)); await nghi(300); await chup('3_ngan');
+  { const a = await js("document.querySelector('#xetanh img').src.length+document.querySelector('#xetanh .hai').textContent"); await js("document.querySelector('#xetxam [data-v=\"4\"]').click()"); await js("document.querySelector('#xettp [data-v=\"1\"]').click()"); ghi('đổi mức xám, tương phản thì hình xem thử đổi theo', await doi(`!document.querySelector('#xetanh.cho')&&document.querySelector('#xetanh img').src.length+document.querySelector('#xetanh .hai').textContent!==${JSON.stringify(a)}`, 15)); await nghi(500); await chup('4_bon_muc'); await js("datDoi('xam','16')"); await js("datDoi('tp','0')"); }
+  if (!san) {
+    await js("[...document.querySelectorAll('#xetds .xettep')].find(x=>x.textContent.includes('Biển rộng')).querySelector('input').click()"); ghi('bỏ chọn được từng tệp', await js("document.getElementById('xetlam').textContent") === 'Làm nhẹ 5 tệp');
+    await nut('Làm nhẹ', '#xetlam'); await nghi(300); await chup('5_hoi'); ghi('hỏi lại trước khi làm', await js("document.getElementById('hop').open&&document.getElementById('hop').scrollWidth<=document.getElementById('hop').clientWidth")); await nut('Làm nhẹ', '#hop');
+    ghi('làm nhẹ xong', await doi("doi.viec.some(v=>v.kieu==='nhe'&&v.trang==='xong')", 60)); ghi('tự đánh giá lại', await doi("viecXet()?.kq?.dem.nang===1", 30)); await nghi(300); await chup('6_xong');
+    const v = await js("doi.viec.find(v=>v.kieu==='nhe')"), sau = tatCa(), cat = fs.readdirSync(v.kq.goc, { recursive: true, withFileTypes: true }).filter((x) => x.isFile()).map((x) => path.relative(v.kq.goc, path.join(x.parentPath, x.name)).replaceAll('\\', '/'));
+    ghi('không lỗi, đủ 5 tệp', !v.loi.length && v.kq.xong === 5, JSON.stringify([v.loi, v.kq.xong])); ghi('nhẹ đi thật', v.kq.sau < v.kq.truoc / 4, `${v.kq.truoc} → ${v.kq.sau}`);
+    ghi('bản gốc cất đủ, đúng từng byte', cat.length === 5 && cat.every((f) => bam(path.join(v.kq.goc, f)) === dau[f])); ghi('tệp không chọn, mục khoá, thẻ nhanh còn nguyên', ['Anh/Biển rộng.jpg', 'Truyen/Kín/Tập kín.cbz', 'TheNhanh/Mã QR.png', 'Anh/Hỏng.jpg', 'Anh/Vừa đẹp.jpg', 'TaiLieu/Chữ mới.txt'].every((f) => bam(path.join(THE, f)) === dau[f]));
+    ghi('tên giữ nguyên, chỉ đổi đuôi; không sót tệp tạm', ['Anh/HinhNen/Núi lớn.jpg', 'Anh/Ảnh động.jpg', 'Truyen/Tập 1.cbz', 'TaiLieu/Sách có hình.epub'].every((f) => sau.includes(f)) && !sau.includes('Anh/HinhNen/Núi lớn.png') && !sau.some((f) => /\.(dang|goc|tam)$/.test(f)));
+    const doc = (f) => JSON.parse(fs.readFileSync(path.join(THE, '.may', f), 'utf8')), g = doc('ganday.json')[0], h = g.m.toString(16).padStart(8, '0'); ghi('màn chờ trỏ sang tệp mới', doc('caidat.json').anhCho === '/Anh/HinhNen/Núi lớn.jpg' && doc('caidat.json').sang === 5);
+    ghi('truyện đang đọc dở không mất chỗ', g.m !== mau.ma && doc(`doc/${h.slice(0, 2)}/${h.slice(2)}.json`).trang === 3); ghi('chữ bảng mã cũ thành UTF-8', fs.readFileSync(path.join(THE, 'TaiLieu/Bảng mã cũ.txt'), 'utf8').includes('con thuyền rời bến'));
+    ghi('gói sách, truyện vẫn đủ ruột', execFileSync(py, ['-X', 'utf8', '-c', "import zipfile,sys,io;from PIL import Image\nz=zipfile.ZipFile(sys.argv[1]);t=zipfile.ZipFile(sys.argv[2]);print(z.namelist(),z.infolist()[0].compress_type,Image.open(io.BytesIO(z.read('h.png'))).format,len(t.namelist()),t.testzip())", path.join(THE, 'TaiLieu/Sách có hình.epub'), path.join(THE, 'Truyen/Tập 1.cbz')], { encoding: 'utf8' }).trim() === "['mimetype', 'a.xhtml', 'h.png'] 0 PNG 6 None");
+    // ngắt giữa chừng: tệp đang đổi dở được trả lại tên cũ ở lần sau
+    fs.renameSync(path.join(THE, 'Anh/Biển rộng.jpg'), path.join(THE, 'Anh/.Biển rộng.jpg.goc')); await nut('Đánh giá lại', '#xetthe'); await nghi(600); await doi('!!viecXet()?.kq', 30); ghi('lần trước bị ngắt thì tệp trở lại tên cũ', bam(path.join(THE, 'Anh/Biển rộng.jpg')) === dau['Anh/Biển rộng.jpg']);
+    fs.writeFileSync(path.join(THE, '.may/khoa/truyen.json'), 'hong{'); await nut('Đánh giá lại', '#xetthe'); await nghi(500); ghi('không đọc được danh sách khoá thì dừng và nói rõ', await doi("viecXet()?.trang==='hong'&&document.getElementById('xetthe').textContent.includes('đã khoá')", 15)); await chup('7_loi_khoa');
+  }
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 760, height: 900, deviceScaleFactor: 1, mobile: false }); await nghi(400); await chup('8_hep'); ghi('không tràn ngang khi cửa sổ hẹp', await js("[...document.querySelectorAll('main>section:not([hidden]),.ngan:not([hidden])>div')].every(e=>e.scrollWidth<=e.clientWidth+1)"));
+  ghi('trang không lỗi', !loi.length, loi.join(' | ')); ghi('không có chữ rác', !chuRac.length, chuRac.join(' | '));
+} finally { sv.kill(); ed.kill(); await nghi(500); for (const d of [ho, T]) try { fs.rmSync(d, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 }); } catch { /* trình duyệt chưa nhả hẳn */ } }
+console.log(hong ? `${hong} phép thử hỏng` : 'ĐẠT HẾT'); process.exit(hong ? 1 : 0);

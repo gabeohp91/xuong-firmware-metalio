@@ -5,7 +5,7 @@ bam Tệp
 man tep
 bam Ảnh
 nghi 500
-giu Ảnh vuông.png
+giu Ảnh vuông
 man tepmenu
 bam Xem ảnh
 man xemanh
@@ -18,7 +18,7 @@ nghi 700
 thay Đã đổi màn chờ
 cham 76,1140
 man tep
-giu Ảnh vuông.png
+giu Ảnh vuông
 man tepmenu
 bam Chuyển
 man tep

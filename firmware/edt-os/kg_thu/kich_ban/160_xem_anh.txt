@@ -6,7 +6,7 @@ man tep
 bam Ảnh
 nghi 500
 chup ds
-bam Bờ sông.jpg
+bam Bờ sông
 man xemanh
 nghi 300
 thay / 3
@@ -41,7 +41,7 @@ cham 340,500
 nghi 500
 thay / 3
 cham 342,1140
-man chonmot
+man chonanh
 chup moianh
 bam Mã ngân hàng
 man xemanh

@@ -1,5 +1,23 @@
 # Nhật ký thay đổi · Xưởng firmware
 
+## 1.3.0 — 2026-12-26
+
+### Thêm
+- Đổi tệp có nút Đánh giá: xem những tệp đang nằm trên thẻ, chỉ ra tệp nặng quá mức máy cần, tệp máy chưa đọc được, tệp hỏng.
+- Làm nhẹ ngay trên thẻ: ảnh, truyện và hình trong sách được đưa về cỡ vừa với màn. Bản gốc luôn được chép về máy tính trước, và chỗ đang đọc vẫn còn.
+- Xem thử trước và sau, đúng như hình sẽ hiện trên màn máy.
+- Chọn số mức xám 16, 8, 4 hoặc 2, độ phân giải và tương phản. Áp dụng cho cả tệp mới thả vào.
+- Mục đã khoá bằng PIN và Thẻ nhanh không bị đọc hay chép ra ngoài.
+- Năm mục trên nằm trong Đổi tệp, phần chỉ hiện khi máy có bộ công cụ đi cùng; hai tệp exe tải về không có.
+
+### Thay đổi
+- Ảnh lẻ thả vào được đưa về vừa kín màn, nhẹ hơn trước nhiều lần. Muốn phóng to còn nét thì chọn độ phân giải 2 lần.
+
+### Sửa
+- Vừa mở ứng dụng mà bấm sang phần khác thì bị đưa về Giả lập.
+- Lần mở đầu tiên, danh sách ở Giả lập chưa ghi tên EDT-OS.
+- Danh sách việc ở màn Đổi tệp có lúc hiện lại tình trạng cũ khi máy tính đang bận.
+
 ## 1.2.0 — 2026-12-25
 
 ### Thêm

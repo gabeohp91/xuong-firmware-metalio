@@ -126,6 +126,7 @@ void veNgay(Day d) {
   for (; g < int(ngan.size()); ++g) { nuts.clear(); ngan[g]->ve(); }
   if (noi.den) veNoi();
   if (baoDen) veBao();
+  if (noi.den || baoDen || ngon.sang || tren()->trenNen()) boSanRa();
   if (ngon.sang) daoNut(ngon.o);       // phím chữ vừa gõ sáng cùng lúc với chữ hiện ra
   ngon.dao = false;
   LOG_DBG("KG", "dung %s: %lu ms", tren()->ten(), millis() - t0);
@@ -164,21 +165,21 @@ std::string gioChu() { const Ngay n = homNay(); char b[8]; if (!n.co) return "--
 const char* thuTen(int t) { static const char* T[] = {"Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"}; return T[((t % 7) + 7) % 7]; }
 
 // ---------------------------------------------------------------- khối dựng
-int tt(const char* giua, bool gioTrai) {
-  if (gioTrai) chu(40, 0, gioChu(), K30N, DEN, TRAI, 0, 72);
-  if (giua) chu(0, 0, giua, K30N, DEN, GIUA, RONG, 72);
-  else tron({RONG / 2 - 60, 31, 120, 10}, 5, DEN);
+int tt(const char* giua, bool gioTrai, int mau) {
+  if (gioTrai) chu(40, 0, gioChu(), K30N, mau, TRAI, 0, 72);
+  if (giua) chu(0, 0, giua, K30N, mau, GIUA, RONG, 72);
+  else tron({RONG / 2 - 60, 31, 120, 10}, 5, mau);
   const int p = pinPt();
-  hinh("pin", RONG - 84, 14, 44);
+  hinh("pin", RONG - 84, 14, 44, mau);
   const O long_{RONG - 78, 30, std::max(2, 24 * std::max(p, 0) / 100), 12};
-  to(long_, DEN);
+  to(long_, mau);
   const std::string s = p < 0 ? "--" : std::to_string(p) + "%";
   int x = RONG - 96;
-  chu(x - 90, 0, s, K30N, DEN, PHAI, 90, 72);
+  chu(x - 90, 0, s, K30N, mau, PHAI, 90, 72);
   x -= doRong(s, K30N) + 12 + 36;
-  if (mang::dangNoi()) { hinh("wifi", x, 18, 36); x -= 48; }
-  if (bt::daNoi()) { hinh("bt", x, 18, 36); x -= 48; }
-  if (nghe::dangPhat()) hinh("loa", x, 18, 36);
+  if (mang::dangNoi()) { hinh("wifi", x, 18, 36, mau); x -= 48; }
+  if (bt::daNoi()) { hinh("bt", x, 18, 36, mau); x -= 48; }
+  if (nghe::dangPhat()) hinh("loa", x, 18, 36, mau);
   nut({0, 0, RONG, 80}, [] { moNhanh(); });
   return 72;
 }
