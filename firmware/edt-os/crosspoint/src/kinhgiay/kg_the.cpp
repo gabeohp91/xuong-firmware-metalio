@@ -14,8 +14,8 @@
 #include "kg_truyen.h"
 
 namespace kg {
-const char *TRUYEN = "/Truyen", *TAILIEU = "/TaiLieu", *NGHE = "/Nghe", *THENHANH = "/TheNhanh", *ANH_ = "/Anh", *PHONG_ = "/Phong",
-           *TUDIEN = "/TuDien", *MAY_ = "/.may";
+const char *TRUYEN = "/Truyen", *TAILIEU = "/TaiLieu", *NGHE = "/Nghe", *THENHANH = "/TheNhanh", *ANH_ = "/Anh", *CAITHEM = "/CaiThem", *PHONG_ = "/CaiThem/Phong",
+           *TUDIEN = "/CaiThem/TuDien", *MAY_ = "/.may";
 CaiDat cd;
 ThuVien tv;
 std::vector<Gan> gan;
@@ -119,17 +119,70 @@ bool docTep(const std::string& d, std::string& nd, size_t toiDa) {
   return ok;
 }
 
+const NoiDe NOI_DE[] = {
+    {"Truyen", "/Truyen", "Truyện tranh", "Mỗi bộ một thư mục", "cbz zip", true},
+    {"TaiLieu", "/TaiLieu", "Tài liệu, sách chữ", "Chia nhóm bằng thư mục con", "epub pdf docx txt md", true},
+    {"Nhac", "/Nghe/Nhac", "Nhạc", "Mỗi album một thư mục", "mp3 wav", true},
+    {"SachNoi", "/Nghe/SachNoi", "Sách nói", "Mỗi cuốn một thư mục", "mp3 wav", true},
+    {"Phim", "/Nghe/Phim", "Phim", "Đổi bằng Xưởng firmware trước", "avi", true},
+    {"Anh", "/Anh", "Ảnh", "Xem trong Tệp", "jpg jpeg png", true},
+    {"HinhNen", "/Anh/HinhNen", "Hình nền", "Nền màn chính", "jpg jpeg png", false},
+    {"ManCho", "/Anh/ManCho", "Ảnh màn chờ", "Hiện khi máy nghỉ", "jpg jpeg png", false},
+    {"TheNhanh", "/TheNhanh", "Thẻ nhanh", "Mã QR, danh thiếp, ảnh", "txt vcf jpg jpeg png", false},
+    {"RiengTu", "/TheNhanh/RiengTu", "Thẻ riêng tư", "Khoá bằng mã PIN", "jpg jpeg png", false},
+    {"CongCu", "/CaiThem/CongCu", "Công cụ, trò chơi", "Tệp .lua", "lua", false},
+    {"Phong", "/CaiThem/Phong", "Phông chữ", "Để đọc sách", "ttf otf", false},
+    {"TuDien", "/CaiThem/TuDien", "Từ điển", "Bộ StarDict, gửi đủ các tệp", "ifo idx dz dict syn", false},
+    {"Giong", "/.may/giong", "Giọng đọc", "Đọc sách thành tiếng", "vtts vlex", false},
+    {"CapNhat", "/.may/capnhat", "Bản cập nhật máy", "Tệp .bin", "bin", false}};
+const int SO_NOI_DE = int(sizeof(NOI_DE) / sizeof(NOI_DE[0]));
+const NoiDe* noiDe(const std::string& ma) { for (const NoiDe& n : NOI_DE) if (ma == n.ma) return &n; return nullptr; }
+bool nhanDuoi(const NoiDe& n, const std::string& ten) {
+  const size_t c = ten.rfind('.'); if (c == std::string::npos) return false;
+  return (std::string(" ") + n.duoi + " ").find(" " + boDau(ten.substr(c + 1)) + " ") != std::string::npos;
+}
+const NoiDe* noiChoTep(const std::string& ten, bool coBo) {
+  const NoiDe *nhac = noiDe("Nhac"), *sach = noiDe("SachNoi");
+  for (const NoiDe& n : NOI_DE) if (nhanDuoi(n, ten)) return &n == nhac && coBo ? sach : &n;   // nhiều bài có tên cuốn: sách nói
+  return nullptr;
+}
+bool laKhoLe(const std::string& tm) { return tm.empty() || tm == "/" || tm == TRUYEN || tm == TAILIEU || tm == NGHE || tm == "/Nghe/Nhac" || tm == "/Nghe/SachNoi" || tm == "/Nghe/Phim"; }
+std::string tenNoi(const std::string& duong) {
+  static const struct { const char *d, *t; } T[] = {{"/Truyen", "Truyện"}, {"/TaiLieu", "Tài liệu"}, {"/Nghe", "Nghe"}, {"/Nghe/Nhac", "Nhạc"}, {"/Nghe/SachNoi", "Sách nói"}, {"/Nghe/Phim", "Phim"}, {"/Anh", "Ảnh"}, {"/Anh/HinhNen", "Hình nền"}, {"/Anh/ManCho", "Màn chờ"},
+      {"/TheNhanh", "Thẻ nhanh"}, {"/TheNhanh/RiengTu", "Riêng tư"}, {"/CaiThem", "Cài thêm"}, {"/CaiThem/CongCu", "Công cụ"}, {"/CaiThem/Phong", "Phông chữ"}, {"/CaiThem/TuDien", "Từ điển"}, {"/.may/giong", "Giọng đọc"}};
+  std::string r; if (duong.compare(0, 5, "/.may") == 0) { for (const auto& x : T) if (duong == x.d) return x.t; return "Phần của máy"; }
+  for (size_t i = 1; i < duong.size();) {
+    size_t e = duong.find('/', i); if (e == std::string::npos) e = duong.size();
+    std::string t = duong.substr(i, e - i); const std::string d = duong.substr(0, e); for (const auto& x : T) if (d == x.d) t = x.t;
+    r += (r.empty() ? "" : " / ") + t; i = e + 1;
+  }
+  return r;
+}
+// Tới bản 1.6, công cụ, phông và từ điển nằm ở gốc thẻ. Chuyển vào CaiThem một lần; chép nhầm chỗ cũ thì lần mở máy sau lại dọn.
+static void donChoCu() {
+  static const char* const T[3] = {"/CongCu", "/Phong", "/TuDien"};
+  for (const char* cu : T) {
+    if (!Storage.exists(cu)) continue;
+    const std::string moi = std::string(CAITHEM) + cu; if (!Storage.exists(CAITHEM)) Storage.mkdir(CAITHEM);
+    if (!Storage.exists(moi.c_str())) { if (Storage.rename(cu, moi.c_str())) { LOG_INF("THE", "chuyen %s vao CaiThem", cu); continue; } Storage.mkdir(moi.c_str()); }
+    std::vector<MucTM> v; if (!lietKe(cu, v)) continue; int con = 0;
+    for (const auto& m : v) { const std::string a = std::string(cu) + "/" + m.ten, b = moi + "/" + m.ten; if (Storage.exists(b.c_str()) && !vaoThung(b)) { ++con; continue; } if (!Storage.rename(a.c_str(), b.c_str())) ++con; }  // trùng tên: bản vừa chép vào thay, bản cũ sang Thùng rác
+    if (!con) Storage.rmdir(cu); LOG_INF("THE", "don %s vao CaiThem, con lai %d", cu, con);
+  }
+  if (cd.phongThe.compare(0, 7, "/Phong/") == 0 && !Storage.exists(cd.phongThe.c_str()) && Storage.exists((CAITHEM + cd.phongThe).c_str())) { cd.phongThe = CAITHEM + cd.phongThe; hoanCaiDat(); }
+}
 void taoThuMuc() {
-  for (const char* d : {TRUYEN, TAILIEU, NGHE, "/CongCu", THENHANH, "/TheNhanh/RiengTu", ANH_, PHONG_, TUDIEN, MAY_, "/.may/mucluc", "/.may/bia", "/.may/doc",
+  donChoCu();
+  for (const char* d : {TRUYEN, TAILIEU, NGHE, "/Nghe/Nhac", "/Nghe/SachNoi", "/Nghe/Phim", THENHANH, "/TheNhanh/RiengTu", ANH_, "/Anh/HinhNen", "/Anh/ManCho", CAITHEM, "/CaiThem/CongCu", PHONG_, TUDIEN, MAY_, "/.may/mucluc", "/.may/bia", "/.may/doc",
                         "/.may/khoa", "/.may/thungrac", "/.may/nhatky", "/.may/giong", "/.may/tam"})
     if (!Storage.exists(d)) Storage.mkdir(d);
 }
 
 // ---------------------------------------------------------------- cài đặt
 #define MOI_SO(X) X(hinhNen, 0, 3) X(kieuCho, 0, 3) X(choTin, 0, 63) X(phong, 0, 5) X(co, 30, 64) X(net, 1, 5) X(dong, 12, 20) X(le, 1, 6) X(kieuTranh, 0, 2) \
-  X(damTranh, 1, 9) X(sang, 0, 10) X(am, 0, 10) X(loa, 0, 10) X(ngu, 1, 30) X(tatMay, 1, 24) X(mucTieu, 5, 240) X(ai, 0, 1) X(docTab, 0, 2) X(sachMoi, 0, 20) X(rung, 0, 3) X(tocDo, 0, 1) X(tuSach, 0, 120)
-#define MOI_BAT(X) X(giay) X(trai) X(choNgay) X(choDoc) X(choNhan) X(catLe) X(phaiTrai) X(tranhNhanh) X(denToi) X(denKhuya) X(denSang) X(wifi) X(sync) X(nhay) X(homeLui) X(ngheHang)
-#define MOI_CHU(X) X(anhNen) X(anhCho) X(qrCho) X(qrCho2) X(menuO) X(menuGiu) X(ghimCho) X(doiDv) X(oNha) X(giong) X(loiNhan) X(phongThe) X(thanhPho) X(opds) X(syncMay) X(syncTen)
+  X(damTranh, 1, 9) X(sang, 0, 10) X(am, 0, 10) X(loa, 0, 10) X(ngu, 1, 30) X(tatSau, 3, 240) X(mucPin, 0, 2) X(moCho, 0, 2) X(mucTieu, 5, 240) X(ai, 0, 1) X(docTab, 0, 2) X(sachMoi, 0, 20) X(rung, 0, 3) X(tocDo, 0, 1) X(tuSach, 0, 120) X(xoay, 0, 3)
+#define MOI_BAT(X) X(giay) X(trai) X(choNgay) X(choDoc) X(choNhan) X(catLe) X(phaiTrai) X(tranhNhanh) X(denToi) X(denKhuya) X(denSang) X(wifi) X(sync) X(nhay) X(homeLui) X(ngheHang) X(bt)
+#define MOI_CHU(X) X(moLai) X(anhNen) X(anhCho) X(qrCho) X(qrCho2) X(menuO) X(menuGiu) X(oNhanh) X(ghimCho) X(doiDv) X(oNha) X(giong) X(loiNhan) X(phongThe) X(thanhPho) X(opds) X(syncMay) X(syncTen)
 bool docCaiDat() {
   std::string s;
   if (!docTep("/.may/caidat.json", s) && !docTep("/.may/caidat_saoluu.json", s)) return false;
@@ -366,7 +419,7 @@ bool quetThe(void (*bao)(int)) {
   std::vector<Goc> goc{{TRUYEN, 0}, {TAILIEU, 1}, {NGHE, 2}, {"/books", 3}, {"", 4}};
   std::vector<std::string> la;
   bool coThe = false;
-  { std::vector<MucTM> m; coThe = lietKe("/", m) && !m.empty(); for (const MucTM& x : m) { if (!x.thuMuc) continue; const std::string t = boDau(x.ten); bool bo = false; for (const char* k : {"truyen", "tailieu", "nghe", "books", "anh", "thenhanh", "congcu", "phong", "tudien", "pictures", "fonts", "lockscreen", "dict", "dictionaries", "dcim", "metalio", "pinkos", "apps", "voices", "android", "lost.dir", "$recycle.bin", "system volume information"}) bo |= t == k; if (!bo) la.push_back("/" + x.ten); } }
+  { std::vector<MucTM> m; coThe = lietKe("/", m) && !m.empty(); for (const MucTM& x : m) { if (!x.thuMuc) continue; const std::string t = boDau(x.ten); bool bo = false; for (const char* k : {"truyen", "tailieu", "nghe", "books", "anh", "thenhanh", "caithem", "congcu", "phong", "tudien", "pictures", "fonts", "lockscreen", "dict", "dictionaries", "dcim", "metalio", "pinkos", "apps", "voices", "android", "lost.dir", "$recycle.bin", "system volume information"}) bo |= t == k; if (!bo) la.push_back("/" + x.ten); } }
   for (const std::string& d : la) goc.push_back({d.c_str(), 5});
   for (const Goc& g : goc) {
     // duyệt theo tầng, không đệ quy; sâu tối đa 5
@@ -375,7 +428,7 @@ bool quetThe(void (*bao)(int)) {
       const auto [d, sau] = hang.back(); hang.pop_back();
       std::vector<MucTM> m;
       if (!lietKe(d.empty() ? "/" : d, m)) continue;
-      const bool le = sau == 0 && g.nhom != 5;  // tệp nằm ngay thư mục gốc của nhóm: mỗi tệp là một cuốn
+      const bool le = (sau == 0 || laKhoLe(d)) && g.nhom != 5;  // tệp nằm ngay thư mục gốc của nhóm: mỗi tệp là một cuốn
       Bo bo{dungSan(tenCuoi(d)), d, {}, true}, nghe{dungSan(tenCuoi(d)), d, {}, false};
       for (const MucTM& x : m) {
         const std::string p = d + "/" + x.ten;

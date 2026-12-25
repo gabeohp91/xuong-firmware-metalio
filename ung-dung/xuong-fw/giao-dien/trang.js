@@ -4,7 +4,7 @@ const MA = document.querySelector('meta[name=ma]').content, $ = (i) => document.
 const h = (the, tt = {}, ...con) => { const e = document.createElement(the); for (const [k, v] of Object.entries(tt)) if (v === undefined || v === false || v === null) continue; else if (k.startsWith('on')) e[k] = v; else if (k === 'class') e.className = v; else e.setAttribute(k, v === true ? '' : v); e.append(...con.flat(9).filter((c) => c !== null && c !== undefined && c !== false).map((c) => c instanceof Node ? c : String(c))); return e; };
 /** Thay ruột một phần tử; bỏ qua mục rỗng và trải mảng lồng nhau, điều mà replaceChildren không làm. Giữ nguyên chỗ đang cuộn. */
 const thay = (i, ...con) => { const e = $(i), y = e.scrollTop; e.replaceChildren(...h('div', {}, ...con).childNodes); if (y) e.scrollTop = y; };
-let henBao; const bao = (s) => { const b = $('bao'); b.textContent = s; clearTimeout(henBao); henBao = setTimeout(() => { b.textContent = ''; }, 7000); };
+let henBao; const bao = (s, nut, lam) => { const b = $('bao'); b.replaceChildren(s, ...(nut ? [h('button', { onclick: () => { b.replaceChildren(); lam(); } }, nut)] : [])); clearTimeout(henBao); henBao = setTimeout(() => { b.replaceChildren(); }, nut ? 12000 : 7000); };
 const goi = async (duong, tham = {}, o = {}) => { const r = await fetch(`${duong}?${new URLSearchParams(tham)}`, { ...o, headers: o.method === 'POST' ? { 'x-xuong': MA } : {} }), j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.loi ?? 'Có lỗi'); return j; };
 const gui = (d, t, body) => goi(d, t, { method: 'POST', body });
 const thu = (f) => async (...a) => { try { return await f(...a); } catch (e) { bao(e.message === 'Failed to fetch' ? 'Ứng dụng đã dừng, hãy mở lại' : e.message); } };
@@ -57,25 +57,61 @@ addEventListener('resize', bo);
 
 // ---------------------------------------------------------------- firmware
 const NHOM = { cua_toi: 'Bản của tôi', sao_luu: 'Sao lưu từ máy', tai_ve: 'Tải về' }, THU = ['hong', 'luu_y', 'khong_ro', 'dat'], hoa = (s) => s[0].toUpperCase() + s.slice(1);
-/** Tên cho người đọc. Trong tệp, EDT-OS vẫn ghi tên dự án gốc, nên nhận theo số phiên bản đã có trong thư viện. */
-const tenFw = (d, p) => d === 'arduino-lib-builder' ? 'Firmware Arduino' : d === 'crosspoint' && /^\d/.test(p ?? '') && !/-vi/.test(p) && kho.some((x) => x.loai === 'cua_toi' && x.phienBan === p) ? 'EDT-OS' : d;
+/** Tên cho người đọc. Trong tệp, EDT-OS vẫn ghi tên dự án gốc, nên nhận theo số phiên bản đã từng có trong thư viện (xoá bản đó đi, máy vẫn đang chạy nó). */
+const banDaCo = new Set(['1.5.0', '1.6.0', '1.7.0', '1.7.1', ...JSON.parse(localStorage.bandaco ?? '[]')]), nhoBan = () => { const n = banDaCo.size; for (const x of kho) if (x.loai === 'cua_toi' && x.duAn === 'crosspoint' && x.phienBan) banDaCo.add(x.phienBan); if (banDaCo.size > n) localStorage.bandaco = JSON.stringify([...banDaCo]); };
+const tenFw = (d, p) => d === 'arduino-lib-builder' ? 'Firmware Arduino' : d === 'crosspoint' && /^\d/.test(p ?? '') && !/-vi/.test(p) && banDaCo.has(p) ? 'EDT-OS' : d;
 const ten = (x) => tenFw(x.duAn, x.phienBan), ketLuan = (x) => x.chan ? ['hong', 'Không nạp được'] : x.dangKiem ? ['khong_ro', 'Đang kiểm thử…'] : x.ket ? [x.ket, KET[x.ket]] : ['khong_ro', 'Chưa kiểm thử'];
 let henKho, khoCu = '';
 const laBanTot = (x) => x.loai === 'cua_toi' && /^Bản tốt \d/.test(x.ten), banMoi = () => kho.find(laBanTot), boDuoc = (x) => x.loai === 'tai_ve' || (laBanTot(x) && x.id !== banMoi()?.id);
 /** Chọn bản cũ để bỏ. Bản mới nhất không có trong danh sách; bản đang nằm trong máy và bản liền trước thì để sẵn là giữ. */
 const donBan = thu(async () => {
-  const thung = await goi('/api/thung'), cu = kho.filter((x) => laBanTot(x) && boDuoc(x)), trongMay = (x) => may.may?.ngan?.some((n) => n.phien_ban && n.phien_ban === x.phienBan), truoc = cu[0];
-  const o = cu.map((x) => ({ x, e: h('input', { type: 'checkbox', checked: x !== truoc && !trongMay(x), onchange: () => dem() }) })), nut = h('button', { class: 'chinh', onclick: thu(async () => { const bo = o.filter((q) => q.e.checked); $('hop').close(); for (const q of bo) await gui('/api/bo', { id: q.x.id }); if (bo.some((q) => q.x.id === chon)) dongNgan(); await taiKho(); chonAo(); bao(`Đã bỏ ${bo.length} bản cũ`); veThu(); }) }), dem = () => { const n = o.filter((q) => q.e.checked).length; nut.disabled = !n; nut.textContent = n ? `Bỏ ${n} bản` : 'Bỏ'; }; dem();
-  hienHop(h('h2', {}, 'Dọn bản cũ'), h('p', { class: 'mo' }, cu.length ? `${banMoi().ten} là bản mới nhất nên luôn được giữ. Bản bị bỏ chuyển vào thư mục _Delete, lấy lại được.` : 'Không còn bản cũ nào.'),
+  const cu = kho.filter((x) => laBanTot(x) && boDuoc(x)), trongMay = (x) => may.may?.ngan?.some((n) => n.phien_ban && n.phien_ban === x.phienBan), truoc = cu[0];
+  const o = cu.map((x) => ({ x, e: h('input', { type: 'checkbox', checked: x !== truoc && !trongMay(x), onchange: () => dem() }) })), nut = h('button', { class: 'chinh', onclick: thu(async () => { const bo = o.filter((q) => q.e.checked); $('hop').close(); for (const q of bo) await gui('/api/bo', { id: q.x.id }); if (bo.some((q) => q.x.id === chon)) dongNgan(); await taiKho(); chonAo(); bao(`Đã xoá ${bo.length} bản cũ, xem ở mục Đã xoá cuối trang`); veThu(); }) }), dem = () => { const n = o.filter((q) => q.e.checked).length; nut.disabled = !n; nut.textContent = n ? `Xoá ${n} bản` : 'Xoá'; }; dem();
+  hienHop(h('h2', {}, 'Dọn bản cũ'), h('p', { class: 'mo' }, cu.length ? `${banMoi().ten} là bản mới nhất nên luôn được giữ. Xoá nhầm thì lấy lại ở mục Đã xoá cuối trang.` : 'Không còn bản cũ nào.'),
     h('div', { class: 'dsbo' }, o.map(({ x, e }) => h('label', {}, e, h('span', {}, h('b', {}, x.ten), h('small', { class: 'mo' }, [ten(x), x.phienBan].filter(Boolean).join(' '))), h('em', { class: 'luu_y' }, trongMay(x) ? 'Đang ở trong máy' : x === truoc ? 'Bản liền trước' : '')))),
-    thung.muc > 0 && h('p', { class: 'hang thung' }, h('span', { class: 'mo' }, `Đã bỏ trước đây: ${thung.muc} mục, ${mb(thung.co)}`), h('button', { onclick: () => { $('hop').close(); hoi('Xoá hẳn những thứ đã bỏ?', `${thung.muc} mục, ${mb(thung.co)} trong thư mục _Delete sẽ mất, không lấy lại được. Bản sao lưu máy và thẻ nhớ ảo không bị đụng tới.`, 'Xoá hẳn', thu(async () => { await gui('/api/thung/xoa'); bao('Đã xoá hẳn'); })); } }, 'Xoá hẳn…')),
     h('div', { class: 'hang' }, nutDong(), cu.length > 0 && nut));
 });
-const taiKho = thu(async () => { clearTimeout(henKho); kho = await goi('/api/thu-vien'); if (!dangChon()) chon = kho[0]?.id ?? ''; veKho(); if (ngan === 'chitiet') await veCt(); if (tab === 'fw' && kho.some((x) => x.dangKiem)) henKho = setTimeout(taiKho, 1300); });
+const taiKho = thu(async () => { clearTimeout(henKho); [kho, thungBo] = await Promise.all([goi('/api/thu-vien'), goi('/api/thung')]); nhoBan(); if (!dangChon()) chon = kho[0]?.id ?? ''; veKho(); if (ngan === 'chitiet') await veCt(); if (tab === 'fw' && kho.some((x) => x.dangKiem)) henKho = setTimeout(taiKho, 1300); });
 const kiemDinh = thu(async (id) => { await gui('/api/kiem', { id }); await taiKho(); });
+let thungBo = { ds: [], muc: 0, co: 0 };
+const icon = (i) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); s.setAttribute('class', 'bt'); u.setAttribute('href', '#' + i); s.append(u); return s; };
+const hoTen = (d, p) => [tenFw(d, p), p].filter(Boolean).join(' '), nganMay = () => (may.cong?.length && may.may?.ngan) || [];
+/** Bản này đang nằm trong máy không: 'chay' là đang chạy, 'kia' là ở ngăn dự phòng. Chỉ biết khi máy đang cắm và đã đọc. */
+const oMay = (x) => { const n = x.phienBan && x.loai !== 'sao_luu' ? nganMay().filter((n) => n.phien_ban === x.phienBan && n.du_an === x.duAn) : []; return n.some((q) => q.dang_chon) ? 'chay' : n.length ? 'kia' : ''; };
+const dangNap = () => !!may.viec && !may.viec.xong;
+const xoaFw = (x) => { const lam = thu(async () => { const r = await gui('/api/bo', { id: x.id }); if (x.id === chon) dongNgan(); await taiKho(); chonAo(); veThu(); bao(`Đã xoá ${x.ten}`, 'Lấy lại', () => layLai(r.muc)); }); if (oMay(x)) hoi(`Xoá ${x.ten}?`, 'Bản này đang nằm trong máy của bạn. Máy vẫn chạy bình thường, chỉ tệp trên máy tính bị xoá.', 'Xoá', lam); else lam(); };
+const layLai = thu(async (muc) => { const r = await gui('/api/thung/tra', { muc }); if (r.id) chonBan(r.id); await taiKho(); chonAo(); veThu(); taiThu(); bao('Đã lấy lại'); });
+const xoaHan = () => hoi('Xoá hẳn những thứ đã xoá?', `${thungBo.muc} mục, ${mb(thungBo.co)} trong thư mục _Delete sẽ mất, không lấy lại được. Bản sao lưu máy và thẻ nhớ ảo không bị đụng tới.`, 'Xoá hẳn', thu(async () => { await gui('/api/thung/xoa'); await taiKho(); bao('Đã xoá hẳn'); }));
+/** Sang phần Nạp với đúng bản này; máy đã sẵn sàng thì hỏi luôn, còn thiếu bước nào thì phần Nạp chỉ bước đó. */
+const caiVao = (x) => { chonBan(x.id); mo('nap'); if (duocNap(x) && !dangNap() && may.cong?.length && may.may?.sao_luu && may.may?.ngan) hoiNap(); };
+/** Hai ngăn trong máy thật, vẽ thành hai ô để thấy bản nào đang chạy, bản nào để quay về. */
+function trongMay() {
+  const [tieu, cau] = noiMay(), ds = nganMay(), v = dangNap(), co = may.cong?.length > 0;
+  if (!ds.length) return h('div', { class: 'viec' }, h('div', {}, h('h2', {}, tieu), h('p', { class: 'mo' }, co ? `${cau} Đọc máy để biết trong đó có những bản nào.` : cau)), h('div', { class: 'hang' }, co && h('button', { disabled: v, title: 'Màn hình đứng im một lúc rồi máy tự khởi động lại', onclick: () => lamMay('do') }, v ? 'Đang làm…' : 'Đọc máy')));
+  return h('div', { class: 'ngan2' }, [...ds].sort((a, b) => b.dang_chon - a.dang_chon).map((n) => h('div', { class: 'onganmay' + (n.dang_chon ? ' chay' : '') }, h('small', {}, n.dang_chon ? 'Đang chạy' : 'Để quay về'), h('b', {}, n.phien_ban ? hoTen(n.du_an, n.phien_ban) : 'Trống'),
+    !n.dang_chon && n.phien_ban && may.may.hai_ngan && h('button', { disabled: v, onclick: () => hoi(`Chạy ${hoTen(n.du_an, n.phien_ban)}?`, ['Máy khởi động lại bằng bản này. Bản đang chạy vẫn nằm trong máy.', DUNG], 'Chạy bản này', () => lamMay('ve-truoc')) }, 'Chạy bản này'))));
+}
+function theFw(x, dang) {
+  const k = ketLuan(x), o = oMay(x), [da, tong] = x.daKiem ?? [0, 0], giu = boDuoc(x) ? '' : laBanTot(x) ? 'Bản mới nhất, luôn được giữ' : x.loai === 'cua_toi' ? 'Bản dựng từ mã nguồn, không xoá ở đây' : '';
+  const xem = () => { chonBan(x.id); moNgan('chitiet'); $('ct').replaceChildren(); $('ct').scrollTop = 0; veKho(); veCt(); };
+  return h('div', { class: 'thefw' + (o ? ' omay' : '') + (dang ? ' dangxem' : ''), 'data-fw': x.id },
+    h('button', { class: 'xem', 'aria-pressed': dang ? 'true' : 'false', title: `${x.ten}, bấm để xem chi tiết`, onclick: xem },
+      h('span', { class: 'hinhfw' }, x.ket || da ? h('img', { src: `/api/anh?id=${x.id}&ma=khoi_dong&t=${da}`, alt: '', loading: 'lazy', onerror: (e) => e.target.replaceWith(icon('i_mohinh')) }) : icon('i_mohinh')),
+      h('span', { class: 'chufw' }, h('b', {}, x.loai === 'tai_ve' && !x.phienBan ? x.ten : hoTen(x.duAn, x.phienBan) || x.ten), h('small', {}, x.ten), x.ghiChu && h('small', { class: 'ghi' }, x.ghiChu), h('em', { class: k[0] }, k[1]), o && h('em', { class: 'trongmay' }, o === 'chay' ? 'Đang chạy trong máy' : 'Có trong máy'))),
+    x.dangKiem && h('div', { class: 'thanh' }, h('i', { style: `width:${tong ? da / tong * 100 : 0}%` })),
+    h('div', { class: 'hang' }, x.chan ? null : duocNap(x) ? h('button', { class: o === 'chay' ? '' : 'chinh', disabled: dangNap(), onclick: () => caiVao(x) }, o === 'chay' ? 'Cài lại' : 'Cài vào máy') : !x.dangKiem && !x.ket && h('button', { class: 'chinh', title: 'Chạy thử 11 tình huống trên máy ảo; đạt thì mới cài được vào máy', onclick: () => kiemDinh(x.id) }, 'Kiểm thử'),
+      !x.chan && h('button', { onclick: () => { chonBan(x.id); mo('ao'); batAo(x.id); } }, 'Chạy thử'),
+      h('button', { class: 'xoa', disabled: !!giu || x.dangKiem, title: giu || (x.dangKiem ? 'Đang kiểm thử, chờ xong đã' : 'Xoá khỏi kho, lấy lại được'), 'aria-label': `Xoá ${x.ten}`, onclick: () => xoaFw(x) }, icon('i_xoa'), 'Xoá')));
+}
 function veKho() {
-  const dang = ngan === 'chitiet' ? chon : '', dau = JSON.stringify([kho, dang]); if (dau === khoCu) return; khoCu = dau;
-  thay('ds', Object.entries(NHOM).map(([l, t]) => { const v = kho.filter((x) => x.loai === l); return v.length > 0 && [h('div', { class: 'nhom' }, t, l === 'cua_toi' && v.filter(laBanTot).length > 1 && h('button', { onclick: donBan }, 'Dọn bản cũ')), v.map((x) => { const k = ketLuan(x); return h('div', { class: 'dong' }, h('button', { class: 'muc', 'aria-pressed': x.id === dang ? 'true' : 'false', title: x.ten, onclick: () => { chonBan(x.id); moNgan('chitiet'); $('ct').replaceChildren(); $('ct').scrollTop = 0; veKho(); veCt(); } }, h('div', {}, h('b', {}, x.ten), h('small', {}, x.ghiChu ?? ([ten(x), x.phienBan].filter(Boolean).join(' ') || ' '))), h('em', { class: k[0] }, k[1])), !x.chan && !x.ket && !x.dangKiem && h('button', { onclick: () => kiemDinh(x.id) }, 'Kiểm thử')); })]; }));
+  const dang = ngan === 'chitiet' ? chon : '', dau = JSON.stringify([kho, dang, thungBo, may.cong, may.loiCong, may.may, dangNap(), may.viec?.phan]); if (dau === khoCu) return; khoCu = dau;
+  const sao = kho.filter((x) => x.loai === 'sao_luu');
+  thay('khomay', h('div', { class: 'nhom' }, 'Trong máy'), theViec(), trongMay());
+  thay('ds', Object.entries(NHOM).filter(([l]) => l !== 'sao_luu').map(([l, t]) => { const v = kho.filter((x) => x.loai === l); return v.length > 0 && [h('div', { class: 'nhom' }, `${t} (${v.length})`, l === 'cua_toi' && v.filter(laBanTot).length > 1 && h('button', { onclick: donBan }, 'Dọn bản cũ')), h('div', { class: 'luoifw' }, v.map((x) => theFw(x, x.id === dang)))]; }),
+    !kho.some((x) => x.loai !== 'sao_luu') && h('p', { class: 'mo', style: 'margin-top:18px' }, 'Kho đang trống. Thả một tệp firmware vào ô trên để bắt đầu.'),
+    (sao.length > 0 || thungBo.muc > 0) && h('div', { class: 'phukho' },
+      sao.length > 0 && xemThem('sao', `Bản sao lưu từ máy (${sao.length})`, sao.map((x) => h('div', { class: 'dong' }, h('button', { class: 'muc', 'aria-pressed': x.id === dang ? 'true' : 'false', onclick: () => { chonBan(x.id); moNgan('chitiet'); $('ct').replaceChildren(); veKho(); veCt(); } }, h('div', {}, h('b', {}, x.ten), h('small', {}, hoTen(x.duAn, x.phienBan) || ' ')), h('em', { class: ketLuan(x)[0] }, ketLuan(x)[1]))))),
+      thungBo.muc > 0 && xemThem('thung', `Đã xoá (${thungBo.muc} mục, ${mb(thungBo.co)})`, thungBo.ds.map((x) => h('div', { class: 'tepthu' }, h('div', {}, h('b', {}, x.ten), h('small', { class: 'mo' }, [x.ghiChu, `xoá ngày ${x.ngay.split('-').reverse().join('/')}`].filter(Boolean).join(', '))), h('div', { class: 'hang' }, h('button', { onclick: () => layLai(x.muc) }, 'Lấy lại')))), h('div', { class: 'hang' }, h('button', { class: 'nguy', onclick: xoaHan }, 'Xoá hẳn tất cả…'), h('span', { class: 'mo nho' }, 'Xoá hẳn rồi thì không lấy lại được.')))));
 }
 let lanVe = 0; const moRong = {};
 /** Khối mở ra xem thêm; nhớ trạng thái mở qua các lần vẽ lại trong lúc đang kiểm. */
@@ -88,19 +124,26 @@ const veCt = thu(async () => {
   $('ctten').textContent = x.ten ?? n.ten;
   thay('ct',
     h('section', {}, h('div', { class: 'kl ' + cau[0] }, cau[1]), h('p', { class: 'mo' }, cau[2]), n.loi.map((s) => h('p', { class: 'hong' }, hoa(s))), n.canhBao.map((s) => h('p', { class: 'luu_y' }, s)),
-      h('div', { class: 'hang' }, nap ? h('button', { class: 'chinh', onclick: () => mo('nap') }, 'Nạp vào máy…') : !chan && !dang && (!q || q.cu) && h('button', { class: 'chinh', onclick: () => kiemDinh(x.id) }, q ? 'Kiểm lại' : 'Kiểm thử'), !chan && h('button', { onclick: () => { mo('ao'); batAo(x.id); } }, 'Chạy trên máy ảo')),
+      h('div', { class: 'hang' }, nap ? h('button', { class: 'chinh', onclick: () => caiVao(kho.find((y) => y.id === x.id) ?? x) }, 'Cài vào máy') : !chan && !dang && (!q || q.cu) && h('button', { class: 'chinh', onclick: () => kiemDinh(x.id) }, q ? 'Kiểm lại' : 'Kiểm thử'), !chan && h('button', { onclick: () => { mo('ao'); batAo(x.id); } }, 'Chạy trên máy ảo')),
       dang && h('div', { class: 'dai', role: 'img', 'aria-label': `Đã xong ${da.length} trên ${q.tong} phép thử` }, sap.map((m) => h('i', { class: m.ket })), Array.from({ length: Math.max(0, q.tong - da.length) }, () => h('i')))),
     vuong.length > 0 && h('section', {}, h('h3', {}, q.ket === 'hong' ? 'Chỗ hỏng và lưu ý' : 'Cần đọc'), vuong.map(phep)),
     dat.length > 0 && xemThem('dat', `${dat.length} phép thử đạt`, dat.map(phep)),
     xemThem('tin', 'Thông tin tệp', h('dl', {}, dong('Tệp', n.ten), dong('Dung lượng', mb(n.coTep)), dong('Loại', n.loai), u && dong('Firmware', `${ten(u)} ${u.phienBan}`), u && dong('Dựng lúc', u.luc), u && dong('Ngăn chứa', n.soNgan >= 2 ? 'hai ngăn, có đường quay về' : 'một ngăn'), u && dong('Còn trống', mb(Math.max(0, u.conTrong))))),
-    !dang && (boDuoc(x) || (q && !q.cu && !chan)) && h('section', { class: 'hang' }, q && !q.cu && !chan && h('button', { onclick: () => kiemDinh(x.id) }, 'Kiểm lại'), boDuoc(x) && h('button', { onclick: () => hoi('Bỏ firmware này?', `${x.ten} chuyển vào thư mục _Delete, chưa xoá hẳn.`, 'Bỏ', thu(async () => { await gui('/api/bo', { id: x.id }); dongNgan(); taiKho(); })) }, 'Bỏ khỏi thư viện')));
+    !dang && (boDuoc(x) || (q && !q.cu && !chan)) && h('section', { class: 'hang' }, q && !q.cu && !chan && h('button', { onclick: () => kiemDinh(x.id) }, 'Kiểm lại'), boDuoc(x) && h('button', { onclick: () => xoaFw(kho.find((y) => y.id === x.id) ?? x) }, icon('i_xoa'), 'Xoá khỏi kho')));
 });
-const them = thu(async (f) => { if (!f) return; bao(`Đang đọc ${f.name}…`); const r = await gui('/api/them', { ten: f.name }, f); chonBan(r.id); $('ct').replaceChildren(); moNgan('chitiet'); await taiKho(); bao(''); });
-$('tep').onchange = (e) => { them(e.target.files[0]); e.target.value = ''; };
+/** Thêm một hay nhiều firmware: thẻ mới nháy viền để thấy ngay nó nằm đâu. */
+const them = thu(async (ds) => {
+  const f = [...ds].filter((x) => /\.(bin|zip)$/i.test(x.name)); if (!f.length) return bao('Chỉ nhận firmware dạng .bin hoặc .zip'); const id = [];
+  for (const x of f) { bao(`Đang thêm ${x.name}…`); id.push((await gui('/api/them', { ten: x.name }, x)).id); }
+  chonBan(id[0]); await taiKho(); const moi = kho.filter((x) => id.includes(x.id)), chan = moi.filter((x) => x.chan);
+  for (const x of moi) document.querySelector(`[data-fw="${x.id}"]`)?.classList.add('moi'); document.querySelector('.thefw.moi')?.scrollIntoView({ block: 'center' });
+  bao(chan.length ? `${chan[0].ten} không dùng được cho máy này, bấm vào thẻ để xem lý do` : moi.length > 1 ? `Đã thêm ${moi.length} firmware` : `Đã thêm ${moi[0]?.ten ?? f[0].name}. Bấm Kiểm thử trước khi cài vào máy.`);
+});
+$('tep').onchange = (e) => { them(e.target.files); e.target.value = ''; };
 const vungTha = () => $(tab === 'doi' ? 'thadoi' : tab === 'ao' ? (ngan === 'tepthu' ? 'thathu' : 'may_ve') : 'tha'), thoiTha = () => { for (const i of ['tha', 'thadoi', 'thathu', 'may_ve']) $(i).classList.remove('vao'); };
 addEventListener('dragover', (e) => { e.preventDefault(); vungTha().classList.add('vao'); }); addEventListener('dragleave', thoiTha);
 // Thả ở phần nào thì phần đó nhận; còn lại đoán theo loại tệp: .bin là firmware, thứ khác thì đem đổi.
-addEventListener('drop', (e) => { e.preventDefault(); thoiTha(); const f = e.dataTransfer.files[0]; if (!f) return; if (tab === 'ao' && f.type.startsWith('image/')) return xemMau(f); if (/\.lua$/i.test(f.name) || (tab === 'ao' && /\.(bin|zip)$/i.test(f.name))) { if (tab !== 'ao') mo('ao'); return nhanThu([...e.dataTransfer.files]); } if (/\.bin$/i.test(f.name) || (tab === 'fw' && /\.zip$/i.test(f.name))) { mo('fw'); return them(f); } mo('doi'); thaVao(e.dataTransfer); });
+addEventListener('drop', (e) => { e.preventDefault(); thoiTha(); const f = e.dataTransfer.files[0]; if (!f) return; if (tab === 'ao' && f.type.startsWith('image/')) return xemMau(f); if (/\.lua$/i.test(f.name) || (tab === 'ao' && /\.(bin|zip)$/i.test(f.name))) { if (tab !== 'ao') mo('ao'); return nhanThu([...e.dataTransfer.files]); } if (/\.bin$/i.test(f.name) || (tab === 'fw' && /\.zip$/i.test(f.name))) { mo('fw'); return them(e.dataTransfer.files); } mo('doi'); thaVao(e.dataTransfer); });
 
 // ---------------------------------------------------------------- đổi tệp
 const doiO = { noi: 'ao', giu_doc: '0', anh: 'Anh', gop: '1', fps: '5', ...JSON.parse(localStorage.doi ?? '{}') }, DUOI_ANH = /\.(jpe?g|png|webp|gif|bmp|tiff?|heic|heif|avif|jp2|jfif)$/i, NOI = { ao: 'thẻ của máy ảo', the: 'thẻ nhớ', thu_muc: 'thư mục trên máy tính' };
@@ -170,7 +213,7 @@ const hoiMay = async () => {
   const c = may.cong.length, v = may.viec; $('usb').firstChild.className = 'cham' + (c ? ' co' : may.loiCong ? ' loi' : '');
   $('usb').lastChild.textContent = v && !v.xong ? `Đang ${v.ten.toLowerCase()} ${Math.round((v.phan ?? 0) * 100)}%` : c ? `Máy đang cắm (${may.cong[0]})` : { khong_tra_loi: 'Có thiết bị USB không trả lời', o_dia: 'Máy đang ở chế độ ổ đĩa' }[may.loiCong] ?? 'Chưa cắm máy';
   if (sauDo && v?.xong && v.luc !== sauDo.luc) { const f = sauDo.tiep; sauDo = null; if (v.ma === 0) f(); }
-  if (PHAN_MAY.includes(tab)) veMay();
+  if (PHAN_MAY.includes(tab)) veMay(); if (tab === 'fw') veKho();
 };
 const DUNG = 'Trong lúc làm, màn hình của máy sẽ đứng im. Đừng rút cáp.', XU_LY = ['Bấm phím Nguồn để máy thức và hiện màn hình chính.', 'Rút cáp, chờ vài giây rồi cắm lại trong lúc máy đang thức.', 'Đổi sang cáp khác có truyền dữ liệu, cắm thẳng vào máy tính, không qua bộ chia.', 'Vẫn không được thì sang phần Cứu máy.'];
 const lucSao = (s) => s.replace(/^Sao lưu /, 'lúc '), tomViec = (t, y, ...n) => h('div', { class: 'viec' }, h('div', {}, h('h2', {}, t), h('p', { class: 'mo' }, y)), h('div', { class: 'hang' }, n));
@@ -287,7 +330,7 @@ function ve() { const s0 = mau ?? anh; if (!s0) return; const d = im.data, r = 1
 let kieuAo = localStorage.kieuao === 'chip' ? 'chip' : 'nhanh';
 /** Chỉ firmware của mình có simulator nên mới có hai cách chạy; firmware khác luôn chạy đúng chip. */
 function veKieu() { const x = kho.find((y) => y.id === $('aochon').value), k = bat && may.ao ? may.ao.kieu : x?.nhanh ? kieuAo : 'chip'; document.body.dataset.kieu = k; $('kieuao').hidden = !x?.nhanh; for (const b of document.querySelectorAll('#kieuao button')) b.setAttribute('aria-pressed', b.dataset.v === k); }
-function chonAo() { const id = may.ao?.id ?? chon; thay('aochon', ...kho.filter((y) => !y.chan).map((y) => h('option', { value: y.id, selected: y.id === id }, `${NHOM[y.loai]}: ${y.ten}`))); veKieu(); }
+function chonAo() { const id = may.ao?.id ?? chon; thay('aochon', ...kho.filter((y) => !y.chan).map((y) => h('option', { value: y.id, selected: y.id === id }, laBanTot(y) ? `${hoTen(y.duAn, y.phienBan)} (${y.ten})` : `${NHOM[y.loai]}: ${y.ten}`))); veKieu(); }
 const batAo = thu(async (id) => { if (!id) return; bat = false; $('tb').textContent = 'Đang bật…'; $('tb').className = 'mo'; let k; try { await tatTho(); k = await gui('/api/ao/mo', { id, kieu: kieuAo }); if (k.kieu === 'chip') await batTho(id); } catch (e) { $('tb').textContent = 'Không bật được'; if (k) { may.ao = null; await gui('/api/ao/tat').catch(() => {}); } throw e; } may.ao = { id, ten: k.ten, kieu: k.kieu }; chon = localStorage.chon = id; v = -1; bat = true; tat = false; boMau(); $('aochon').value = id; veKieu(); $('pin').onchange(); });
 for (const b of document.querySelectorAll('#kieuao button')) b.onclick = () => { if (b.getAttribute('aria-pressed') === 'true') return; kieuAo = localStorage.kieuao = b.dataset.v; if (bat) batAo($('aochon').value); else veKieu(); };
 $('mothe').onclick = thu(() => gui('/api/ao/mo-the'));
@@ -396,13 +439,13 @@ const nhanThu = thu(async (ds) => {
   kho = await goi('/api/thu-vien'); chonAo(); const x = kho.find((y) => y.id === cuoi.id); if (x?.chan) { chonBan(x.id); mo('fw'); moNgan('chitiet'); return veCt(); } bao(''); luaDang = null; await batAo(cuoi.id); veThu();
 });
 /** Đưa công cụ vào máy thật. Thử hỏng thì nói trước, còn chép hay không là do người dùng. */
-const vaoMay = (x) => { const lam = thu(async () => { const r = await gui('/api/thu/vao-may', { ten: x.tep }); hienHop(h('h2', {}, r.thay ? `Đã thay ${x.ten} trong máy` : `Đã chép ${x.ten} vào máy`), h('p', {}, `Công cụ nằm ở ${r.o}\\CongCu. Rút ổ an toàn, bấm Home trên máy rồi mở mục Công cụ là thấy.`), h('div', { class: 'hang' }, nutDong())); }); if (x.kiem?.ket === 'hong') hoi('Công cụ này đang có lỗi', `${x.kiem.y[0][1]} Vẫn chép vào máy?`, 'Vẫn chép', lam); else lam(); };
+const vaoMay = (x) => { const lam = thu(async () => { const r = await gui('/api/thu/vao-may', { ten: x.tep }); hienHop(h('h2', {}, r.thay ? `Đã thay ${x.ten} trong máy` : `Đã chép ${x.ten} vào máy`), h('p', {}, `Công cụ nằm ở ${r.o}\\${r.noi}. Rút ổ an toàn, bấm Home trên máy rồi mở mục Công cụ là thấy.`), h('div', { class: 'hang' }, nutDong())); }); if (x.kiem?.ket === 'hong') hoi('Công cụ này đang có lỗi', `${x.kiem.y[0][1]} Vẫn chép vào máy?`, 'Vẫn chép', lam); else lam(); };
 function veThu() {
   if (ngan !== 'tepthu') return; const fw = kho.filter((x) => x.loai === 'tai_ve'), dau = JSON.stringify([khoThu, fw, luaDang, dangThu, tuNap, bat, may.ao?.id]); if (dau === thuCu) return; thuCu = dau;
   $('noithu').textContent = khoThu.noi; $('noigoc').hidden = khoThu.macDinh; $('tunap').checked = tuNap;
-  thay('luads', khoThu.lua.map((x) => { const k = x.kiem, cho = dangThu === x.tep; return h('div', { class: 'tepthu' + (bat && luaDang?.tep === x.tep ? ' dangmo' : '') }, h('div', {}, h('b', {}, x.ten), h('small', { class: 'mo' }, [x.phu, x.tep !== x.ten + '.lua' && x.tep].filter(Boolean).join(', '))), h('div', { class: 'hang' }, h('button', { onclick: () => chayLua(x.tep) }, 'Chạy'), h('button', { disabled: !!dangThu, title: 'Mở trong một máy ảo riêng, bấm ngẫu nhiên khoảng 30 giây để tìm lỗi', onclick: () => kiemLua(x.tep) }, cho ? 'Đang thử…' : 'Thử lỗi'), h('button', { title: 'Chép vào thư mục CongCu trên thẻ nhớ của máy thật', onclick: () => vaoMay(x) }, 'Chép vào máy'), h('button', { class: 'chu', title: 'Bỏ khỏi danh sách', 'aria-label': `Bỏ ${x.ten}`, onclick: () => hoi('Bỏ công cụ này?', `Tệp ${x.tep} chuyển vào thư mục _Delete của dự án, chưa xoá hẳn.`, 'Bỏ', thu(async () => { await gui('/api/thu/bo', { ten: x.tep }); if (luaDang?.tep === x.tep) luaDang = null; taiThu(); })) }, '×')),
+  thay('luads', khoThu.lua.map((x) => { const k = x.kiem, cho = dangThu === x.tep; return h('div', { class: 'tepthu' + (bat && luaDang?.tep === x.tep ? ' dangmo' : '') }, h('div', {}, h('b', {}, x.ten), h('small', { class: 'mo' }, [x.phu, x.tep !== x.ten + '.lua' && x.tep].filter(Boolean).join(', '))), h('div', { class: 'hang' }, h('button', { onclick: () => chayLua(x.tep) }, 'Chạy'), h('button', { disabled: !!dangThu, title: 'Mở trong một máy ảo riêng, bấm ngẫu nhiên khoảng 30 giây để tìm lỗi', onclick: () => kiemLua(x.tep) }, cho ? 'Đang thử…' : 'Thử lỗi'), h('button', { title: 'Chép vào thẻ nhớ của máy thật', onclick: () => vaoMay(x) }, 'Chép vào máy'), h('button', { class: 'chu', title: 'Bỏ khỏi danh sách', 'aria-label': `Bỏ ${x.ten}`, onclick: () => hoi('Bỏ công cụ này?', `Tệp ${x.tep} chuyển vào thư mục _Delete của dự án, chưa xoá hẳn.`, 'Bỏ', thu(async () => { await gui('/api/thu/bo', { ten: x.tep }); if (luaDang?.tep === x.tep) luaDang = null; taiThu(); })) }, '×')),
     k && !cho && h('div', { class: 'rong' }, k.y.map((v) => h('p', { class: 'nho ' + v[0] }, v[1])))); }), !khoThu.lua.length && h('p', { class: 'mo nho' }, 'Chưa có công cụ nào.'));
-  thay('fwds', fw.map((x) => h('div', { class: 'tepthu' + (bat && may.ao?.id === x.id ? ' dangmo' : '') }, h('div', {}, h('b', {}, x.ten), h('small', { class: x.chan ? 'hong' : 'mo' }, x.chan ? 'Không chạy được trên máy này' : [ten(x), x.phienBan].filter(Boolean).join(' '))), h('div', { class: 'hang' }, !x.chan && h('button', { onclick: () => { luaDang = null; batAo(x.id); } }, 'Chạy'), h('button', { onclick: () => { chonBan(x.id); mo('fw'); moNgan('chitiet'); veCt(); } }, 'Xem')))), !fw.length && h('p', { class: 'mo nho' }, 'Chưa có firmware nào thả vào.'));
+  thay('fwds', fw.map((x) => h('div', { class: 'tepthu' + (bat && may.ao?.id === x.id ? ' dangmo' : '') }, h('div', {}, h('b', {}, x.ten), h('small', { class: x.chan ? 'hong' : 'mo' }, x.chan ? 'Không chạy được trên máy này' : [ten(x), x.phienBan].filter(Boolean).join(' '))), h('div', { class: 'hang' }, !x.chan && h('button', { onclick: () => { luaDang = null; batAo(x.id); } }, 'Chạy'), h('button', { onclick: () => { chonBan(x.id); mo('fw'); moNgan('chitiet'); veCt(); } }, 'Xem'), h('button', { class: 'chu', title: 'Xoá khỏi kho, lấy lại được', 'aria-label': `Xoá ${x.ten}`, disabled: x.dangKiem, onclick: () => xoaFw(x) }, '×')))), !fw.length && h('p', { class: 'mo nho' }, 'Chưa có firmware nào thả vào.'));
 }
 $('tepthuo').onchange = (e) => { nhanThu([...e.target.files]); e.target.value = ''; }; $('tunap').onchange = () => { tuNap = $('tunap').checked; localStorage.tunap = tuNap ? 1 : 0; };
 $('donthu').onclick = donBan;
@@ -413,6 +456,6 @@ setInterval(() => { if (tab === 'ao') taiThu(); }, 1500);
 window.moChay = async (p) => { const m = /^#?chay(?:=(\d+))?$/.exec(p); if (!m) return; mo('ao'); kieuAo = localStorage.kieuao = 'nhanh'; await batAo((m[1] ? kho.find((x) => x.ten === `Bản tốt ${m[1]}`) : kho.find((x) => x.nhanh) ?? kho[0])?.id); };
 bo(); (async () => {
   const cu = location.hash; await hoiMay(); if (may.ao?.kieu === 'chip') { await gui('/api/ao/tat').catch(() => {}); may.ao = null; } if (may.ao) bat = true;
-  try { kho = await goi('/api/thu-vien'); if (!dangChon()) chon = kho[0]?.id ?? ''; const u = await goi('/api/ung-dung'); $('banung').textContent = `Phiên bản ${u.phienBan}`; } catch { /* hiện ở lần sau */ }
+  try { kho = await goi('/api/thu-vien'); if (!dangChon()) chon = kho[0]?.id ?? ''; const u = await goi('/api/ung-dung'); $('banung').textContent = `Phiên bản ${u.phienBan}`; const thieu = !!(await goi('/api/doi')).thieu; for (const b of document.querySelectorAll('nav [data-tab="doi"]')) b.hidden = thieu; } catch { /* hiện ở lần sau */ }
   doan($('pin')); $('pin').oninput = () => { doan($('pin')); $('pv').textContent = $('pin').value + '%'; }; mo(PHAN.includes(cu.slice(1)) ? cu.slice(1) : 'ao'); layViec(); await moChay(cu);
 })();

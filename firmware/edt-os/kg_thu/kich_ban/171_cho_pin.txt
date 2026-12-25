@@ -1,0 +1,67 @@
+# màn chờ hỏi mã PIN: đặt ở Cài đặt; Home, vuốt, bấm Nguồn đều không lách được; sai thì hỏi lại, đúng thì mở; bỏ mặc thì về màn chờ
+bam Cài đặt
+man caidat
+bam Màn chờ và khoá
+man tccho
+thay Chạm màn không mở
+bam Mã PIN
+nghi 400
+thay Quên mã
+bam Đặt mã PIN
+man mapin
+bam 1
+bam 2
+bam 3
+bam 4
+nghi 300
+bam 1
+bam 2
+bam 3
+bam 4
+nghi 600
+thay Từ giờ mở máy phải nhập mã PIN
+nghi 2200
+chup caidat
+phim HOME:900
+man nha
+phim POWER
+man cho
+nghi 500
+phim POWER
+man mapin
+chup hoi
+vuot! 340,4,340,500
+nghi 500
+thay Nhập mã PIN
+phim HOME:900
+man cho
+nghi 400
+phim POWER
+man mapin
+phim POWER
+man cho
+nghi 400
+phim POWER
+man mapin
+bam 9
+bam 9
+bam 9
+bam 9
+nghi 400
+thay còn 4 lần
+phim HOME
+man cho
+nghi 2600
+phim POWER
+man mapin
+nghi 21500
+man cho
+nghi 400
+phim POWER
+man mapin
+bam 1
+bam 2
+bam 3
+bam 4
+man nha
+thay Cài đặt

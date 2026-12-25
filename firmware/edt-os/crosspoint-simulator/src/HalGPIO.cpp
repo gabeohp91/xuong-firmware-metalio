@@ -617,6 +617,27 @@ bool textFound(SyntheticEvent &event, unsigned long now) {
   return false;
 }
 
+bool isPressEdge(SyntheticAction action) {
+  return action == SyntheticAction::KeyDown ||
+         action == SyntheticAction::CoverDown ||
+         action == SyntheticAction::TouchDown ||
+         action == SyntheticAction::HomeDown;
+}
+
+bool isReleaseEdge(SyntheticAction action) {
+  return action == SyntheticAction::KeyUp ||
+         action == SyntheticAction::CoverUp ||
+         action == SyntheticAction::TouchUp ||
+         action == SyntheticAction::HomeUp;
+}
+
+// The firmware looks at the keys once per frame. On a busy PC a frame can be
+// late enough to cover a press and its release, and the firmware would never
+// see that press. The release, and everything after it, then waits for the next
+// frame; the time limit covers code that polls in a loop of its own.
+bool syntheticPressThisFrame = false;
+unsigned long syntheticPressAt = 0;
+
 void processSyntheticEvents() {
   initializeSyntheticEvents();
   const unsigned long now = millis();
@@ -632,6 +653,13 @@ void processSyntheticEvents() {
     if (event.action == SyntheticAction::FindText) {
       event.handled = textFound(event, now);
       continue;
+    }
+    if (syntheticPressThisFrame && isReleaseEdge(event.action) &&
+        SDL_GetTicks() - syntheticPressAt < 250)
+      break;
+    if (isPressEdge(event.action)) {
+      syntheticPressThisFrame = true;
+      syntheticPressAt = SDL_GetTicks();
     }
     event.handled = true;
     switch (event.action) {
@@ -849,6 +877,7 @@ static void clearButtonState() {
   touchState = {};
   pinch = {};
   bridgeEdgeThisFrame = false;
+  syntheticPressThisFrame = false;
   activeSwipe = nullptr;
   homeKeyDown = false;
   homeKeyPressedThisFrame = false;
@@ -937,6 +966,7 @@ void HalGPIO::beginFrame() {
   capacitivePagePressedThisFrame = false;
   pinch.thisFrame = false;
   bridgeEdgeThisFrame = false;
+  syntheticPressThisFrame = false;
   touchState.pressedThisFrame = false;
   touchState.releasedThisFrame = false;
   touchState.activityThisFrame = false;

@@ -1,0 +1,18 @@
+# mức Bền: Wi-Fi nghỉ sau 30 giây không dùng, không tự dậy; qua màn chờ thì nối lại
+#the .may/caidat.json={"wifi":true,"mucPin":2,"ngu":10}
+#the .may/sim_bimat.json={"wifi":"[{\"s\":\"Simulator WiFi (fake)\",\"p\":\"\"}]"}
+cho! MANG.*tu noi: xong
+nghi 33000
+log MANG.*tu tat Wi-Fi
+vuot 340,4,340,500
+man nhanh
+thay Đang nghỉ
+chup nhanh
+phim HOME
+man nha
+phim POWER
+man cho
+nghi 500
+phim POWER
+man nha
+cho! MANG.*tu noi: xong

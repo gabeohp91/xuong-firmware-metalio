@@ -16,21 +16,18 @@ nghi 500
 chup giay
 bam Cài đặt
 man caidat
-bam Màn chờ
+bam Màn chờ và khoá
 man tccho
 nghi 700
 chup cho1
 phim NEXT
-nghi 700
-phim NEXT
 nghi 900
+thay Sáu cuốn mới đọc
 chup cho3
 phim NEXT
 nghi 900
+thay Mã và chữ
 chup cho4
-bam Dùng kiểu này
-nghi 500
-thay Đang dùng
 phim HOME:900
 man nha
 phim POWER

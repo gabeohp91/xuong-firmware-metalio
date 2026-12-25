@@ -32,5 +32,5 @@ def main():
         print(f.name, flush=True)
         try: doi(f, ra, o.doc, max(1, min(10, o.fps)))
         except (subprocess.CalledProcessError, ValueError, OSError) as e: loi += 1; print("  LỖI:", e)
-    print(f"Tệp nằm ở {ra}. Chép vào thư mục Nghe trên thẻ nhớ, rồi mở mục Nghe."); return 1 if loi else 0
+    print(f"Tệp nằm ở {ra}. Chép vào thư mục Nghe/Phim trên thẻ nhớ, rồi mở mục Nghe."); return 1 if loi else 0
 if __name__ == "__main__": sys.exit(main())

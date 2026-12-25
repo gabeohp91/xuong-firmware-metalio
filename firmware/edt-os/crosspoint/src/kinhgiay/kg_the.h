@@ -24,11 +24,17 @@ struct CaiDat {
   int sang = 4, am = 6, loa = 5; bool denToi = true, denKhuya = true, denSang = true;
   // phím Menu: sáu ô, và việc làm khi giữ phím (mã trong kg_man_menu.cpp)
   std::string menuO = "doctiep,thecc,tinh,lich,den,sachman", menuGiu = "nghe";
+  std::string oNhanh = "wifi,bt,nhantep,xoay,den,sachman";  // sáu ô ở Cài đặt nhanh, mã trong kg_man_nhanh.cpp
+  int xoay = 0;                  // hướng màn: 0 dọc, 1 ngang, 2 dọc ngược, 3 ngang ngược
+  bool bt = false;               // Bluetooth: tự nối lại tai nghe dùng gần nhất
   bool homeLui = true;           // bấm phím Home: lùi một bước, giữ mới về màn chính; tắt thì bấm là về thẳng màn chính
   std::string doiDv = "0,6,1";   // Đổi đơn vị: nhóm, từ, sang
   std::string ghimCho;           // công cụ ghim lên màn chờ: "lua:" cùng tên tệp, hoặc "lich", "troi"; rỗng là không ghim
   // nguồn, mạng
-  int ngu = 5, tatMay = 2, mucTieu = 45;
+  int ngu = 5, tatSau = 15, mucTieu = 45;  // phút không chạm thì ra màn chờ; phút ở màn chờ thì tắt hẳn
+  int mucPin = 1;                // 0 nhanh, 1 cân bằng, 2 bền: xem MUC_PIN trong kg_chinh.cpp
+  int moCho = 0;                 // mở máy từ màn chờ: 0 phím Nguồn, 1 phím Nguồn rồi mã PIN, 2 chạm hay phím nào cũng được
+  std::string moLai;             // cuốn đang mở lúc máy tắt, bật lên thì mở tiếp
   // màn hình và phản hồi khi bấm
   int sachMoi = 6;               // tự quét sạch sau chừng ấy lần đổi màn, 0 là không tự làm
   int tocDo = 0;                 // 0 nét: đổi lớn dùng sóng 16 mức; 1 nhanh: hiện trước bằng sóng ngắn rồi làm mịn sau
@@ -138,7 +144,15 @@ uint32_t maTep(Nguon& ng);
 void taoThuMuc();
 void nhatKy(const std::string& s);
 
-extern const char* TRUYEN; extern const char* TAILIEU; extern const char* NGHE; extern const char* THENHANH; extern const char* ANH_;
+extern const char* TRUYEN; extern const char* TAILIEU; extern const char* NGHE; extern const char* THENHANH; extern const char* ANH_; extern const char* CAITHEM;
+// Nơi để tệp trên thẻ. Màn Tệp, trang gửi tệp qua Wi-Fi và Xưởng firmware cùng theo một bảng này.
+struct NoiDe { const char *ma, *duong, *ten, *phu, *duoi; bool bo; };   // duoi: đuôi nhận được; bo: có thể thêm một tầng thư mục (bộ, cuốn, nhóm)
+extern const NoiDe NOI_DE[]; extern const int SO_NOI_DE;
+const NoiDe* noiDe(const std::string& ma);
+const NoiDe* noiChoTep(const std::string& ten, bool coBo);              // tự xếp theo đuôi tệp; rỗng là máy không dùng được
+bool nhanDuoi(const NoiDe& n, const std::string& ten);
+std::string tenNoi(const std::string& duong);                            // "/Nghe/Nhac" thành "Nghe / Nhạc", phần của người dùng giữ nguyên
+bool laKhoLe(const std::string& tm);                                     // thư mục mà mỗi tệp nằm thẳng trong đó là một mục riêng
 extern const char* PHONG_; extern const char* TUDIEN; extern const char* MAY_;
 
 }  // namespace kg

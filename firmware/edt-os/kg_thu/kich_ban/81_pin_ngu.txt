@@ -1,19 +1,19 @@
 # chỉnh giờ ngủ, bật tắt lịch đèn, tự vào màn chờ sau một phút
 bam Cài đặt
 man caidat
-bam Pin và ngủ
+bam Pin
 man pin
 bam Khuya: mờ
 nghi 400
-cham 100,530
+cham 100,686
 nghi 300
-cham 100,530
+cham 100,686
 nghi 300
-cham 100,530
+cham 100,686
 nghi 300
-cham 100,530
+cham 100,686
 nghi 300
-cham 590,664
+cham 590,810
 nghi 400
 chup pin
 phim HOME:900

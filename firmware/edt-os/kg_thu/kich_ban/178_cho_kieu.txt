@@ -1,0 +1,37 @@
+# màn chờ và khoá: chạm một hình là đổi kiểu ngay, đi qua cả bốn kiểu, bật tắt từng mục, xem thử
+bam Cài đặt
+man caidat
+bam Màn chờ và khoá
+man tccho
+nghi 3000
+chup k1
+cham 264,330
+nghi 1200
+chup k2
+cham 420,330
+nghi 1200
+chup k3
+cham 575,330
+nghi 1200
+thay Mã và chữ
+chup k4
+cham 591,140
+man cho
+nghi 700
+chup lich
+cham 340,600
+man tccho
+cham 110,330
+nghi 900
+cham 591,140
+man cho
+nghi 700
+chup bia
+cham 340,600
+man tccho
+cham 420,330
+nghi 900
+cham 591,140
+man cho
+nghi 700
+chup ghep

@@ -6,9 +6,9 @@ Bản đầy đủ có hình và video: https://github.com/gabeohp91/xuong-firmw
    Mở phần Giả lập, bấm Bật. Chuột thay ngón tay, các phím trên vỏ máy bấm được.
 
 2. NẠP EDT-OS VÀO MÁY
-   a. Sang phần Kiểm thử, chọn bản EDT-OS, bấm Kiểm thử. Chờ vài phút.
+   a. Mở Kho firmware, ở thẻ EDT-OS bấm Kiểm thử. Chờ vài phút.
    b. Cắm máy bằng cáp USB-C có truyền dữ liệu. Góc dưới bên trái báo "Máy đang cắm".
-   c. Sang phần Nạp. Bấm nút to màu cam, làm theo lời hỏi: Đọc máy, Sao lưu trước, Nạp vào máy.
+   c. Trên thẻ đó bấm Cài vào máy. Bấm nút to màu cam, làm theo lời hỏi: Đọc máy, Sao lưu trước, Nạp vào máy.
    d. Trong lúc làm, màn hình của máy đứng im. Đừng rút cáp.
    Lần đầu nạp từ firmware khác: cài đặt lưu trong máy sẽ mất, sách trên thẻ nhớ không đổi.
    Các lần sau: bản mới vào ngăn trống, bản đang chạy giữ nguyên để quay về.
@@ -26,7 +26,12 @@ Bản đầy đủ có hình và video: https://github.com/gabeohp91/xuong-firmw
    Mở phần Cứu máy và làm từ trên xuống. Cách nhanh nhất không cần cáp: tắt máy, giữ phím Giảm rồi bật máy, giữ tiếp 3 giây.
 
 DỮ LIỆU NẰM Ở ĐÂU
-   %LOCALAPPDATA%\XuongFirmware (bản sao lưu ở 1_input\sao_luu_may). Gỡ ứng dụng thì được hỏi riêng về thư mục này.
+   Bản cài đặt: %LOCALAPPDATA%\XuongFirmware. Gỡ ứng dụng thì được hỏi riêng về thư mục này.
+   Bản chạy thẳng (portable): thư mục "Xuong firmware - du lieu" cạnh tệp chạy. Chuyển máy thì chép cả hai.
+   Bản sao lưu máy nằm ở 1_input\sao_luu_may trong thư mục đó. Nên chép thêm một bản ra chỗ khác.
 
-CHƯA DÙNG ĐƯỢC TRONG BỘ CÀI NÀY
-   Phần Đổi tệp cần thêm bộ công cụ của người phát triển. Sách EPUB, TXT, PDF, truyện CBZ, nhạc MP3 thì chép thẳng vào thẻ nhớ, không cần đổi.
+MÁY TÍNH CẦN GÌ
+   Windows 10 (1809) trở lên, loại 64-bit, và WebView2 của Microsoft (Windows 11 có sẵn). Không cần cài gì thêm.
+
+CHÉP SÁCH, TRUYỆN, NHẠC
+   Sách EPUB, TXT, PDF, truyện CBZ, nhạc MP3 thì chép thẳng vào thẻ nhớ, không cần đổi.

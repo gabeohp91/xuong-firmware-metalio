@@ -24,9 +24,11 @@ nghi 300
 go song_que
 bam Xong
 nghi 800
+phim NEXT
+nghi 800
 thay song que.jpg
 chup doiten
-bam Chọn nhiều
+cham 92,1127
 nghi 400
 bam song que.jpg
 nghi 400

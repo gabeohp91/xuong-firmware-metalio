@@ -8,6 +8,8 @@ use std::time::Duration;
 
 /// Dòng simulator in ra khi nhận lệnh mở công cụ; bản cất trước 1.5.0 không có.
 const MO_DUOC: &[u8] = b"[SIM] mo cong cu";
+/// EDT-OS từ 1.7 đọc công cụ trong CaiThem; bản cũ hơn chỉ đọc CongCu ở gốc thẻ. Nhận theo chuỗi có trong tệp chạy.
+const CHO_MOI: &[u8] = b"/CaiThem/CongCu";
 const SO_LUOT: usize = 48;
 
 fn la_lua(ten: &str) -> bool { ten.to_lowercase().ends_with(".lua") }
@@ -73,29 +75,33 @@ impl Xuong {
         let b = std::fs::read(self.tep_lua(ten)?)?;
         let Some((g, o, trong, _)) = crate::kem::o_the() else { return loi(409, CHUA_THAY_THE) };
         if trong < b.len() as u64 + (1 << 20) { return loi(409, "Thẻ nhớ đã đầy"); }
-        let d = g.join("CongCu");
+        // EDT-OS từ 1.7 để công cụ trong CaiThem; thẻ chưa có thư mục đó là của bản cũ.
+        let d = if g.join("CaiThem").is_dir() { g.join("CaiThem").join("CongCu") } else { g.join("CongCu") };
         std::fs::create_dir_all(&d)?;
         let f = d.join(ten);
         let da_co = f.exists();
         { use std::io::Write; let mut h = std::fs::File::create(&f)?; h.write_all(&b)?; h.sync_all()?; }
         if std::fs::read(&f)? != b { return loi(500, "Chép xong đọc lại không khớp, thử lại lần nữa"); }
-        Ok(json!({ "o": o, "thay": da_co }))
+        Ok(json!({ "o": o, "noi": d.strip_prefix(&g).unwrap_or(&d), "thay": da_co }))
     }
 
+    fn cho_cong_cu(&self, exe: &std::path::Path) -> &'static str { if self.co_chuoi(exe, CHO_MOI) { "CaiThem/CongCu" } else { "CongCu" } }
     /// Chép công cụ vào thẻ của máy ảo rồi bảo máy ảo mở. `mo` là máy ảo có tự mở được không.
     pub async fn chay_lua(self: &Arc<Self>, ten: &str, vao_chip: bool) -> Kq<Value> {
         let (s, t) = (self.clone(), ten.to_string());
         let nhanh = self.ao.lock().await.as_ref().and_then(|a| a.nhanh.clone());
         let co = chan(move || {
             let b = std::fs::read(s.tep_lua(&t)?)?;
-            if vao_chip { s.the_cho_chip()?; crate::kem::chep_vao_the(&s.the_chip(), "CongCu", &t, &b)?; return Ok(false); }
+            if vao_chip { s.the_cho_chip()?; crate::kem::chep_vao_the(&s.the_chip(), "CongCu", &t, &b)?; return Ok(None); }
             s.nap_the_nhanh()?;
-            let d = s.the_nhanh().join("CongCu");
+            let exe = s.lam.join(r"chay_nhanh\program.exe");
+            let cho = s.cho_cong_cu(&exe);
+            let d = s.the_nhanh().join(cho);
             std::fs::create_dir_all(&d)?;
             std::fs::write(d.join(&t), &b)?;
-            Ok(s.co_chuoi(&s.lam.join(r"chay_nhanh\program.exe"), MO_DUOC))
+            Ok(s.co_chuoi(&exe, MO_DUOC).then(|| format!("/{cho}/{t}")))
         }).await?;
-        let mo = match nhanh { Some(a) if co => a.mo_cong_cu(ten).await, _ => false };
+        let mo = match (nhanh, co) { (Some(a), Some(duong)) => a.mo_cong_cu(&duong).await, _ => false };
         Ok(json!({ "mo": mo }))
     }
 
@@ -103,18 +109,19 @@ impl Xuong {
     pub async fn kiem_lua(self: &Arc<Self>, ten: &str) -> Kq<Value> {
         let _mot = self.lam_lua.lock().await;
         let (s, t) = (self.clone(), ten.to_string());
-        let (exe, the, khoa_kq) = chan(move || {
+        let (exe, the, duong, khoa_kq) = chan(move || {
             let f = s.tep_lua(&t)?;
             let exe = s.nguon().into_iter().filter_map(|x| x.nhanh).find(|e| s.co_chuoi(e, MO_DUOC)).ok_or(Loi(409, "Cần EDT-OS 1.5.0 trở lên trong thư viện để thử công cụ".into()))?;
             let (d, the) = (s.lam.join("thu_lua"), s.lam.join(r"thu_lua\the"));
             let _ = std::fs::remove_dir_all(&the);
-            std::fs::create_dir_all(the.join("CongCu"))?;
-            std::fs::copy(&f, the.join("CongCu").join(&t))?;
+            let cho = s.cho_cong_cu(&exe);
+            std::fs::create_dir_all(the.join(cho))?;
+            std::fs::copy(&f, the.join(cho).join(&t))?;
             crate::xuong::chep_simulator(&exe, &d)?;
-            Ok((d.join("program.exe"), the, format!("{t}{}", mtime_ms(&std::fs::metadata(&f)?))))
+            Ok((d.join("program.exe"), the, format!("/{cho}/{t}"), format!("{t}{}", mtime_ms(&std::fs::metadata(&f)?))))
         }).await?;
         let a = AoNhanh::mo(exe, the).await?;
-        let r = thu_mot(&a, ten).await;
+        let r = thu_mot(&a, &duong).await;
         a.dong().await;
         khoa(&self.kiem_lua).insert(khoa_kq, r.clone());
         Ok(r)
@@ -122,12 +129,12 @@ impl Xuong {
 }
 
 async fn ngu(ms: u64) { tokio::time::sleep(Duration::from_millis(ms)).await }
-async fn thu_mot(a: &Arc<AoNhanh>, ten: &str) -> Value {
+async fn thu_mot(a: &Arc<AoNhanh>, duong: &str) -> Value {
     let mut y: Vec<Value> = vec![];
     let ket = |k: &str, s: String| json!([k, s]);
     let loi_lua = |a: &AoNhanh| a.log_het().lines().rev().find_map(|d| d.split_once("[LUA] ").map(|x| x.1.split_once(": ").map_or(x.1, |y| y.1).trim().to_string()));
     let xong = |y: Vec<Value>| { let k = ["hong", "luu_y", "dat"].into_iter().find(|k| y.iter().any(|v| v[0] == *k)).unwrap_or("dat"); json!({ "ket": k, "y": y }) };
-    if !a.mo_cong_cu(ten).await { y.push(ket("hong", "Máy ảo không mở được".into())); return xong(y); }
+    if !a.mo_cong_cu(duong).await { y.push(ket("hong", "Máy ảo không mở được".into())); return xong(y); }
     ngu(2500).await;
     if let Some(l) = loi_lua(a) { y.push(ket("hong", format!("Vừa mở đã lỗi. {l}"))); return xong(y); }
     // Không ai bấm mà màn cứ vẽ lại: giấy điện tử sẽ chớp liên tục và hao pin. Đồng hồ sang phút mới thì được một lần.
@@ -141,7 +148,7 @@ async fn thu_mot(a: &Arc<AoNhanh>, ten: &str) -> Value {
     let (mut da, mut hinh) = (0, a.so_khung());
     let mut doi = 0;
     for i in 0..SO_LUOT {
-        if i % 12 == 11 { a.mo_cong_cu(ten).await; ngu(700).await; }   // lỡ thoát ra ngoài thì vào lại; cũng là thử mở lại với dữ liệu đã lưu
+        if i % 12 == 11 { a.mo_cong_cu(duong).await; ngu(700).await; }   // lỡ thoát ra ngoài thì vào lại; cũng là thử mở lại với dữ liệu đã lưu
         let ngon = |d: Value| json!({ "lenh": "cham", "diem": d });
         match ng(10) {
             0 => { let p = ["truoc", "sau"][ng(2) as usize]; let x = if p == "truoc" { 200 } else { 300 }; a.lenh(&ngon(json!([{ "x": x, "y": 1600 }]))).await; ngu(90).await; a.lenh(&ngon(json!([]))).await; }

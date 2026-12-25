@@ -1,14 +1,18 @@
 #include "kg_loa.h"
+#include "kg_bt.h"
 
 #include <Arduino.h>
 #include <Logging.h>
 
 #include <algorithm>
 #include <cstring>
+#include <mutex>
+#include <vector>
 
 #ifdef SIMULATOR
 #include <HalStorage.h>
 #include <SimBridge.h>
+#include <ctime>
 
 // Bản mô phỏng: ghi tiếng ra tệp WAV trên thẻ ảo, đúng nhịp thời gian thật; micro đọc /.may/tam/sim_mic.wav.
 namespace kg::loa {
@@ -18,6 +22,7 @@ uint32_t n = 0;
 bool dangMo = false;
 unsigned long goc = 0;
 uint64_t khungPhat = 0;
+int cheDo = 1;  // chế độ chip giả: 1 loa máy, 2 tai nghe
 void dauWav(uint32_t byte) {
   uint8_t h[44] = {'R','I','F','F',0,0,0,0,'W','A','V','E','f','m','t',' ',16,0,0,0,1,0,2,0};
   const auto p32 = [&](int i, uint32_t v) { for (int k = 0; k < 4; ++k) h[i + k] = uint8_t(v >> (8 * k)); };
@@ -25,14 +30,16 @@ void dauWav(uint32_t byte) {
   ra.seek(0); ra.write(h, 44); ra.seek(44 + byte);
 }
 }  // namespace
-bool mo(std::string*) {
+bool mo(std::string* loi) {
   if (dangMo) return true;
+  if (bt::ban()) { if (loi) *loi = "Đang nối tai nghe, chờ vài giây rồi phát lại"; return false; }
+  if (!bt::daNoi()) cheDo = 1;
   if (!Storage.openFileForWrite("LOA", "/.may/tam/sim_loa.wav", ra)) return false;
   n = 0; dauWav(0); dangMo = true; goc = millis(); khungPhat = 0;
   return true;
 }
 void tat() { if (dangMo) { dauWav(n); ra.close(); dangMo = false; LOG_INF("LOA", "da ghi %u byte", unsigned(n)); } }
-void congSuat(bool m) { if (m) { goc = millis(); khungPhat = 0; } }
+void congSuat(bool m) { if (m) { goc = millis(); khungPhat = 0; LOG_INF("LOA", "tieng ra %s", cheDo == 2 ? "tai nghe" : "loa may"); } }
 int ghi(const int16_t* d, int k, int c) {
   if (!dangMo) return 0;
   int16_t b[512];
@@ -45,7 +52,20 @@ int ghi(const int16_t* d, int k, int c) {
 bool thuMo(std::string* loi) { if (Storage.exists("/.may/tam/sim_mic.wav") && Storage.openFileForRead("LOA", "/.may/tam/sim_mic.wav", vao)) { vao.seek(44); return true; } if (loi) *loi = "Không thấy micro"; return false; }
 int thu(int16_t* r, int m) { delay(m * 1000 / TAN_SO); const int k = vao.read(r, m * 2); return k > 0 ? k / 2 : 0; }
 void thuTat() { vao.close(); }
+void quenCheDo() {}
 bool sanSang() { return dangMo; }
+// Chip giả: thấy ba thiết bị, thiết bị tên có chữ "xa" thì không nối được. Tệp /.may/tam/sim_bt_ngat.txt làm tai nghe tự ngắt; thêm sim_bt_khiphat.txt thì chỉ ngắt sau hai giây phát.
+bool cheDoChip(int m, std::string*) { delay(300); if (dangMo) LOG_ERR("LOA", "chip gia: doi che do khi duong tieng dang mo"); cheDo = m; LOG_INF("LOA", "chip gia: che do %d", m); return true; }
+int lenhChip(const char* l, uint32_t, const std::function<int(const std::string&)>& f) {
+  const std::string s = l; LOG_INF("LOA", "chip gia: %.12s", l);
+  std::vector<std::string> d;
+  if (s == "AT+INQUIRING") d = {"INQUIRING START", "AT+BT:0000000000A1Tai nghe thử", "AT+BT:0000000000B2Loa phòng khách", "AT+BT:0000000000C3Tai nghe ở xa", "INQ COMPLETE"};
+  else if (!s.compare(0, 11, "AT+CONNECT=")) d = {"CONNECTING", s.find("C3") != std::string::npos ? "CONNECT TIMEOUT" : "CONNECT SUCCESS"};
+  else if (s == "AT+DISCONNECT=1") d = {"REMOTE DISCON"}; else if (s == "AT+FACT=1") d = {"FACT SUCCESS"};
+  for (const auto& x : d) { delay(400); if (const int k = f(x)) return k; }
+  return 0;
+}
+int ngheChip(const std::function<int(const std::string&)>& f) { const char* t = "/.may/tam/sim_bt_ngat.txt"; if (!Storage.exists(t) || (Storage.exists("/.may/tam/sim_bt_khiphat.txt") && (!dangMo || khungPhat < TAN_SO * 2))) return 0; Storage.remove(t); return f("REMOTE DISCON"); }
 }  // namespace kg::loa
 
 #else
@@ -59,32 +79,41 @@ constexpr gpio_num_t BCLK = GPIO_NUM_42, WS = GPIO_NUM_43, DOUT = GPIO_NUM_44, D
 constexpr int UART_TX = 39, UART_RX = 38;
 HardwareSerial uart(2);
 i2s_chan_handle_t tx = nullptr, rx = nullptr;
-bool txOn = false, rxOn = false, cheDo = false, uartOn = false;
+bool txOn = false, rxOn = false, uartOn = false;
+int cheDo = 0;               // chế độ chip đã nhận: 0 chưa biết, 1 loa máy, 2 tai nghe
+std::mutex duong;            // mỗi lúc một bên ra lệnh
+std::string doDang;          // dòng chip gửi còn dở giữa hai lần đọc
 
-// Chờ chip trả lời một dòng có chữ mong đợi.
-bool choDap(const char* mong, uint32_t ms) {
-  char d[96]; size_t k = 0;
+// Đọc các dòng chip gửi. Tên và địa chỉ tai nghe không ghi vào nhật ký.
+int docDong(uint32_t ms, const std::function<int(const std::string&)>& f) {
   const uint32_t het = millis() + ms;
-  while (int32_t(het - millis()) > 0) {
+  do {
     while (uart.available()) {
       const int c = uart.read();
-      if (c == '\r' || c == '\n') { d[k] = 0; if (k) LOG_DBG("LOA", "BH1098G: %s", d); if (std::strstr(d, mong)) return true; if (std::strstr(d, "ERROR") || std::strstr(d, "FAIL")) return false; k = 0; }
-      else if (c >= 32 && c < 127 && k + 1 < sizeof(d)) d[k++] = char(c);
+      if (c == '\r' || c == '\n') {
+        if (doDang.empty()) continue;
+        std::string d; d.swap(doDang);
+        LOG_DBG("LOA", "BH1098G: %s", d.compare(0, 6, "AT+BT:") ? d.c_str() : "AT+BT: ...");
+        if (const int k = f(d)) return k;
+      } else if (c >= 32 && c != 127 && doDang.size() < 95) doDang += char(c);
     }
-    delay(10);
-  }
-  return false;
+    if (ms) delay(10);
+  } while (int32_t(het - millis()) > 0);
+  return 0;
 }
-bool datCheDo() {
-  if (cheDo) return true;
+void gui(const char* s) { uart.print(s); uart.print("\r\n"); uart.flush(); }
+bool datCheDo(int m) {
+  if (cheDo == m) return true;
   if (!uartOn) { uart.begin(115200, SERIAL_8N1, UART_RX, UART_TX); uartOn = true; }
+  cheDo = 0;
+  const std::string mong = "SET MODE " + std::to_string(m);
   for (int lan = 0; lan < 3; ++lan) {
     while (uart.available()) uart.read();
-    uart.print("AT+RX=2\r\n"); uart.flush();
+    gui(m == 2 ? "AT+TX=1" : "AT+RX=2");
     delay(700);
     while (uart.available()) uart.read();
-    uart.print("AT+MODE=1\r\n"); uart.flush();
-    if (choDap("SET MODE 1", 1500)) return cheDo = true;
+    doDang.clear(); gui(m == 2 ? "AT+MODE=2" : "AT+MODE=1");
+    if (docDong(1500, [&](const std::string& d) { return d.find(mong) != std::string::npos ? 1 : d.find("ERROR") != std::string::npos || d.find("FAIL") != std::string::npos ? 2 : 0; }) == 1) { cheDo = m; return true; }
     LOG_ERR("LOA", "chip am thanh khong dap, lan %d", lan + 1);
     delay(500);
   }
@@ -113,13 +142,15 @@ bool moI2s() {
 bool mo(std::string* loi) {
   if (tx) return true;
   if (!freeink::metalioplus::ensureBooted()) { if (loi) *loi = "Mạch nguồn không trả lời"; return false; }
+  if (bt::ban()) { if (loi) *loi = "Đang nối tai nghe, chờ vài giây rồi phát lại"; return false; }
   congSuat(false);
-  if (!datCheDo()) { if (loi) *loi = "Chip loa không trả lời"; return false; }
+  if (!bt::daNoi()) { std::lock_guard<std::mutex> g(duong); if (!datCheDo(1)) { if (loi) *loi = "Chip loa không trả lời"; return false; } }
   if (!moI2s()) { if (loi) *loi = "Không mở được đường tiếng"; return false; }
   return true;
 }
 void tat() { congSuat(false); huyI2s(); }
-void congSuat(bool m) { freeink::metalioplus::setOutput(freeink::metalioplus::PIN_AMP_ENABLE, m); }
+void quenCheDo() { std::lock_guard<std::mutex> g(duong); cheDo = 0; }
+void congSuat(bool m) { freeink::metalioplus::setOutput(freeink::metalioplus::PIN_AMP_ENABLE, m && !bt::daNoi()); }
 int ghi(const int16_t* d, int k, int c) {
   if (!tx) return 0;
   int32_t b[256];
@@ -160,5 +191,14 @@ int thu(int16_t* r, int m) {
 }
 void thuTat() { if (rxOn) { i2s_channel_disable(rx); rxOn = false; } }
 bool sanSang() { return tx != nullptr; }
+bool cheDoChip(int m, std::string* loi) {
+  std::lock_guard<std::mutex> g(duong);
+  if (!freeink::metalioplus::ensureBooted()) { if (loi) *loi = "Mạch nguồn không trả lời"; return false; }
+  if (datCheDo(m)) return true;
+  if (loi) *loi = "Chip âm thanh không trả lời";
+  return false;
+}
+int lenhChip(const char* l, uint32_t ms, const std::function<int(const std::string&)>& f) { std::lock_guard<std::mutex> g(duong); doDang.clear(); gui(l); return docDong(ms, f); }
+int ngheChip(const std::function<int(const std::string&)>& f) { std::unique_lock<std::mutex> g(duong, std::try_to_lock); return g && uartOn ? docDong(0, f) : 0; }
 }  // namespace kg::loa
 #endif

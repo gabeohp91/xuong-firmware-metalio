@@ -1,0 +1,15 @@
+# tai nghe tự ngắt (hết pin, ra xa): máy báo và đưa tiếng về loa trong, không kẹt
+#the .may/tam/sim_bt_ngat.txt=1
+bam Cài đặt
+man caidat
+bam Kết nối
+man ketnoi
+bam Bluetooth
+man bluetooth
+nghi 500
+bam Tìm tai nghe
+nghi 5000
+bam Tai nghe thử
+nghi 9000
+khong Đã nối, tiếng ra tai nghe
+chup sau

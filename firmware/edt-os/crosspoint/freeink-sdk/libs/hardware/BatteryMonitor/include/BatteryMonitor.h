@@ -64,6 +64,10 @@ public:
     // Read the battery voltage in millivolts (accounts for divider)
     uint16_t readMillivolts() const;
 
+    // Average battery current from an I2C gauge, in mA: negative while
+    // discharging. False when the board has no gauge or the read failed.
+    bool readCurrentMa(int& mA) const;
+
     // Read the battery voltage in volts (accounts for divider)
     double readVolts() const;
 

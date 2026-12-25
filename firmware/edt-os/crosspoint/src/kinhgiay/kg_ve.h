@@ -12,6 +12,10 @@ enum Canh : uint8_t { TRAI, GIUA, PHAI };
 
 bool moVe();                    // cấp bộ nhớ khung
 uint8_t* khung();               // RONG*CAO byte
+void datHuong(int h);           // 0 dọc, 1 ngang, 2 dọc ngược, 3 ngang ngược; đổi khổ thì khung thành trắng
+int huongMan();
+O raDoc(const O& o);            // ô trong khung đang vẽ, tính ra toạ độ lúc cầm dọc
+void tuDoc(int px, int py, int& x, int& y);  // điểm chạm lúc cầm dọc sang khung đang vẽ
 void datCat(const O& o);        // vùng được vẽ
 void boCat();
 O vungCat();

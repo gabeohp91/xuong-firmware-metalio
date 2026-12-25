@@ -2,9 +2,11 @@
 #the .may/caidat.json={"kieuCho":4,"qrCho":"/TheNhanh/2 Wi-Fi nhà.txt","co":64}
 bam Cài đặt
 man caidat
-thay Tờ lịch và mã
 thay 64
 chup caidat
+bam Màn chờ và khoá
+man tccho
+thay Mã và chữ
 phim POWER
 man cho
 nghi 600

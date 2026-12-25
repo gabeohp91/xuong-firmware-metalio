@@ -72,7 +72,9 @@ void huyNen() {                                    // có việc cần mạng ng
   if (buocNen != N_NGHI) buocNen = N_NGHI;
 }
 }  // namespace
-void hoanNoi(unsigned long ms) { hong = 0; lanToi = millis() + ms; }
+static bool nghi = false;  // lâu không dùng nên tắt sóng, tới lúc cần mới nối lại
+bool dangNghi() { return nghi && cd.wifi && !dangNoi(); }
+void hoanNoi(unsigned long ms) { hong = 0; nghi = false; lanToi = millis() + ms; }
 bool coTroiMoi() { const bool c = tinMoi; tinMoi = false; return c; }
 
 bool dangNoi() { return WiFi.getMode() != WIFI_OFF && WiFi.status() == WL_CONNECTED; }
@@ -408,18 +410,39 @@ bool traTu(const std::string& tu, const std::string& cau, std::string& nghia, st
 }
 
 // ---------------------------------------------------------------- nhận tệp
+// Trang gửi tệp: mỗi thư mục trên thẻ là một ô, lấy từ bảng NOI_DE qua /muc nên luôn khớp với máy.
 static const char TRANG_WEB[] = R"HTML(<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gửi tệp vào máy đọc sách</title>
-<style>body{font:18px/1.5 system-ui,sans-serif;max-width:640px;margin:0 auto;padding:24px;color:#111}h1{font-size:28px;margin:0 0 8px}#o{display:block;border:3px dashed #111;border-radius:20px;padding:48px 16px;text-align:center;margin:20px 0;cursor:pointer}#o.k{background:#111;color:#fff}input[type=file]{display:none}select,input[type=text]{font:inherit;padding:10px 12px;border:2px solid #111;border-radius:10px;width:100%;box-sizing:border-box;margin:4px 0 14px}li{margin:8px 0;overflow-wrap:anywhere}progress{width:100%;height:14px}ul{padding-left:0;list-style:none}</style>
-<h1>Gửi tệp vào máy đọc sách</h1><p>Giữ màn Nhận tệp mở trên máy tới khi gửi xong.</p>
-<label>Loại tệp<select id="l"><option value="">Tự xếp theo đuôi tệp</option><option value="Anh">Ảnh, hình nền</option><option value="TheNhanh">Thẻ nhanh</option><option value="RiengTu">Thẻ riêng tư (khoá bằng PIN)</option></select></label>
-<label>Tên bộ truyện hoặc sách nói (không bắt buộc)<input type="text" id="b" maxlength="80"></label>
-<label id="o">Thả tệp vào đây, hoặc bấm để chọn<input type="file" id="f" multiple></label><ul id="d"></ul>
-<script>const o=document.getElementById('o'),f=document.getElementById('f'),d=document.getElementById('d');let h=[],c=0;
+<style>*{box-sizing:border-box}body{font:17px/1.45 system-ui,sans-serif;max-width:860px;margin:0 auto;padding:20px;color:#111;background:#fff}h1{font-size:26px;margin:0}h2{font-size:17px;margin:22px 0 8px}p{margin:4px 0;color:#444}
+#m{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}#m button{font:inherit;text-align:left;border:2px solid #111;border-radius:14px;background:#fff;color:#111;padding:10px 12px;cursor:pointer;min-height:88px}#m b{display:block}#m small{display:block;color:#555;font-size:13.5px;overflow-wrap:anywhere}#m .c{background:#111;color:#fff}#m .c small{color:#ddd}#m button.k{outline:4px solid #888}
+#o{display:block;border:3px dashed #111;border-radius:18px;padding:34px 16px;text-align:center;margin:14px 0;cursor:pointer}#o.k{background:#111;color:#fff}input[type=file]{display:none}input[type=text]{font:inherit;padding:10px 12px;border:2px solid #111;border-radius:10px;width:100%;margin:4px 0}li{margin:8px 0;overflow-wrap:anywhere}progress{width:100%;height:14px}ul{padding-left:0;list-style:none}.l{color:#a00}</style>
+<h1>Gửi tệp vào máy đọc sách</h1><p>Giữ màn Nhận tệp mở trên máy tới khi gửi xong. <span id="t"></span></p>
+<h2>1. Chọn nơi để trên thẻ nhớ</h2><div id="m"></div>
+<div id="g" hidden><h2 id="gn">Thư mục con (không bắt buộc)</h2><input type="text" id="b" maxlength="80" list="dl" placeholder="Bỏ trống thì để ngay trong thư mục"><datalist id="dl"></datalist></div>
+<h2>2. Gửi tệp</h2><label id="o"><span id="on">Thả tệp vào đây, hoặc bấm để chọn</span><input type="file" id="f" multiple></label><ul id="d"></ul>
+<script>const $=i=>document.getElementById(i),o=$('o'),f=$('f');let M=[],x=null,h=[],c=0;
+const TU={ma:'',ten:'Tự xếp theo loại tệp',phu:'Máy tự chọn thư mục đúng',hien:'',bo:1,con:[],duoi:''};
+function chon(m){x=m;[...$('m').children].forEach((e,i)=>e.className=M[i]===m?'c':'');$('g').hidden=!m.bo;$('b').value='';$('gn').textContent=m.ma=='Truyen'?'Tên bộ truyện (không bắt buộc)':m.ma=='SachNoi'?'Tên cuốn (không bắt buộc)':m.ma==''?'Tên bộ truyện hoặc sách nói (không bắt buộc)':'Thư mục con (không bắt buộc)';
+$('dl').replaceChildren(...m.con.map(t=>{const e=document.createElement('option');e.value=t;return e}));f.accept=m.duoi?m.duoi.split(' ').map(t=>'.'+t).join(','):'';$('on').textContent='Thả tệp vào đây, hoặc bấm để chọn. Nơi để: '+(m.hien||'tự xếp')}
+fetch('/muc').then(r=>r.json()).then(j=>{$('t').textContent=j.trong?'Thẻ còn '+j.trong+'.':'';M=[TU,...j.muc];$('m').replaceChildren(...M.map(m=>{const e=document.createElement('button');e.type='button';for(const[t,v]of[['b',m.ten],['small',m.phu],['small',m.hien]])if(v){const y=document.createElement(t);y.textContent=v;e.append(y)}
+e.onclick=()=>chon(m);e.ondragover=v=>{v.preventDefault();e.classList.add('k')};e.ondragleave=()=>e.classList.remove('k');e.ondrop=v=>{v.preventDefault();chon(m);them(v.dataTransfer.files)};return e}));chon(TU)});
 o.ondragover=e=>{e.preventDefault();o.className='k'};o.ondragleave=()=>o.className='';o.ondrop=e=>{e.preventDefault();o.className='';them(e.dataTransfer.files)};f.onchange=()=>{them(f.files);f.value=''};
-function them(x){for(const t of x){const li=document.createElement('li');li.textContent=t.name+' ';const p=document.createElement('progress');p.max=100;p.value=0;li.append(p);d.append(li);h.push([t,li,p])}chay()}
-function chay(){if(c||!h.length)return;c=1;const[t,li,p]=h.shift(),r=new XMLHttpRequest(),q=new FormData();q.append('tep',t,t.name);r.upload.onprogress=e=>p.value=e.loaded/e.total*100;
-r.onloadend=()=>{p.remove();li.append(r.status==200?'— xong':'— lỗi: '+(r.responseText||'mất kết nối'));c=0;chay()};
-r.open('POST','/tai?co='+t.size+'&l='+encodeURIComponent(document.getElementById('l').value)+'&b='+encodeURIComponent(document.getElementById('b').value));r.send(q)}</script></html>)HTML";
+function them(v){const m=x||TU,b=m.bo?$('b').value:'';for(const t of v){const li=document.createElement('li');li.textContent=t.name+' ';const p=document.createElement('progress');p.max=100;p.value=0;li.append(p);$('d').prepend(li);h.push([t,li,p,m.ma,b])}chay()}
+function chay(){if(c||!h.length)return;c=1;const[t,li,p,l,b]=h.shift(),r=new XMLHttpRequest(),q=new FormData();q.append('tep',t,t.name);r.upload.onprogress=e=>p.value=e.loaded/e.total*100;
+r.onloadend=()=>{p.remove();const ok=r.status==200;li.className=ok?'':'l';li.append(ok?'— đã vào '+r.responseText:'— lỗi: '+(r.responseText||'mất kết nối'));c=0;chay()};
+r.open('POST','/tai?co='+t.size+'&l='+encodeURIComponent(l)+'&b='+encodeURIComponent(b));r.send(q)}</script></html>)HTML";
+static bool noiConCuaMay(const std::string& d) { for (int i = 0; i < SO_NOI_DE; ++i) if (d == NOI_DE[i].duong) return true; return false; }
+static std::string bangNoi() {
+  JsonDocument j; uint64_t t = 0, d = 0; if (theDung(t, d)) j["trong"] = coVN(t > d ? t - d : 0);
+  JsonArray a = j["muc"].to<JsonArray>();
+  for (int i = 0; i < SO_NOI_DE; ++i) {
+    const NoiDe& n = NOI_DE[i]; JsonObject o = a.add<JsonObject>();
+    o["ma"] = n.ma; o["ten"] = n.ten; o["phu"] = n.phu; o["duoi"] = n.duoi; o["bo"] = n.bo; o["hien"] = n.duong[1] == '.' ? "" : n.duong + 1;
+    JsonArray c = o["con"].to<JsonArray>(); if (!n.bo) continue;
+    std::vector<MucTM> v; lietKe(n.duong, v, 300); std::sort(v.begin(), v.end(), [](const MucTM& x, const MucTM& y) { return xepTuNhien(x.ten, y.ten); });
+    int k = 0; for (const auto& m : v) if (m.thuMuc && m.ten[0] != '.' && !noiConCuaMay(std::string(n.duong) + "/" + m.ten) && !biKhoa(std::string(n.duong) + "/" + m.ten) && k++ < 60) c.add(m.ten);   // tên bộ đã khoá không lộ ra trang
+  }
+  std::string s; serializeJson(j, s); return s;
+}
 static HalFile tepNhan;
 static std::string duongNhan, loiNhan_;
 static std::string sachTen(std::string s) {
@@ -437,21 +460,11 @@ static void nhanTep() {
   if (u.status == UPLOAD_FILE_START) {
     loiNhan_.clear();
     const std::string t = sachTen(u.filename.c_str()), lo = web->arg("l").c_str(), b = sachTen(web->arg("b").c_str());
-    const Loai l = loaiTep(t);
-    std::string d;
-    if (lo == "Anh" || lo == "TheNhanh") d = "/" + lo; else if (lo == "RiengTu") d = "/TheNhanh/RiengTu";
-    else if (l == L_CBZ) d = std::string(TRUYEN) + (b.empty() ? "" : "/" + b);
-    else if (l == L_MP3 || l == L_WAV || l == L_PHIM) d = std::string(NGHE) + (b.empty() ? "" : "/" + b);
-    else if (l == L_EPUB || l == L_PDF || l == L_DOCX || l == L_TXT) d = TAILIEU;
-    else if (l == L_ANH) d = ANH_;
-    else if (l == L_PHONG) d = PHONG_;
-    else if (t.size() > 5 && t.substr(t.size() - 5) == ".vtts") d = "/.may/giong";
-    else if (t.size() > 4 && t.substr(t.size() - 4) == ".lua") d = "/CongCu";
-    else if (t.size() > 4 && (t.substr(t.size() - 4) == ".ifo" || t.substr(t.size() - 4) == ".idx" || t.substr(t.size() - 3) == ".dz" || t.substr(t.size() - 5) == ".dict")) d = TUDIEN;
-    else if (t.size() > 4 && t.substr(t.size() - 4) == ".bin") d = "/.may/capnhat";
-    Nhan n; n.ten = t; n.tong = uint32_t(strtoul(web->arg("co").c_str(), nullptr, 10));
-    if (t.empty() || d.empty()) { loiNhan_ = "Máy chưa đọc được loại tệp này"; n.hong = true; }
-    else if ((lo == "TheNhanh" && l != L_ANH && l != L_TXT) || ((lo == "Anh" || lo == "RiengTu") && l != L_ANH)) { loiNhan_ = "Mục này chỉ nhận ảnh JPG, PNG" + std::string(lo == "TheNhanh" ? " hoặc TXT" : ""); n.hong = true; }
+    const NoiDe* n0 = lo.empty() ? noiChoTep(t, !b.empty()) : noiDe(lo); std::string d;
+    if (n0) { d = n0->duong; if (n0->bo && !b.empty()) d += "/" + b; }
+    Nhan n; n.ten = t; n.den = d; n.tong = uint32_t(strtoul(web->arg("co").c_str(), nullptr, 10));
+    if (t.empty() || !n0) { loiNhan_ = "Máy chưa đọc được loại tệp này"; n.hong = true; }
+    else if (!nhanDuoi(*n0, t)) { std::string s = n0->duoi; for (size_t i = 0; (i = s.find(' ', i)) != std::string::npos; i += 2) s.replace(i, 1, ", "); loiNhan_ = std::string("Mục ") + n0->ten + " chỉ nhận " + s; n.hong = true; }
     else {
       if (!Storage.exists(d.c_str())) Storage.mkdir(d.c_str());
       duongNhan = d + "/" + t;
@@ -483,7 +496,8 @@ bool moNhan(std::string& loi) {
   if (!noiSan(&loi)) return false;
   web.reset(new WebServer(80));
   web->on("/", HTTP_GET, [] { web->send_P(200, "text/html; charset=utf-8", TRANG_WEB, sizeof(TRANG_WEB) - 1); });
-  web->on("/tai", HTTP_POST, [] { if (loiNhan_.empty()) web->send(200, "text/plain; charset=utf-8", "xong"); else web->send(400, "text/plain; charset=utf-8", loiNhan_.c_str()); }, nhanTep);
+  web->on("/muc", HTTP_GET, [] { banDung(); web->send(200, "application/json; charset=utf-8", bangNoi().c_str()); });
+  web->on("/tai", HTTP_POST, [] { if (loiNhan_.empty()) web->send(200, "text/plain; charset=utf-8", dsNhan.empty() ? "máy" : kg::tenNoi(dsNhan[0].den).c_str()); else web->send(400, "text/plain; charset=utf-8", loiNhan_.c_str()); }, nhanTep);
   web->onNotFound([] { web->send(404, "text/plain; charset=utf-8", "Không có trang này"); });
   web->begin();
   if (!MDNS.begin("metalio")) LOG_ERR("MANG", "mDNS hong");
@@ -496,6 +510,7 @@ std::string diaChi() { return dangNoi() ? std::string(WiFi.localIP().toString().
 
 static struct { std::string duong; Loai loai = L_KHAC; ChoDoc c; } cho_;
 // Wi-Fi đang bật thì tự nối mạng đã lưu: lúc mở máy, lúc thức dậy, lúc rớt mạng. Đồng hồ mất giờ thì cũng tự nối một lần để lấy giờ rồi tắt.
+bool conHen() { return cd.wifi && cd.sync && !cho_.duong.empty() && !hong; }
 static void nhipNoi() {
   nhipGio();
   const unsigned long nay = millis();
@@ -509,10 +524,11 @@ static void nhipNoi() {
   switch (buocNen) {
     case N_NGHI: {
       if (daGio && nay - lucGio > 6 * 3600000ul) { daGio = false; daXinGio = false; }  // sáu giờ lấy lại một lần
-      if (dangNoi()) { if (!daGio && daXinGio && nay - lucXin > 120000ul && !hopGio) daXinGio = false;  // hỏi hụt thì hai phút sau hỏi lại
+      if (dangNoi()) { nghi = false; if (!daGio && daXinGio && nay - lucXin > 120000ul && !hopGio) daXinGio = false;  // hỏi hụt thì hai phút sau hỏi lại
         if (!daGio && !daXinGio) { daXinGio = true; hoiHttp = false; lucXin = nay; halClock.startNtp(); toiNen(N_GIO, 25000); } return; }
       daXinGio = false;
-      if (ngu() || long(nay - lanToi) < 0 || nhanRoi() < 1200 || manBan()) return;
+      if (nghi && !(ngu() && conHen())) return;  // đang nghỉ thì chỉ dậy để gửi chỗ đọc, lúc máy vào màn chờ
+      if ((ngu() && !conHen()) || long(nay - lanToi) < 0 || nhanRoi() < 1200 || manBan()) return;
       chiLayGio = !cd.wifi;
       if (chiLayGio && (homNay().co || hong > 1)) { lanToi = nay + 60000; return; }
       if (docLuu().empty()) { lanToi = nay + 60000; return; }
@@ -552,7 +568,8 @@ void nhip() {
   if (!web) { nhipNoi(); nhipTroi(); }
   if (!cho_.duong.empty() && nhanRoi() > 2500) guiHen();
   if (web) { web->handleClient(); banDung(); return; }
-  if (!cd.wifi && WiFi.getMode() != WIFI_OFF && millis() - lucDung > 120000) { LOG_INF("MANG", "tu tat Wi-Fi"); tatWifi(); }
+  const unsigned long han = ngu() ? 3000 : cd.wifi ? MUC_PIN[cd.mucPin].wifi * 1000ul : 120000;
+  if (han && WiFi.getMode() != WIFI_OFF && buocNen == N_NGHI && !hopTroi && (cho_.duong.empty() || !dangNoi()) && millis() - lucDung > han) { LOG_INF("MANG", "tu tat Wi-Fi"); tatWifi(); nghi = cd.wifi; }
 }
 
 // ---------------------------------------------------------------- đồng bộ chỗ đọc theo KOReader

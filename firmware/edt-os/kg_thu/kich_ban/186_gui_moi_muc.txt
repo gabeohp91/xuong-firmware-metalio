@@ -1,0 +1,26 @@
+# gửi tệp vào từng mục của trang web: vào đúng thư mục, tự chọn nơi khi không chọn mục, sai loại thì từ chối
+#the .may/sim_bimat.json={"wifi":"[{\"s\":\"Simulator WiFi (fake)\",\"p\":\"\"}]"}
+#gui Nghe/Nhac/Lời chào.wav|SachNoi|Cuốn mới
+#gui Nghe/Nhac/Lời chào.wav|Nhac|
+#gui phim/Phim ngang.avi|Phim|
+#gui Anh/Ảnh vuông.png|ManCho|
+#gui Anh/Ảnh vuông.png|HinhNen|
+#gui CaiThem/CongCu/Sudoku.lua||
+#gui CaiThem/Phong/Bitter-Regular.ttf|Nhac|
+bam Cài đặt
+man caidat
+bam Kết nối
+man ketnoi
+bam Nhận tệp
+man tai
+nghi 9000
+chup nhan
+bam Xong, tắt Wi-Fi
+nghi 1500
+log gui 400 Bitter-Regular.ttf
+#tep ^Nghe/SachNoi/Cuốn mới/Lời chào.wav$
+#tep ^Nghe/Nhac/Lời chào \(2\).wav$
+#tep ^Nghe/Phim/Phim ngang.avi$
+#tep ^Anh/ManCho/Ảnh vuông.png$
+#tep ^Anh/HinhNen/Ảnh vuông.png$
+#tep ^CaiThem/CongCu/Sudoku \(2\).lua$

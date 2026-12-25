@@ -1,0 +1,41 @@
+# đang tạm dừng mà tắt Bluetooth: bài còn đó, bấm phát ngay lúc chip đang đổi chế độ thì vẫn ra loa máy, không báo lỗi
+bam Cài đặt
+man caidat
+bam Kết nối
+nghi 600
+bam Bluetooth
+man bluetooth
+nghi 500
+bam Tìm tai nghe
+nghi 5000
+bam Tai nghe thử
+nghi 4500
+thay Đã nối, tiếng ra tai nghe
+phim HOME:900
+man nha
+bam Nghe
+man khonghe
+nghi 500
+bam Bến sông đêm
+man chuong
+bam Người lái đò
+man nghe
+nghi 1500
+log tieng ra tai nghe
+cham 342,874
+nghi 600
+thay Dừng,
+vuot 340,10,340,500
+man nhanh
+nghi 400
+bam Bluetooth
+nghi 200
+phim HOME
+man nghe
+thay Dừng,
+cham! 342,874
+cho LOA.*tieng ra loa may
+nghi 600
+khong chờ vài giây
+khong Dừng,
+chup sau

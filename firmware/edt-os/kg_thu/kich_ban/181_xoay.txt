@@ -1,0 +1,11 @@
+# xoay màn: dọc ngược mọi màn, ngang chỉ khi đọc; đổi trong Cài đặt nhanh
+vuot 340,10,340,500
+man nhanh
+nghi 400
+giu Xoay màn
+man chonmot
+nghi 400
+chup chon
+bam Dọc ngược
+nghi 2500
+chup nguoc

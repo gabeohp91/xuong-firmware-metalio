@@ -1,5 +1,33 @@
 # Nhật ký thay đổi · Xưởng firmware
 
+## 1.2.0 — 2026-12-25
+
+### Thêm
+- Bản chạy thẳng `XuongFirmware-1.2.0-portable.exe`: một tệp, mở là dùng, không cần cài. Dữ liệu nằm trong thư mục `Xuong firmware - du lieu` cạnh tệp đó.
+- Máy thiếu WebView2 của Microsoft thì ứng dụng báo rõ và mở trang tải, thay vì im lặng không lên.
+- Kho firmware, thay cho Kiểm thử: thêm, kiểm thử, cài vào máy và xoá firmware ở cùng một màn.
+- Hai ngăn trong máy hiện ngay đầu màn: bản đang chạy và bản để quay về, có nút Chạy bản này.
+- Mỗi firmware là một thẻ có ảnh màn hình, tình trạng kiểm thử và các nút Kiểm thử, Cài vào máy, Chạy thử, Xoá.
+- Thêm nhiều tệp `.bin`, `.zip` một lúc.
+- Mục Đã xoá: lấy lại được từng bản, hoặc xoá hẳn. Vừa xoá xong thì có nút Lấy lại ngay ở dòng báo.
+- Xoá được firmware ngay trong ngăn Tệp thử của Giả lập.
+
+### Thay đổi
+- Phần Đổi tệp chỉ hiện khi máy có bộ công cụ đi cùng.
+- Danh sách chọn ở Giả lập ghi tên và số bản, ví dụ `EDT-OS 1.7.1 (Bản tốt 20)`.
+
+### Sửa
+- Lấy lại một firmware thì kết quả kiểm thử cũ vẫn còn.
+- Bật máy ảo không còn làm Windows hỏi quyền truy cập mạng. Ứng dụng chỉ dùng kết nối trong nội bộ máy tính.
+- Máy đang chạy EDT-OS bản cũ thì hiện đúng tên EDT-OS, dù bản đó không có trong kho.
+- Thả công cụ `.lua` khi máy tính đang bận thì công cụ vẫn tự mở, không còn dừng ở màn chính.
+- Công cụ thử được cất vào `CaiThem/CongCu` trên thẻ của máy ảo, đúng chỗ EDT-OS 1.7.0 dùng; bản cũ hơn vẫn dùng `CongCu`.
+
+## 1.1.2 — 2026-12-25
+
+### Sửa
+- Đổi tệp và Chép vào máy xếp theo thư mục mới của EDT-OS 1.7.0: nhạc vào `Nghe/Nhac`, sách nói vào `Nghe/SachNoi`, phim vào `Nghe/Phim`, công cụ `.lua`, phông chữ, từ điển vào `CaiThem`. Thẻ của bản cũ thì công cụ vẫn vào `CongCu`.
+
 ## 1.1.1 — 2026-12-25
 
 ### Sửa

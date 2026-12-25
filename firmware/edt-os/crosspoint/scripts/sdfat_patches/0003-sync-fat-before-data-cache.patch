@@ -15,9 +15,22 @@ sector only leaked clusters. Now a reset after the FAT write and before
 the directory write can leave an entry pointing at free clusters, as
 with the shared cache.
 
+Also widen bytesPerCluster(): FAT32 cards of 64 GB and up use 64 KB
+clusters, which a uint16_t returns as 0. Card capacity then read as 0
+and growing a directory left the file position behind.
+
 ---
 --- a/src/FatLib/FatPartition.h
 +++ b/src/FatLib/FatPartition.h
+@@ -59,7 +59,7 @@
+     return m_sectorsPerClusterShift + m_bytesPerSectorShift;
+   }
+   /** \return Number of bytes in a cluster. */
+-  uint16_t bytesPerCluster() const {
++  uint32_t bytesPerCluster() const {  // 64 KB clusters overflow 16 bits
+     return m_bytesPerSector << m_sectorsPerClusterShift;
+   }
+   /** \return Number of bytes per sector. */
 @@ -203,7 +203,9 @@
      return m_fatCache.prepare(sector, options);
    }

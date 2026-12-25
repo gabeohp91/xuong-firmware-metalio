@@ -1,0 +1,28 @@
+# mức pin: ba mức đặt sẵn hai mốc nghỉ, vẫn chỉnh riêng được; ghi ra thẻ
+bam Cài đặt
+man caidat
+thay Cân bằng
+chup caidat
+bam Pin
+man pin
+thay Wi-Fi nghỉ sau 2 phút
+thay 15
+thay khoảng 1,1% pin
+chup canbang
+bam Nhanh
+nghi 400
+thay Wi-Fi luôn nối
+thay khoảng 7% pin
+chup nhanh
+bam Bền
+nghi 400
+thay Wi-Fi nghỉ sau 30 giây
+thay khoảng 0,3% pin
+chup ben
+cham 590,810
+nghi 400
+chup rieng
+phim HOME:900
+man nha
+nghi 2500
+#tep ^.may/caidat.json$

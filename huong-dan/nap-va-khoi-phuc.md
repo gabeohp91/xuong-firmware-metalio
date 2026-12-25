@@ -4,7 +4,7 @@ Chỉ dùng cho Metalio E-Ink 4 Plus. Cần cáp USB-C có truyền dữ liệu,
 
 ## Nạp EDT-OS
 
-1. **Kiểm thử.** Mở phần Kiểm thử, chọn bản EDT-OS, bấm **Kiểm thử**. Máy ảo chạy thử những tình huống như rút điện, hỏng thẻ nhớ, hỏng cảm ứng, cạn pin. Mất vài phút, chỉ phải làm một lần cho mỗi bản.
+1. **Kiểm thử.** Mở **Kho firmware**, ở thẻ EDT-OS bấm **Kiểm thử**. Máy ảo chạy thử những tình huống như rút điện, hỏng thẻ nhớ, hỏng cảm ứng, cạn pin. Mất vài phút, chỉ phải làm một lần cho mỗi bản.
 
    ![Kết quả kiểm thử](anh/6_kiem_xong.png)
 
@@ -14,7 +14,7 @@ Chỉ dùng cho Metalio E-Ink 4 Plus. Cần cáp USB-C có truyền dữ liệu,
 
    ![Sao lưu xong](anh/7_sao_luu.png)
 
-4. **Nạp.** Sang phần Nạp, bấm nút to màu cam và làm theo lời hỏi.
+4. **Nạp.** Trở lại **Kho firmware**, bấm **Cài vào máy** trên thẻ vừa kiểm thử. Ứng dụng mở phần Nạp; bấm nút to màu cam và làm theo lời hỏi.
 
    ![Nạp xong](anh/8_nap_xong.png)
 
@@ -40,8 +40,8 @@ Mở phần **Cứu máy** và làm từ trên xuống, máy lên thì dừng.
 
 ## Dọn bản cũ
 
-Phần Kiểm thử có nút **Dọn bản cũ**. Bản mới nhất, bản đang nằm trong máy và các bản sao lưu được giữ lại. Bản bỏ đi vào thư mục `_Delete`; bấm **Xoá hẳn** thì mới mất.
+Trong **Kho firmware**, bấm **Xoá** trên từng thẻ, hoặc **Dọn bản cũ** để xoá nhiều bản một lúc. Bản mới nhất không xoá được, bản sao lưu máy không bị đụng tới. Bản bỏ đi nằm trong mục **Đã xoá** ở cuối trang: bấm **Lấy lại** để dùng tiếp, bấm **Xoá hẳn** thì mới mất.
 
 ## Tệp để nạp bằng công cụ khác
 
-[`firmware/edt-os/edt-os-1.5.0`](../firmware/edt-os/edt-os-1.5.0) có bốn tệp, ghi vào các địa chỉ: `bootloader.bin` 0x2000, `partitions.bin` 0x8000, `boot_app0.bin` 0xE000, `firmware.bin` 0x10000. Nên dùng ứng dụng, vì ứng dụng có sao lưu, kiểm thử và đối chiếu.
+[`firmware/edt-os/edt-os-1.7.1`](../firmware/edt-os/edt-os-1.7.1) có bốn tệp, ghi vào các địa chỉ: `bootloader.bin` 0x2000, `partitions.bin` 0x8000, `boot_app0.bin` 0xE000, `firmware.bin` 0x10000. Nên dùng ứng dụng, vì ứng dụng có sao lưu, kiểm thử và đối chiếu.

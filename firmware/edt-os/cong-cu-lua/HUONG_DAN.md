@@ -1,6 +1,6 @@
 # Tự làm công cụ, trò chơi cho Kính giấy
 
-Mỗi công cụ là một tệp chữ đuôi `.lua`. Chép vào thư mục `CongCu` trên thẻ nhớ (hoặc gửi qua Nhận tệp), mở lại phần Công cụ là thấy. Muốn AI viết giúp thì đưa nguyên tệp này kèm một tệp mẫu trong thư mục.
+Mỗi công cụ là một tệp chữ đuôi `.lua`. Chép vào thư mục `CaiThem\CongCu` trên thẻ nhớ (hoặc gửi qua Nhận tệp), mở lại phần Công cụ là thấy. Muốn AI viết giúp thì đưa nguyên tệp này kèm một tệp mẫu trong thư mục.
 
 Công cụ chỉ vẽ lên màn, nhận bấm và cất dữ liệu của riêng nó. Nó không đọc được thẻ nhớ, mạng hay cài đặt của máy. Công cụ bị lỗi thì máy hiện dòng lỗi, không treo.
 
@@ -68,4 +68,4 @@ Có sẵn `string`, `table`, `math`, `utf8` của Lua 5.4. Không có `os`, `io`
 
 ## Thử trước khi chép
 
-Chép tệp vào `2_process\the_kg\CongCu` rồi mở `CHAY_SIMULATOR.cmd`.
+Chép tệp vào `2_process\the_kg\CaiThem\CongCu` rồi mở `CHAY_SIMULATOR.cmd`.

@@ -11,11 +11,11 @@ phim HOME:900
 man nha
 bam Cài đặt
 man caidat
-bam Pin và ngủ
+bam Pin
 man pin
-cham 590,530
+cham 590,686
 nghi 300
-cham 590,530
+cham 590,686
 nghi 300
 phim HOME:900
 man nha
@@ -36,6 +36,6 @@ phim HOME:900
 man nha
 bam Cài đặt
 man caidat
-bam Pin và ngủ
+bam Pin
 man pin
 chup pin

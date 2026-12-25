@@ -986,6 +986,24 @@ BatteryMonitor::Status BatteryMonitor::readStatus() const {
   return status;
 }
 
+bool BatteryMonitor::readCurrentMa(int& mA) const {
+#if FREEINK_BATTERY_I2C_GAUGE
+  // Only the BQ27220 path has a current register mapped here.
+  const auto type = BoardConfig::ACTIVE.batteryGauge.gaugeType;
+  if (!hasGaugeBackend() || type == BoardConfig::GaugeType::Cw2015 || type == BoardConfig::GaugeType::Cw2017) return false;
+#if FREEINK_DEVICE_WS397
+  if (type == BoardConfig::GaugeType::Axp2101) return false;
+#endif
+  uint16_t raw = 0;
+  if (!readReg16(BoardConfig::ACTIVE.batteryGauge.gaugeAddr, BQ27220_CURRENT, raw)) return false;
+  mA = static_cast<int16_t>(raw);
+  return true;
+#else
+  (void)mA;
+  return false;
+#endif
+}
+
 uint16_t BatteryMonitor::readMillivolts() const {
 #if FREEINK_BATTERY_I2C_GAUGE
   if (hasGaugeBackend()) {

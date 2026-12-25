@@ -295,7 +295,7 @@ def ffmpeg(lenh, dai, nhan):
     if p.wait(): raise Loi((e.strip().splitlines() or ["ffmpeg dừng giữa chừng"])[-1][:300])
 
 
-def tieng(f, ten, tam, the, thu_muc="Nghe"):
+def tieng(f, ten, tam, the, thu_muc="Nghe/Nhac"):
     r = json.loads(chay("ffprobe", "-v", "error", "-show_entries", "stream=codec_type,codec_name,channels,sample_rate:format=duration,bit_rate", "-show_chapters", "-of", "json", f))
     a = next((s for s in r.get("streams", []) if s["codec_type"] == "audio"), None)
     if not a: raise Loi("tệp không có tiếng")
@@ -310,11 +310,11 @@ def tieng(f, ten, tam, the, thu_muc="Nghe"):
     for i, c in enumerate(ch, 1):
         tu, den = float(c["start_time"]), float(c["end_time"]); g = tam / "chuong.mp3"; noi(chu=f"{ten}: chương {i}/{len(ch)}", phan=(i - 1) / len(ch))
         chay("ffmpeg", "-y", "-v", "error", "-nostdin", "-ss", tu, "-t", den - tu, "-i", f, *ma, g)
-        ra.append(the.dat(g, f"{thu_muc}/{sach_ten(ten)}", f"{i:03} {c.get('tags', {}).get('title') or 'Chương ' + str(i)}.mp3")); g.unlink()
+        ra.append(the.dat(g, f"Nghe/SachNoi/{sach_ten(ten)}", f"{i:03} {c.get('tags', {}).get('title') or 'Chương ' + str(i)}.mp3")); g.unlink()
     noi(loai="Nghe", ra=ra, nhac=f"sách nói {len(ch)} chương")
 
 
-def phim(f, ten, tam, the, o, thu_muc="Nghe"):
+def phim(f, ten, tam, the, o, thu_muc="Nghe/Phim"):
     d = tam / "phim"; d.mkdir(exist_ok=True)
     try: xoay = doi_phim.doi(f, d, o.giu_doc, o.fps, chay=lambda l, dai: ffmpeg(l, dai, f"{ten}: đang đổi phim"), ten="phim")
     except (ValueError, StopIteration, subprocess.CalledProcessError) as e: raise Loi(str(e) if isinstance(e, ValueError) else "không đọc được phim này")
@@ -326,8 +326,8 @@ def phim(f, ten, tam, the, o, thu_muc="Nghe"):
 
 def mot_tep(f, ten, tam, the, o, thu_muc=None):
     e = f.suffix.lower()
-    if e in PHIM: return phim(f, ten, tam, the, o, thu_muc or "Nghe")
-    if e in TIENG: return tieng(f, ten, tam, the, thu_muc or "Nghe")
+    if e in PHIM: return phim(f, ten, tam, the, o, f"Nghe/Phim/{thu_muc}" if thu_muc else "Nghe/Phim")
+    if e in TIENG: return tieng(f, ten, tam, the, f"Nghe/Nhac/{thu_muc}" if thu_muc else "Nghe/Nhac")
     if e in ANH:
         from PIL import Image
         im = mo_anh(f); im.thumbnail((RONG, 2432), Image.LANCZOS); g = tam / "anh.jpg"; im.save(g, quality=90, optimize=True)
@@ -340,12 +340,12 @@ def mot_tep(f, ten, tam, the, o, thu_muc=None):
     if e in PANDOC: return pandoc(f, PANDOC[e], ten, tam, the)
     if e in OFFICE: return van_phong(f, OFFICE[e], ten, tam, the)
     if e == ".docx": return noi(loai="Tài liệu", ra=[the.dat(f, "TaiLieu", ten + e)], nhac="máy đọc thẳng được, giữ nguyên")
-    if e in (".ttf", ".otf"): return noi(loai="Phông chữ", ra=[the.dat(f, "Phong", ten + e)], nhac=None)
+    if e in (".ttf", ".otf"): return noi(loai="Phông chữ", ra=[the.dat(f, "CaiThem/Phong", ten + e)], nhac=None)
     if e in (".woff", ".woff2"):
         from fontTools.ttLib import TTFont
         p = TTFont(f); p.flavor = None; g = tam / ("phong.otf" if "CFF " in p else "phong.ttf"); p.save(g)
-        return noi(loai="Phông chữ", ra=[the.dat(g, "Phong", ten + g.suffix)], nhac="đổi sang " + g.suffix[1:].upper())
-    if e == ".lua": return noi(loai="Công cụ", ra=[the.dat(f, "CongCu", ten + e)], nhac=None)
+        return noi(loai="Phông chữ", ra=[the.dat(g, "CaiThem/Phong", ten + g.suffix)], nhac="đổi sang " + g.suffix[1:].upper())
+    if e == ".lua": return noi(loai="Công cụ", ra=[the.dat(f, "CaiThem/CongCu", ten + e)], nhac=None)
     if e == ".vcf": return noi(loai="Thẻ nhanh", ra=[the.dat(f, "TheNhanh", ten + e)], nhac="máy vẽ thành mã QR")
     raise Loi(f"chưa hỗ trợ tệp {e or 'không có đuôi'}")
 
@@ -356,14 +356,14 @@ def thu_muc(d, ten, tam, the, o):
     if not tat: raise Loi("không có tệp nào bên trong")
     ifo = [f for f in tat if f.suffix.lower() == ".ifo"]
     if ifo:
-        for g in ifo: noi(loai="Từ điển", ra=[the.dat(f, f"TuDien/{sach_ten(g.stem)}", f.name) for f in tat if f.parent == g.parent and f.name.startswith(g.stem + ".")], nhac=None)
+        for g in ifo: noi(loai="Từ điển", ra=[the.dat(f, f"CaiThem/TuDien/{sach_ten(g.stem)}", f.name) for f in tat if f.parent == g.parent and f.name.startswith(g.stem + ".")], nhac=None)
         return
     anh = [f for f in tat if f.suffix.lower() in ANH]
     if len(anh) >= 3 and len(anh) >= .7 * len(tat): return truyen(d, ten, tam, the)
     nghe = [f for f in tat if f.suffix.lower() in TIENG | PHIM]; loi = 0
     for i, f in enumerate(tat, 1):
         if nghe and f in anh: continue               # ảnh bìa đi kèm đĩa nhạc
-        with tempfile.TemporaryDirectory(dir=tam) as t: loi += not thu(mot_tep, f, f.stem, Path(t), the, o, f"Nghe/{sach_ten(ten)}" if f in nghe and len(nghe) > 1 else None)
+        with tempfile.TemporaryDirectory(dir=tam) as t: loi += not thu(mot_tep, f, f.stem, Path(t), the, o, sach_ten(ten) if f in nghe and len(nghe) > 1 else None)
     if loi == len(tat): raise Loi("không đổi được tệp nào bên trong")
 
 

@@ -1,0 +1,32 @@
+# khổ ngang ngược: PDF gốc vừa bề ngang, đi xuống từng nấc rồi mới sang trang; ảnh
+#the .may/caidat.json={"xoay":3}
+bam Đọc
+man doc
+bam Chữ
+man tailieu
+bam Bản quét
+nghi 2500
+chup t1
+phim NEXT
+nghi 1500
+chup t2
+cham 340,600
+man gocmenu
+nghi 400
+thay Vừa ngang
+chup menu
+phim HOME:900
+man nha
+bam Công cụ
+man congcu
+bam Tệp
+man tep
+bam Ảnh
+nghi 500
+bam Bờ sông.jpg
+man xemanh
+nghi 900
+chup anh
+cham 340,600
+nghi 700
+chup kin

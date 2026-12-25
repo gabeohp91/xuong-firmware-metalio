@@ -1,0 +1,39 @@
+# Bluetooth: từ Cài đặt vào, tìm, nối tai nghe, bài nhạc ra tai nghe, nối hỏng, ngắt, quên máy
+bam Cài đặt
+man caidat
+bam Kết nối
+nghi 600
+chup ketnoi
+bam Bluetooth
+man bluetooth
+nghi 500
+chup dau
+bam Tìm tai nghe
+nghi 5000
+thay Tai nghe thử
+thay Mới thấy, chạm để ghép
+chup thay
+bam Tai nghe ở xa
+cho bao Không nối được
+nghi 2500
+bam Tai nghe thử
+nghi 4500
+thay Đã nối, tiếng ra tai nghe
+chup noi
+phim HOME:900
+man nha
+nghi 500
+chup nha
+vuot 340,10,340,500
+man nhanh
+thay Tai nghe
+nghi 400
+chup nhanh
+giu Bluetooth
+man bluetooth
+giu Tai nghe thử
+man hoilai
+bam Quên
+nghi 2500
+khong Đã nối, tiếng ra tai nghe
+chup quen

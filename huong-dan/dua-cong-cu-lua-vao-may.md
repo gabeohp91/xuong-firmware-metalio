@@ -31,7 +31,7 @@ Trùng tên với công cụ đã có thì bản mới thay bản cũ, dữ li�
 
 ## Không dùng ứng dụng
 
-Chép tệp `.lua` vào thư mục `CongCu` ở gốc thẻ nhớ, bằng đầu đọc thẻ hay chế độ Ổ USB đều được.
+Chép tệp `.lua` vào thư mục `CaiThem/CongCu` trên thẻ nhớ (EDT-OS trước 1.7.0 thì là `CongCu` ở gốc thẻ), bằng đầu đọc thẻ hay chế độ Ổ USB đều được.
 
 ## Tự viết công cụ
 

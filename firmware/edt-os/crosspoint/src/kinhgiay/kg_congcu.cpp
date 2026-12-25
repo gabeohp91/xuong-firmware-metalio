@@ -19,7 +19,7 @@ extern "C" {
 
 namespace kg {
 namespace {
-constexpr const char* CONGCU = "/CongCu"; constexpr const char* DULIEU = "/.may/congcu";
+constexpr const char* CONGCU[] = {"/CongCu", "/CaiThem/CongCu"}; constexpr const char* DULIEU = "/.may/congcu";
 constexpr size_t RAM_TOI_DA = 3u << 20;      // một công cụ được dùng tối đa 3 MB PSRAM
 constexpr unsigned long CHAY_TOI_DA = 4000;  // ms cho một lần gọi
 
@@ -156,11 +156,14 @@ struct ManTroChoi : ManHinh {
 }  // namespace
 
 std::vector<CongCu> dsCongCu() {
-  std::vector<CongCu> r; std::vector<MucTM> v; lietKe(CONGCU, v, 200); std::sort(v.begin(), v.end(), [](const MucTM& a, const MucTM& b) { return xepTuNhien(a.ten, b.ten); });
-  for (const auto& m : v) {
-    if (m.thuMuc || m.ten[0] == '.' || m.ten.size() < 5 || m.ten.substr(m.ten.size() - 4) != ".lua") continue;
+  std::vector<CongCu> r; std::vector<std::pair<std::string, std::string>> v;   // tên tệp, đường dẫn; chỗ cũ ở gốc thẻ vẫn đọc, trùng tên thì lấy bản ở đó vì mới chép vào
+  for (const char* g : CONGCU) { std::vector<MucTM> x; lietKe(g, x, 200); for (const auto& m : x) if (!m.thuMuc && std::none_of(v.begin(), v.end(), [&](const auto& y) { return y.first == m.ten; })) v.push_back({m.ten, std::string(g) + "/" + m.ten}); }
+  std::sort(v.begin(), v.end(), [](const auto& a, const auto& b) { return xepTuNhien(a.first, b.first); });
+  for (const auto& tepLua : v) {
+    struct { const std::string& ten; } m{tepLua.first};
+    if (m.ten.empty() || m.ten[0] == '.' || m.ten.size() < 5 || m.ten.substr(m.ten.size() - 4) != ".lua") continue;
     if (tenDep(m.ten) == "Đổi đơn vị") continue;  // từ 1.3.0 nằm trong Máy tính, thẻ cũ còn tệp thì không hiện trùng
-    CongCu c; c.tep = std::string(CONGCU) + "/" + m.ten; c.ten = tenHien(tenDep(m.ten)); c.hinh = "congcu"; std::string s(600, 0); { HalFile f; int n = 0; if (Storage.openFileForRead("LUA", c.tep, f)) { n = f.read(&s[0], s.size()); f.close(); } s.resize(n > 0 ? n : 0); }
+    CongCu c; c.tep = tepLua.second; c.ten = tenHien(tenDep(m.ten)); c.hinh = "congcu"; std::string s(600, 0); { HalFile f; int n = 0; if (Storage.openFileForRead("LUA", c.tep, f)) { n = f.read(&s[0], s.size()); f.close(); } s.resize(n > 0 ? n : 0); }
     for (size_t i = 0; i < s.size() && !s.compare(i, 2, "--");) {  // khai báo: các dòng "-- khoá: giá trị" ở đầu tệp
       size_t e = s.find('\n', i); if (e == std::string::npos) break; std::string d = s.substr(i + 2, e - i - 2); i = e + 1; while (!d.empty() && uint8_t(d.back()) <= 32) d.pop_back(); while (!d.empty() && d[0] == ' ') d.erase(0, 1);
       const size_t h = d.find(':'); if (h == std::string::npos) continue; const std::string k = d.substr(0, h); std::string g = d.substr(h + 1); while (!g.empty() && g[0] == ' ') g.erase(0, 1);
@@ -172,6 +175,6 @@ std::vector<CongCu> dsCongCu() {
 }
 void moCongCuThem(const CongCu& c) { auto* m = new ManLua; m->app = c; mo(m); }
 void moTroChoi() { mo(new ManTroChoi); }
-void themCongCu() { hoiLai("Thêm công cụ, trò chơi", "Mỗi công cụ là một tệp .lua. Chép vào thư mục CongCu trên thẻ nhớ, hoặc gửi từ điện thoại qua Nhận tệp. Giữ vào ô của công cụ để bỏ.", "Mở Nhận tệp", [] { moNhanTep(); }); }
+void themCongCu() { hoiLai("Thêm công cụ, trò chơi", "Mỗi công cụ là một tệp .lua. Chép vào CaiThem/CongCu trên thẻ nhớ, hoặc gửi từ điện thoại qua Nhận tệp. Giữ vào ô của công cụ để bỏ.", "Mở Nhận tệp", [] { moNhanTep(); }); }
 void boCongCu(const CongCu& c, std::function<void()> xong) { hoiLai("Bỏ " + c.ten + "?", "Tệp chuyển vào Thùng rác, giữ 30 ngày. Dữ liệu của công cụ vẫn còn, cài lại là dùng tiếp.", "Bỏ", [c, xong] { vaoThung(c.tep); if (xong) xong(); }); }
 }  // namespace kg

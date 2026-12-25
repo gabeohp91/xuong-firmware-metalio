@@ -92,7 +92,7 @@ struct ManDocTab : ManHinh {
   }
   bool sang(int d) override { lat(d); return true; }
   void ve() override {
-    to({0, 0, RONG, CAO}, TRANG);
+    to({0, 0, MAN_W, MAN_H}, TRANG);
     tt(); dau("Đọc", "tim", [] { timMoiThu(); });
     { const int kx = cd.trai ? 539 : 418; nutTron(kx, 88, "khoa", [] { bamOKhoa(); }); if (coKhoa() && dangMoKhoa()) { hinhTron(kx + 52, 140, 52, DEN); hinh("khoa", kx + 26, 114, 52, TRANG); } }  // nền đen: phần khoá đang mở
     chon({40, 208, 604, 112}, {"Tranh", "Chữ", "Tất cả"}, tab, [this](int t) { if (t == tab) return; tab = t; trang = i = 0; cd.docTab = t; hoanCaiDat(); vao(); veLai(); }, {"khung", "chu", "sach"});
@@ -114,9 +114,9 @@ struct ManDocTab : ManHinh {
         nut(o, [d] { moTapTruyen(d); }); (void)bb;
       } else {
         const bool xa = abs(v) == 2; int t = xa ? 561 : 449, p = xa ? 776 : 640, ct = xa ? 329 : 337, cp = xa ? 419 : 433;
-        if (v < 0) { const int q = RONG - t; t = RONG - p; p = q; std::swap(ct, cp); }
+        if (v < 0) { const int q = MAN_W - t; t = MAN_W - p; p = q; std::swap(ct, cp); }
         if (a) biaNghieng(*a, t, p, ct, cp, 578); else { Anh r; if (r.cap(60, 86)) { memset(r.d.p, 255, r.d.n); biaNghieng(r, t, p, ct, cp, 578); } }
-        o = {std::max(0, t), 362, std::min(RONG, p) - std::max(0, t), 430}; nut(o, [this, v] { lat(v); });
+        o = {std::max(0, t), 362, std::min(MAN_W, p) - std::max(0, t), 430}; nut(o, [this, v] { lat(v); });
       }
     }
     // vùng chạm bìa giữa phải nằm trên cùng
@@ -167,7 +167,7 @@ struct ManKho : ManHinh {
   int tong() const { return std::max(1, (int(x.size()) + moi() - 1) / moi()); }
   void lat(int d) { sangTrang(trang, tong(), d); } bool sang(int d) override { lat(d); return true; }
   void ve() override {
-    to({0, 0, RONG, CAO}, TRANG); tt(); dauNho("Kho truyện", "tim", [] { timMoiThu(); });
+    to({0, 0, MAN_W, MAN_H}, TRANG); tt(); dauNho("Kho truyện", "tim", [] { timMoiThu(); });
     chon({40, 208, 604, 112}, {"Mới đọc", "Tên", "Thư mục"}, kieu_, [this](int t) { if (t == 2) { moTep(TRUYEN); return; } kieu_ = t; trang = 0; vao(); veLai(); });
     if (x.empty()) { trong_(460, "khung", "Chưa có truyện", "Chép tệp .cbz vào thư mục Truyen trên thẻ nhớ."); return; }
     for (int k = 0; k < 9; ++k) {
@@ -209,7 +209,7 @@ struct ManVe : ManHinh {
     if (dang < 0) dang = 0;
   }
   void ve() override {
-    to({0, 0, RONG, CAO}, TRANG); tt(); dauNho("Vé truyện");
+    to({0, 0, MAN_W, MAN_H}, TRANG); tt(); dauNho("Vé truyện");
     if (bo_ < 0 || bo_ >= int(tv.truyen.size())) return;
     const Bo& b = tv.truyen[bo_];
     const O v{40, 210, 604, 424}; tron(v, 28, TRANG, 3);
@@ -239,7 +239,7 @@ struct ManVe : ManHinh {
     const int n = int(b.tap.size()), so = n <= 5 ? n : 4, tu = n <= 5 ? 0 : std::max(0, std::min(n - 4, dang - 1));
     for (int k = 0; k < so; ++k) veTap(k, tu + k);
     if (n > 5) nutTo({40 + 4 * 123, 884, 112, 112}, "…", false, [this] { moiTap(); }, nullptr, 48);
-    nutTo({40, CAO - 164, 604, 124}, c[dang].tong && !c[dang].xong ? "Đọc tiếp trang " + std::to_string(c[dang].trang + 1) : "Mở đọc", true, [this] { moTapTruyen(tv.truyen[bo_].tap[dang].duong); });
+    nutTo({40, MAN_H - 164, 604, 124}, c[dang].tong && !c[dang].xong ? "Đọc tiếp trang " + std::to_string(c[dang].trang + 1) : "Mở đọc", true, [this] { moTapTruyen(tv.truyen[bo_].tap[dang].duong); });
   }
   void moiTap() {
     const Bo& b = tv.truyen[bo_]; std::vector<MucChon> ds;
@@ -310,7 +310,7 @@ struct Nap {
   void lamTrang(GoiTranh& g, TrangSan& t, int d, bool cl, bool haiMau) {
     const auto dl = [] { return boDo.load(); };
     Anh a;
-    if (!g.giai(t.i, t.to ? 1440 : cl ? 820 : RONG, t.to ? 2160 : 2600, a, false, dl)) { t.hong = true; return; }
+    if (!g.giai(t.i, t.to ? 1440 : cl ? 820 : MAN_W, t.to ? 2160 : 2600, a, false, dl)) { t.hong = true; return; }
     if (d != 5) {
       uint8_t b[256]; const float m = std::pow(1.22f, float(d - 5));
       for (int i = 0; i < 256; ++i) b[i] = uint8_t(std::lround(255 * std::pow(i / 255.f, m)));
@@ -322,8 +322,8 @@ struct Nap {
     }
     if (t.to) timKhung(a, t.khung); else {
       // co về đúng bề ngang màn (trang nhỏ hơn thì phóng lên)
-      if (a.w > a.h * 1.1f) { Anh x; if (xoay(a, 0, 0, a.w, a.h, x, RONG, CAO)) a = std::move(x); }
-      else { int w = RONG, h = std::max(1, int(int64_t(a.h) * RONG / a.w)); if (h > 1130 && h < 1510) { h = 1130; w = std::max(1, int(int64_t(a.w) * h / a.h)); } if (w != a.w || h != a.h) { Anh x; if (co(a, 0, 0, a.w, a.h, x, w, h)) a = std::move(x); } }
+      if (a.w > a.h * 1.1f) { Anh x; if (xoay(a, 0, 0, a.w, a.h, x, MAN_W, MAN_H)) a = std::move(x); }
+      else { int w = MAN_W, h = std::max(1, int(int64_t(a.h) * MAN_W / a.w)); if (h > 1130 && h < 1510) { h = 1130; w = std::max(1, int(int64_t(a.w) * h / a.h)); } if (w != a.w || h != a.h) { Anh x; if (co(a, 0, 0, a.w, a.h, x, w, h)) a = std::move(x); } }
       if (haiMau) hai(a); else raiHat(a);
     }
     t.a = std::move(a);
@@ -391,7 +391,7 @@ struct Nap {
 };
 
 struct ManTranh : ManHinh {
-  bool dangDoc() override { return true; }
+  bool dangDoc() override { return true; } std::string dangMo() override { return duong; }
   std::string duong, tenTap; uint32_t ma = 0; int tong = 0, trang = 0, buocT = 0; int bo_ = -1, tap = 0; ChoDoc c; Nap nap;
   bool phong_ = false; float px = 0, py = 0; uint32_t luc = 0; int dem = 0; unsigned long lucLuu = 0; int soBuoc = 1; bool toi_ = true;
   const char* ten() override { return cd.kieuTranh == 2 ? "khung" : "tranh"; }
@@ -451,42 +451,42 @@ struct ManTranh : ManHinh {
   bool phim(Phim p, bool giu) override { if (p == Phim::MENU && !giu) { moMenu(); return true; } if (p != Phim::TRUOC && p != Phim::SAU) return false; lat((p == Phim::SAU ? 1 : -1) * (giu ? 10 : 1)); return true; }
   bool vuot(int h) override { const int d = h == 0 || h == 2 ? 1 : -1; if (phong_) { const float b = .3f; if (h == 0) px += b; else if (h == 1) px -= b; else if (h == 2) py += b; else py -= b; px = std::max(0.f, std::min(1.f, px)); py = std::max(0.f, std::min(1.f, py)); veLai(); return true; } lat(h < 2 && cd.phaiTrai ? -d : d); return true; }
   bool chum(float f) override { const int k = f > 1 ? 2 : 0; if (phong_) phong_ = false; else if (cd.kieuTranh != k) { cd.kieuTranh = k; hoanCaiDat(); buocT = 0; } veLai(); return true; }
-  bool giu(int x, int y) override { if (cd.kieuTranh) return true; px = x / float(RONG); py = std::min(1.f, y / 1130.f); phong_ = true; veLai(); return true; }
+  bool giu(int x, int y) override { if (cd.kieuTranh) return true; px = x / float(MAN_W); py = std::min(1.f, y / 1130.f); phong_ = true; veLai(); return true; }
   void ve() override {
-    to({0, 0, RONG, CAO}, TRANG);
+    to({0, 0, MAN_W, MAN_H}, TRANG);
     auto t = lay(); std::string duoi_ = std::to_string(trang + 1) + " / " + std::to_string(tong), trai_ = tenTap; bool chan = true;
     soBuoc = 1;
     if (!t || t->hong || !t->a) trong_(420, "khung", "Trang này không mở được", "Ảnh trong tệp bị hỏng hoặc quá lớn. Sang trang để đọc tiếp.");
     else {
       const Anh& a = t->a;
       if (phong_) {  // phóng 2 lần quanh chỗ giữ
-        const float w = std::min(1.f, RONG / (a.w * 1.f)), h = std::min(1.f, 1130.f / a.h); const float x0 = std::max(0.f, std::min(1 - w, px - w / 2)), y0 = std::max(0.f, std::min(1 - h, py - h / 2));
-        const O o{0, 0, std::min(RONG, int(w * a.w)), std::min(1130, int(h * a.h))}; ganPhan(a, {(RONG - o.w) / 2, 0, o.w, o.h}, x0, y0, x0 + w, y0 + h); ditMau({0, 0, RONG, 1130}); trai_ = "Đang phóng to, chạm để về";
+        const float w = std::min(1.f, MAN_W / (a.w * 1.f)), h = std::min(1.f, 1130.f / a.h); const float x0 = std::max(0.f, std::min(1 - w, px - w / 2)), y0 = std::max(0.f, std::min(1 - h, py - h / 2));
+        const O o{0, 0, std::min(MAN_W, int(w * a.w)), std::min(1130, int(h * a.h))}; ganPhan(a, {(MAN_W - o.w) / 2, 0, o.w, o.h}, x0, y0, x0 + w, y0 + h); ditMau({0, 0, MAN_W, 1130}); trai_ = "Đang phóng to, chạm để về";
       } else if (cd.kieuTranh == 2 && !t->khung.empty()) {
         soBuoc = int(t->khung.size()); buocT = std::min(buocT, soBuoc - 1); const O k = t->khung[buocT];
         const float x0 = std::max(0.f, k.x / 1000.f - .008f), y0 = std::max(0.f, k.y / 1000.f - .006f), x1 = std::min(1.f, k.p() / 1000.f + .008f), y1 = std::min(1.f, k.d() / 1000.f + .006f);
         const float kw = (x1 - x0) * a.w, kh = (y1 - y0) * a.h;
-        if (kw > kh * 1.35f) { Anh x; if (Nap::xoay(a, x0 * a.w, y0 * a.h, x1 * a.w, y1 * a.h, x, RONG, 1130)) ganAnh(x, {(RONG - x.w) / 2, (1130 - x.h) / 2, x.w, x.h}); }
-        else { const float s = std::min(RONG / kw, 1130 / kh); const int w = int(kw * s), h = int(kh * s); ganPhan(a, {(RONG - w) / 2, (1130 - h) / 2, w, h}, x0, y0, x1, y1); }
-        ditMau({0, 0, RONG, 1130}); trai_ = "Khung " + std::to_string(buocT + 1) + " / " + std::to_string(soBuoc);
+        if (kw > kh * 1.35f) { Anh x; if (Nap::xoay(a, x0 * a.w, y0 * a.h, x1 * a.w, y1 * a.h, x, MAN_W, 1130)) ganAnh(x, {(MAN_W - x.w) / 2, (1130 - x.h) / 2, x.w, x.h}); }
+        else { const float s = std::min(MAN_W / kw, 1130 / kh); const int w = int(kw * s), h = int(kh * s); ganPhan(a, {(MAN_W - w) / 2, (1130 - h) / 2, w, h}, x0, y0, x1, y1); }
+        ditMau({0, 0, MAN_W, 1130}); trai_ = "Khung " + std::to_string(buocT + 1) + " / " + std::to_string(soBuoc);
       } else if (cd.kieuTranh == 1) {
         soBuoc = 2; buocT = std::min(buocT, 1); Anh x; const bool doi = a.w > a.h * 1.1f;
-        if (doi) { const int nua = cd.phaiTrai ? 1 - buocT : buocT; const float x0 = nua * a.w / 2.f; const float s = std::min(RONG / (a.w / 2.f), 1130.f / a.h); const int w = int(a.w / 2 * s), h = int(a.h * s); ganPhan(a, {(RONG - w) / 2, (1130 - h) / 2, w, h}, x0 / a.w, 0, (x0 + a.w / 2.f) / a.w, 1); }
-        else if (Nap::xoay(a, 0, buocT * a.h * .48f, a.w, buocT * a.h * .48f + a.h * .52f, x, RONG, CAO)) { ganAnh(x, {(RONG - x.w) / 2, (CAO - x.h) / 2, x.w, x.h}); chan = false; }
-        ditMau({0, 0, RONG, chan ? 1130 : CAO}); trai_ = "Nửa " + std::to_string(buocT + 1) + " / 2";
+        if (doi) { const int nua = cd.phaiTrai ? 1 - buocT : buocT; const float x0 = nua * a.w / 2.f; const float s = std::min(MAN_W / (a.w / 2.f), 1130.f / a.h); const int w = int(a.w / 2 * s), h = int(a.h * s); ganPhan(a, {(MAN_W - w) / 2, (1130 - h) / 2, w, h}, x0 / a.w, 0, (x0 + a.w / 2.f) / a.w, 1); }
+        else if (Nap::xoay(a, 0, buocT * a.h * .48f, a.w, buocT * a.h * .48f + a.h * .52f, x, MAN_W, MAN_H)) { ganAnh(x, {(MAN_W - x.w) / 2, (MAN_H - x.h) / 2, x.w, x.h}); chan = false; }
+        ditMau({0, 0, MAN_W, chan ? 1130 : MAN_H}); trai_ = "Nửa " + std::to_string(buocT + 1) + " / 2";
       } else {
-        if (a.h > CAO) {  // truyện dải dọc: cuộn từng màn, chồng 8%
+        if (a.h > MAN_H) {  // truyện dải dọc: cuộn từng màn, chồng 8%
           const int b = 1040; soBuoc = 1 + std::max(0, (a.h - 1130 + b - 1) / b); buocT = std::min(buocT, soBuoc - 1); const int y0 = std::min(a.h - 1130, buocT * b);
-          ganPhan(a, {0, 0, RONG, 1130}, 0, float(y0) / a.h, 1, float(y0 + 1130) / a.h); if (soBuoc > 1) trai_ = "Đoạn " + std::to_string(buocT + 1) + " / " + std::to_string(soBuoc);
-        } else { chan = a.h <= 1130; ganAnh(a, {(RONG - a.w) / 2, chan ? std::max(0, (1130 - a.h) / 2) : (CAO - a.h) / 2, a.w, a.h}); }
+          ganPhan(a, {0, 0, MAN_W, 1130}, 0, float(y0) / a.h, 1, float(y0 + 1130) / a.h); if (soBuoc > 1) trai_ = "Đoạn " + std::to_string(buocT + 1) + " / " + std::to_string(soBuoc);
+        } else { chan = a.h <= 1130; ganAnh(a, {(MAN_W - a.w) / 2, chan ? std::max(0, (1130 - a.h) / 2) : (MAN_H - a.h) / 2, a.w, a.h}); }
       }
     }
-    if (chan) { to({0, 1130, RONG, CAO - 1130}, TRANG); chu(44, CAO - 78, catVua(trai_, K30N, 420), K30N, DEN, TRAI, 0, 56); chu(44, CAO - 78, duoi_, K30N, DEN, PHAI, 596, 56); }
-    if (coDau()) { to({RONG - 74, 0, 44, 66}, DEN); duongSvg("M0 14l11-11 11 11z", RONG - 74, 34, 2, 2, TRANG); }
+    if (chan) { to({0, 1130, MAN_W, MAN_H - 1130}, TRANG); chu(44, MAN_H - 78, catVua(trai_, K30N, 420), K30N, DEN, TRAI, 0, 56); chu(44, MAN_H - 78, duoi_, K30N, DEN, PHAI, 596, 56); }
+    if (coDau()) { to({MAN_W - 74, 0, 44, 66}, DEN); duongSvg("M0 14l11-11 11 11z", MAN_W - 74, 34, 2, 2, TRANG); }
     const bool p = cd.phaiTrai;
-    nut({0, 0, 171, CAO}, [this, p] { lat(p ? 1 : -1); }); nut({513, 0, 171, CAO}, [this, p] { lat(p ? -1 : 1); }); nut({171, 0, 342, CAO}, [this] { if (phong_) { phong_ = false; veLai(); } else moMenu(); });
+    nut({0, 0, 171, MAN_H}, [this, p] { lat(p ? 1 : -1); }); nut({513, 0, 171, MAN_H}, [this, p] { lat(p ? -1 : 1); }); nut({171, 0, 342, MAN_H}, [this] { if (phong_) { phong_ = false; veLai(); } else moMenu(); });
   }
-  void ditMau(const O& o) { if (cd.tranhNhanh) { Anh t; if (t.cap(o.w, o.h)) { for (int y = 0; y < o.h; ++y) memcpy(t.d.p + y * o.w, khung() + (o.y + y) * RONG + o.x, o.w); Nap::hai(t); for (int y = 0; y < o.h; ++y) memcpy(khung() + (o.y + y) * RONG + o.x, t.d.p + y * o.w, o.w); } } else raiHat(o); }
+  void ditMau(const O& o) { if (cd.tranhNhanh) { Anh t; if (t.cap(o.w, o.h)) { for (int y = 0; y < o.h; ++y) memcpy(t.d.p + y * o.w, khung() + (o.y + y) * MAN_W + o.x, o.w); Nap::hai(t); for (int y = 0; y < o.h; ++y) memcpy(khung() + (o.y + y) * MAN_W + o.x, t.d.p + y * o.w, o.w); } } else raiHat(o); }
   bool coDau() const { for (const Mui& m : c.mui) if (!m.kieu && int(m.cho) == trang) return true; return false; }
   void doiDau() { if (coDau()) { c.mui.erase(std::remove_if(c.mui.begin(), c.mui.end(), [this](const Mui& m) { return !m.kieu && int(m.cho) == trang; }), c.mui.end()); bao("Đã bỏ dấu trang"); } else { Mui m; m.cho = trang; m.luc = bayGio(); m.chu = "Trang " + std::to_string(trang + 1); c.mui.push_back(m); bao("Đã đánh dấu trang " + std::to_string(trang + 1)); } luuCho(c); }
   void moMenu();
@@ -499,8 +499,8 @@ struct ManMenuTranh : ManHinh {
   bool phim(Phim p, bool giu) override { if (p != Phim::TRUOC && p != Phim::SAU) return false; d.nhay((p == Phim::SAU ? 1 : -1) * (giu ? 10 : 1)); return true; }
   bool vuot(int h) override { if (h == 3) lui(); return true; }
   void ve() override {
-    nut({0, 0, RONG, CAO}, [] { lui(); });
-    to({0, 0, RONG, 76}, TRANG); tt();
+    nut({0, 0, MAN_W, MAN_H}, [] { lui(); });
+    to({0, 0, MAN_W, 76}, TRANG); tt();
     const O o = lop(530);
     chu(o.x, o.y, catVua(d.tenTap, K34B, o.w), K34B, DEN, TRAI, 0, 44);
     KBuoc k; k.so = std::to_string(d.trang + 1); k.sau = "/ " + std::to_string(d.tong); k.coSo = 48; k.tru = "−10"; k.cong = "+10"; k.coTru = k.coCong = 40; k.rongNut = 112;
@@ -523,7 +523,7 @@ struct ManChinhHinh : ManHinh {
   void dam(int n) { const int m = std::max(1, std::min(9, cd.damTranh + n)); if (m == cd.damTranh) return; cd.damTranh = m; lai(); }
   bool phim(Phim p, bool) override { if (p != Phim::TANG && p != Phim::GIAM) return false; dam(p == Phim::TANG ? 1 : -1); return true; }
   void ve() override {
-    nut({0, 0, RONG, CAO}, [] { lui(); });
+    nut({0, 0, MAN_W, MAN_H}, [] { lui(); });
     const O o = lop(484);
     chu(o.x, o.y, "Hình ảnh trong truyện", K34B, DEN, TRAI, 0, 44);
     KBuoc k; k.hinhTen = "dam"; k.ten = "Độ đậm"; k.so = std::to_string(cd.damTranh); k.hetTru = cd.damTranh <= 1; k.hetCong = cd.damTranh >= 9; k.den = true;

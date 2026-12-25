@@ -33,7 +33,7 @@ impl AoNhanh {
         std::fs::create_dir_all(&the)?;
         let nghe = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
         // Cổng cho phần nhận tệp qua Wi-Fi của firmware: 8080 như mọi khi, đang bận thì lấy cổng trống.
-        let web = match tokio::net::TcpListener::bind("0.0.0.0:8080").await { Ok(s) => s, Err(_) => tokio::net::TcpListener::bind("0.0.0.0:0").await? }.local_addr()?.port();
+        let web = match tokio::net::TcpListener::bind("127.0.0.1:8080").await { Ok(s) => s, Err(_) => tokio::net::TcpListener::bind("127.0.0.1:0").await? }.local_addr()?.port();
         let a = Arc::new(Self {
             t: Mutex::new(Trong { anh: Arc::new(vec![235; W * H]), phien_ban: 0, luot: VecDeque::new(), log: String::new(), goc: Instant::now(), tat: true, thong_bao: "chưa bật".into(),
                 pin: (80, true), tt: json!({"sang":0,"am":0,"den":0,"ngu":0}), ngon: 0, phim_vien: None, tieng: VecDeque::new(), tieng_den: 0, gui: None, chay: None, tu_tat: false, mo_lai: 0, da_dong: false }),
@@ -211,8 +211,13 @@ impl AoNhanh {
         Some(lay())
     }
     /// Bảo firmware mở một công cụ trong /CongCu; chờ máy ảo nối xong đã.
-    pub async fn mo_cong_cu(&self, ten: &str) -> bool {
-        for _ in 0..80 { if self.k().gui.is_some() { self.gui(format!("M /CongCu/{ten}")); return true; } tokio::time::sleep(Duration::from_millis(100)).await; }
+    /// Mở công cụ theo đường dẫn trên thẻ. Máy tính đang bận thì máy ảo có khi hơn 10 giây mới lên, nên chờ tới 40 giây; máy ảo đã tắt thì thôi ngay.
+    pub async fn mo_cong_cu(&self, duong: &str) -> bool {
+        for _ in 0..400 {
+            { let t = self.k(); if t.gui.is_none() && t.tat { return false; } }
+            if self.k().gui.is_some() { self.gui(format!("M {duong}")); return true; }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
         false
     }
     pub fn log_het(&self) -> String { self.k().log.clone() }

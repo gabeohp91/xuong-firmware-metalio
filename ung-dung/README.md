@@ -11,7 +11,7 @@
 | `bo_mach_ao` | Bảng mạch ảo: màn, cảm ứng, phím, pin, thẻ nhớ quanh chip ảo |
 | `xuong` | Các phép kiểm thử firmware và bảng chuẩn thiết kế |
 | `esp-emu-1.6.0` | Chip ảo của Espressif (Apache 2.0) |
-| `dong-goi` | Kịch bản đóng bộ cài, dành cho cây thư mục gốc của tác giả |
+| `dong-goi` | Kịch bản đóng bộ cài và bản portable, dành cho cây thư mục gốc của tác giả |
 
 ## Dựng lại
 
@@ -23,6 +23,6 @@ cargo test -p xuong-loi
 cargo build --release -p xuong-firmware
 ```
 
-Tệp chạy ở `target/release/xuong-firmware.exe`. Ứng dụng cất dữ liệu ở `%LOCALAPPDATA%\XuongFirmware`; chỉ định chỗ khác bằng `--goc <thư mục>`. Muốn có sẵn EDT-OS để chạy thử thì cài bằng bộ cài ở [trang phát hành](https://github.com/gabeohp91/xuong-firmware-metalio/releases/latest).
+Tệp chạy ở `target/release/xuong-firmware.exe`. Ứng dụng cất dữ liệu ở `%LOCALAPPDATA%\XuongFirmware` (bản portable cất cạnh tệp chạy); chỉ định chỗ khác bằng `--goc <thư mục>`. Muốn có sẵn EDT-OS để chạy thử thì cài bằng bộ cài ở [trang phát hành](https://github.com/gabeohp91/xuong-firmware-metalio/releases/latest).
 
 Có gì mới ở từng bản: [xuong-fw/CHANGELOG.md](xuong-fw/CHANGELOG.md).

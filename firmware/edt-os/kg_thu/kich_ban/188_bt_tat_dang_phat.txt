@@ -1,0 +1,37 @@
+# đang nghe bằng tai nghe mà tắt Bluetooth: bài phát tiếp ngay ra loa máy, đúng chỗ cũ
+bam Cài đặt
+man caidat
+bam Kết nối
+nghi 600
+bam Bluetooth
+man bluetooth
+nghi 500
+bam Tìm tai nghe
+nghi 5000
+bam Tai nghe thử
+nghi 4500
+thay Đã nối, tiếng ra tai nghe
+phim HOME:900
+man nha
+bam Nghe
+man khonghe
+nghi 500
+bam Bến sông đêm
+man chuong
+bam Người lái đò
+man nghe
+nghi 1500
+log tieng ra tai nghe
+vuot 340,10,340,500
+man nhanh
+nghi 400
+bam Bluetooth
+cho LOA.*tieng ra loa may
+nghi 800
+chup nhanh
+phim HOME
+nghi 1200
+thay Người lái đò
+khong Đang nối tai nghe
+log chip gia: che do 1
+chup sau

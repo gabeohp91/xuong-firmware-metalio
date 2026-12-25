@@ -1,0 +1,14 @@
+# khổ ngang: phim phóng vừa kín màn, dừng thì có thanh nút
+#chep .source/kg_thu/phim/Phim ngang.avi=Nghe/Phim/Phim ngang/Phim ngang.avi
+#the .may/caidat.json={"xoay":1}
+bam Nghe
+man khonghe
+bam Phim
+man khophim
+nghi 500
+bam Phim ngang
+man xem
+nghi 2500
+cham 342,600
+nghi 1500
+chup dung

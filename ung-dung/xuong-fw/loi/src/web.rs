@@ -76,7 +76,7 @@ async fn lam(x: &Arc<Xuong>, la_get: bool, duong: &str, u: Tham, than_q: Body) -
             "/api/chuan" => dia!(serde_json::from_slice(&kem::chuan(&s.goc)).map_err(|e| Loi(500, e.to_string()))),
             "/api/doi" => dia!(Ok(s.doi.xem())),
             "/api/thu" => dia!(s.thu()),
-            "/api/thung" => dia!(Ok(s.thung())),
+            "/api/thung" => dia!(Ok(s.ds_thung())),
             "/api/anh" => {
                 let ma = lay("ma");
                 if !PHEP_THU.iter().any(|p| p.0 == ma) || !la_id(&id) { return loi(404, "Không có tệp này"); }
@@ -103,6 +103,7 @@ async fn lam(x: &Arc<Xuong>, la_get: bool, duong: &str, u: Tham, than_q: Body) -
         "/api/them" => { let b = than(than_q, 80 << 20).await?; let t = u.get("ten").cloned().unwrap_or("firmware.bin".into()); dia!(s.them(&t, &b)) }
         "/api/bo" => dia!(s.bo(&id)),
         "/api/thung/xoa" => dia!(s.xoa_thung()),
+        "/api/thung/tra" => { let m = lay("muc"); dia!(s.tra_thung(&m)) }
         "/api/lien-ket" => { if let Some(d) = LIEN_KET.iter().find(|l| l.0 == lay("toi")) { mo_thu_muc(std::path::Path::new(d.1)); } Ok(tra(200, &json!({}))) }
         "/api/kiem" => dia!(s.dat_kiem(&id)),
         "/api/kiem/lay" => Ok(tra(200, &x.lay_viec())),

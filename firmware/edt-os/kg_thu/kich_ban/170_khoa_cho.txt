@@ -1,0 +1,15 @@
+# màn chờ khoá: chạm, vuốt, phím Trước đều không mở máy; chỉ phím Nguồn mở
+phim POWER
+man cho
+nghi 800
+cham! 340,600
+nghi 700
+vuot! 340,900,340,300
+nghi 700
+phim! UP
+nghi 700
+cham! 590,1110
+nghi 900
+chup khoa
+phim POWER
+man nha

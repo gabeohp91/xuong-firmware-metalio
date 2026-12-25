@@ -1,0 +1,40 @@
+# khổ ngang (phím Trước, Sau đổi bên theo chiều cầm): màn chính vẫn dọc, mở sách chữ thì ngang; menu đọc, chọn chữ, bàn phím; quay về dọc giữ đúng chỗ
+#the .may/caidat.json={"xoay":1}
+bam Đọc
+man doc
+bam Chữ
+man tailieu
+chup ds
+phim NEXT
+nghi 400
+bam Người giữ thư viện
+man chu
+nghi 900
+chup t1
+phim PREV
+nghi 600
+phim PREV
+nghi 600
+thay 3 / 18
+chup t3
+cham 340,600
+man chumenu
+nghi 400
+chup menu
+bam Mục lục
+man mucluc
+nghi 400
+chup mucluc
+cham 88,140
+man chu
+nghi 600
+cham 340,300,900
+nghi 700
+thay Tra, dịch
+chup chon
+cham 33,300
+nghi 600
+vuot 673,600,200,600
+man nhanh
+nghi 500
+chup nhanh

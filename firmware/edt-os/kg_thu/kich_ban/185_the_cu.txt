@@ -1,0 +1,20 @@
+# thẻ bố cục cũ (CongCu, Phong, TuDien ở gốc): máy tự chuyển vào CaiThem, trùng tên thì bản ngoài gốc thắng, bản kia vào thùng rác; phông đang chọn vẫn dùng
+#the CongCu/Riêng tôi.lua=-- ten: Riêng tôi\nfunction ve() end
+#the CongCu/2048.lua=-- ten: Bản hai nghìn mới\nfunction ve() end
+#the .may/caidat.json={"phong":5,"phongThe":"/Phong/Bitter-Regular.ttf"}
+#chep 2_process/kg_the/CaiThem/Phong/Bitter-Regular.ttf=Phong/Bitter-Regular.ttf
+#chep 2_process/kg_the/CaiThem/TuDien/thu.ifo=TuDien/thu.ifo
+bam Công cụ
+man congcu
+nghi 500
+thay Riêng tôi
+thay Bản hai
+chup cc
+#tep ^CaiThem/CongCu/Riêng tôi\.lua$
+#tep ^CaiThem/CongCu/2048\.lua$
+#tep ^CaiThem/Phong/Bitter-Regular\.ttf$
+#tep ^CaiThem/TuDien/thu\.ifo$
+#tep ^\.may/thungrac/.*2048
+#ktep ^CongCu/
+#ktep ^Phong/
+#ktep ^TuDien/

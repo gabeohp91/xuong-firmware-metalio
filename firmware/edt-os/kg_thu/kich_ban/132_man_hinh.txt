@@ -2,8 +2,6 @@
 #the .may/caidat.json={"tuSach":10}
 bam Cài đặt
 man caidat
-bam Hệ thống
-man hethong
 bam Màn hình
 man manhinh
 chup manhinh

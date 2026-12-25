@@ -3,9 +3,9 @@
 #the .may/doc/00/00000b.json={"cho":5}
 bam Cài đặt
 man caidat
-bam Hệ thống
-man hethong
-chup ht
+bam Thẻ nhớ
+man the
+chup the
 bam Dọn dữ liệu
 man dondep
 chup don

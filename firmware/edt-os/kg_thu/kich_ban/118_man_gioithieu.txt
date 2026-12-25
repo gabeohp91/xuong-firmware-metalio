@@ -1,9 +1,6 @@
 # màn hình và phản hồi, giới thiệu
 bam Cài đặt
 man caidat
-bam Hệ thống
-man hethong
-chup ht
 bam Màn hình
 man manhinh
 bam Mạnh

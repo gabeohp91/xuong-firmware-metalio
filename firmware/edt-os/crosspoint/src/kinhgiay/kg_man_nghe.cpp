@@ -17,7 +17,7 @@ std::string dongHo(uint32_t ms) { const unsigned g = ms / 1000; char b[20]; if (
 const Anh* biaNghe(const std::string& duong) {
   static std::string cu; static Anh a; const std::string tm = thuMucCha(duong);
   if (tm == cu) return a ? &a : nullptr;
-  cu = tm; a = Anh(); if (tm == NGHE || tm == "/") return nullptr;
+  cu = tm; a = Anh(); if (laKhoLe(tm)) return nullptr;
   std::vector<MucTM> v; lietKe(tm, v, 500); std::sort(v.begin(), v.end(), [](const MucTM& x, const MucTM& y) { return xepTuNhien(x.ten, y.ten); });
   for (const auto& m : v) if (!m.thuMuc && laAnh(m.ten)) { NguonTep g; if (g.mo(tm + "/" + m.ten) && giaiAnh(g, 250, 250, a, true)) { raiHat(a); return &a; } }
   a = Anh(); return nullptr;
@@ -153,7 +153,7 @@ struct ManNghe : ManHinh {
   }
   void veKho() {
     const bool ph = theNghe == 2;
-    if (x.empty()) { trong_(430, ph ? "video" : "nghe", ph ? "Chưa có phim" : "Chưa có gì để nghe", ph ? "Đổi phim trên máy tính bằng Xưởng firmware, rồi chép vào thư mục Nghe." : "Chép MP3, WAV vào thư mục Nghe. Tài liệu chữ thì mở ra rồi bấm Nghe, máy tự đọc."); nutTo({152, 860, 380, 112}, "Nhận tệp", true, [] { moNhanTep(); }, "tai"); return; }
+    if (x.empty()) { trong_(430, ph ? "video" : "nghe", ph ? "Chưa có phim" : "Chưa có gì để nghe", ph ? "Đổi phim trên máy tính bằng Xưởng firmware, rồi chép vào Nghe/Phim." : "Chép MP3, WAV vào Nghe/Nhac hoặc Nghe/SachNoi. Tài liệu chữ thì mở ra rồi bấm Nghe, máy tự đọc."); nutTo({152, 860, 380, 112}, "Nhận tệp", true, [] { moNhanTep(); }, "tai"); return; }
     for (int k = 0; k < moi() && trang[theNghe] * moi() + k < int(x.size()); ++k) {
       const int i = x[trang[theNghe] * moi() + k]; const Bo& b = tv.nghe[i]; const bool d = dangMo(b);
       hang(334 + k * 141, 141, ph ? "video" : "nghe", b.ten, dongPhu(b), "", [this, i, d] { if (d && tv.nghe[i].tap.size() == 1) moThe(0); else moBo(tv.nghe[i]); }, [this, i] { giuBo(tv.nghe[i]); }, d ? "loa" : "toi");
@@ -165,7 +165,7 @@ struct ManNghe : ManHinh {
     const O the{40, 344, 604, h ? 440 : 336}; tron(the, 28, TRANG, 4); oVach = {64, h ? 664 : 582, 556, 24};
     if (!co) {
       hinh("nghe", 292, the.y + (h ? 60 : 34), 100, DEN, 1.6f); const int y = the.y + (h ? 190 : 146); chu(64, y, "Chưa phát gì", K44, DEN, GIUA, 556, 56);
-      chuNhieu(84, y + 62, tv.nghe.empty() ? "Chép MP3, WAV vào thư mục Nghe, hoặc mở tài liệu chữ rồi bấm Nghe." : "Bấm nút giữa để nghe tiếp bài gần nhất, hoặc chọn trong Kho.", K30, 516, 40, 2, GIUA);
+      chuNhieu(84, y + 62, tv.nghe.empty() ? "Gửi MP3, WAV qua Nhận tệp, hoặc mở tài liệu chữ rồi bấm Nghe." : "Bấm nút giữa để nghe tiếp bài gần nhất, hoặc chọn trong Kho.", K30, 516, 40, 2, GIUA);
     } else {
       const int cb = h ? 250 : 190, tx = 64 + cb + (h ? 26 : 24), tw = 624 - tx; const O a{64, h ? 370 : 368, cb, cb};
       const Anh* an = gi || biKhoa(nghe::duong()) ? nullptr : biaNghe(nghe::duong());

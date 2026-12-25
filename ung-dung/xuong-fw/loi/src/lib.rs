@@ -1,6 +1,7 @@
 //! Lõi Xưởng firmware 4 Plus. Vỏ cửa sổ (../src-tauri) chỉ gọi `tim_goc`, `Xuong::moi`, `web::mo`.
 pub mod ao;
 pub mod doi;
+pub mod goi;
 pub mod kem;
 pub mod may;
 pub mod nhan_dang;

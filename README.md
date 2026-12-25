@@ -1,97 +1,185 @@
 # Xưởng firmware cho máy Metalio E-Ink
 
-Ứng dụng Windows để chạy thử, kiểm, nạp, sao lưu, khôi phục và cứu máy đọc sách Metalio E-Ink. Miễn phí, giao diện tiếng Việt, không cần dòng lệnh.
+Ứng dụng Windows miễn phí, giao diện tiếng Việt, để **thay phần mềm cho máy đọc sách Metalio E-Ink 4 Plus** mà không cần biết lập trình: chạy thử trên máy tính trước, sao lưu máy, cài vào máy, và đưa máy về như cũ khi cần.
 
 Tác giả: **Nguyễn Duy Tùng**, [duytung.vn](https://duytung.vn) · [English below](#english)
 
-[**Tải bộ cài cho Windows**](https://github.com/gabeohp91/xuong-firmware-metalio/releases/latest) · [Xem video hướng dẫn](https://github.com/gabeohp91/xuong-firmware-metalio/releases/latest/download/XuongFirmware_huong_dan.mp4) · [Đưa công cụ .lua vào máy](huong-dan/dua-cong-cu-lua-vao-may.md)
+## Tải về
+
+Chọn **một** trong hai tệp. Hai bản có cùng tính năng, và đều kèm sẵn firmware tiếng Việt EDT-OS 1.7.1.
+
+| Bạn muốn | Tải tệp này |
+| :--- | :--- |
+| **Mở là dùng, không cần cài** | [**XuongFirmware-1.2.0-portable.exe**](https://github.com/gabeohp91/xuong-firmware-metalio/releases/download/v1.2.0/XuongFirmware-1.2.0-portable.exe) |
+| **Cài vào máy**, có lối tắt trong menu Start | [**XuongFirmware-1.2.0-setup.exe**](https://github.com/gabeohp91/xuong-firmware-metalio/releases/download/v1.2.0/XuongFirmware-1.2.0-setup.exe) |
+
+[Mọi bản đã phát hành](https://github.com/gabeohp91/xuong-firmware-metalio/releases) · [Video hướng dẫn](https://github.com/gabeohp91/xuong-firmware-metalio/releases/latest/download/XuongFirmware_huong_dan.mp4) (quay từ bản cũ: mục "Kiểm thử" trong video nay tên là "Kho firmware")
 
 ![Xưởng firmware, phần Giả lập](huong-dan/anh/1_gia_lap.png)
 
-## Máy được hỗ trợ
+## Máy tính cần có gì?
+
+- **Windows 10 (bản 1809) trở lên hoặc Windows 11, loại 64-bit.** Không chạy trên macOS, Linux hay điện thoại.
+- **Không phải cài thêm** Python, Java, .NET hay trình điều khiển USB.
+- Ứng dụng hiện cửa sổ bằng **WebView2** của Microsoft. Windows 11 có sẵn, phần lớn máy Windows 10 cũng có. Nếu máy bạn thiếu: bộ cài tự tải về giúp; bản chạy thẳng thì báo và mở trang tải của Microsoft.
+- Chỉ lúc nối với máy đọc sách mới cần **cáp USB-C truyền được dữ liệu**. Nhiều cáp chỉ sạc được, không dùng được.
+- **Không cần mạng.** Ứng dụng không gửi gì ra ngoài. Chỉ khi bạn tự mở thời tiết hay Wi-Fi trên máy ảo, hoặc bấm liên kết trong Giới thiệu, thì mới có kết nối.
+
+## Máy đọc sách nào dùng được?
 
 | Máy | Tình trạng |
 | :--- | :--- |
-| Metalio E-Ink 4 Plus (4,7 inch, chip ESP32-S31) | Dùng được |
-| Metalio E-Ink 4 (3,97 inch) và máy khác | Chưa hỗ trợ. **Đừng nạp** |
+| Metalio E-Ink 4 Plus (màn 4,7 inch) | Dùng được |
+| Metalio E-Ink 4 (màn 3,97 inch) và máy khác | Chưa hỗ trợ. **Đừng cài vào** |
 
 > [!WARNING]
-> Sao lưu máy trước khi nạp. Đây là dự án cá nhân, độc lập, không thuộc Metalio hay CloudZao; nạp firmware là do bạn tự quyết định và tự chịu rủi ro.
+> Luôn sao lưu máy trước khi cài firmware. Đây là dự án cá nhân, độc lập, không thuộc Metalio hay CloudZao. Bạn tự quyết định và tự chịu rủi ro.
 
-## Ứng dụng làm được gì
+## Mở ứng dụng lần đầu
 
-| Phần | Việc |
+**Bản chạy thẳng (portable):** tạo một thư mục riêng, ví dụ `D:\XuongFirmware`, đặt tệp vừa tải vào đó rồi nháy đúp. Ứng dụng tạo thư mục `Xuong firmware - du lieu` ngay bên cạnh để chứa mọi thứ của nó, gồm cả bản sao lưu máy. Muốn chuyển sang máy tính khác thì chép cả tệp lẫn thư mục này.
+
+**Bản cài đặt (setup):** nháy đúp, bấm Tiếp cho tới hết. Không cần quyền quản trị.
+
+**Windows hiện bảng xanh "Windows đã bảo vệ PC của bạn"?** Bảng này hiện vì ứng dụng chưa mua chữ ký số. Bấm **Thông tin thêm**, rồi **Vẫn chạy**. Chỉ làm vậy với tệp tải từ trang này.
+
+**Thử ngay, chưa cần máy đọc sách:** mở ứng dụng, ở phần **Giả lập** bấm **Bật**. Một chiếc máy ảo hiện ra, dùng chuột bấm như dùng ngón tay.
+
+## Cài firmware vào máy trong 5 bước
+
+1. Mở **Kho firmware**, ở thẻ EDT-OS bấm **Kiểm thử**. Chờ vài phút; làm một lần cho mỗi firmware.
+2. Bật máy đọc sách tới màn chính, cắm cáp vào máy tính. Góc dưới bên trái ứng dụng hiện **Máy đang cắm**.
+3. Mở **Sao lưu, khôi phục**, bấm **Sao lưu máy**. Đây là đường duy nhất để trả máy về đúng như cũ, nên giữ kỹ.
+4. Trở lại **Kho firmware**, bấm **Cài vào máy** trên thẻ đã kiểm thử, rồi làm theo nút màu cam.
+5. Chờ báo xong mới rút cáp. Trong lúc cài, màn hình máy đọc sách đứng im là bình thường.
+
+Lần đầu chuyển từ firmware khác sang, các cài đặt lưu trong máy sẽ mất; sách trên thẻ nhớ vẫn còn. Hướng dẫn có hình cho từng bước: [Nạp, sao lưu, khôi phục và cứu máy](huong-dan/nap-va-khoi-phuc.md).
+
+## Từng mục trong menu
+
+Ảnh dưới đây chụp với một máy mô phỏng nên góc dưới ghi "(GIẢ)"; cắm máy thật thì chỗ đó hiện tên cổng.
+
+### Giả lập: dùng thử máy ngay trên máy tính
+
+![Thả công cụ .lua vào Tệp thử, máy ảo mở ngay](huong-dan/anh/2_lua.png)
+
+Chọn firmware ở danh sách trên cùng, bấm **Bật**. Chuột thay ngón tay: bấm, giữ, kéo để vuốt. Bốn phím bên hông và các phím dưới màn đều bấm được.
+
+| Nút | Để làm gì |
 | :--- | :--- |
-| **Giả lập** | Chạy firmware trên máy tính như máy thật, có đủ màn cảm ứng và phím. Thả firmware hoặc công cụ `.lua` vào là chạy |
-| **Kiểm thử** | Thử firmware với các tình huống như rút điện, hỏng thẻ nhớ, hỏng cảm ứng, cạn pin. Bản hỏng thì không cho nạp |
-| **Nạp** | Ghi firmware qua cáp USB, đọc lại và so từng byte |
-| **Sao lưu, khôi phục** | Chép trọn 16 MB trong máy ra máy tính, trả lại đúng như cũ khi cần |
-| **Cứu máy** | Từng bước đưa máy không lên trở lại |
+| **Bật / Tắt** | Mở và tắt máy ảo |
+| **Tệp thử** | Thả tệp `.bin`, `.zip` (firmware) hoặc `.lua` (công cụ, trò chơi) vào là chạy ngay. Có nút **Thử lỗi** và **Chép vào máy** cho công cụ `.lua` |
+| **Thước** | Hiện lưới và khoanh vùng trên màn, để mô tả vị trí khi góp ý thiết kế |
+| **Công cụ** | Chọn cách chạy **Nhanh** hoặc **Đúng chip**, đổi mức pin, thử các sự cố. **Mở thư mục thẻ nhớ ảo** để bỏ sách, truyện của bạn vào đọc thử |
+| **Theo dõi** | Xem máy ảo đang làm gì, dành cho người viết firmware |
 
-Dùng được với firmware khác cho cùng máy, không riêng bản đi kèm: thả tệp `.bin` hoặc `.zip` vào phần Kiểm thử.
+### Kho firmware: thêm, kiểm thử, cài và xoá
 
-![Khôi phục xong, đọc lại đúng từng byte](huong-dan/anh/9_khoi_phuc.png)
+![Kho firmware](huong-dan/anh/5_kho.png)
 
-## Bắt đầu
+Mỗi firmware là một thẻ có sẵn nút.
 
-1. Tải `XuongFirmware-1.1.1-setup.exe` ở [trang phát hành](https://github.com/gabeohp91/xuong-firmware-metalio/releases/latest) và cài. Bộ cài chưa ký số nên Windows có thể cảnh báo: bấm **Thông tin thêm**, rồi **Vẫn chạy**.
-2. Mở ứng dụng, bấm **Bật** ở phần Giả lập. Chưa có máy thật vẫn dùng thử được.
-3. Muốn nạp vào máy: làm theo [Nạp, sao lưu và khôi phục](huong-dan/nap-va-khoi-phuc.md).
-
-Cần Windows 10 (1809) trở lên, bản 64-bit.
-
-## Đưa công cụ .lua vào máy qua ứng dụng
-
-Máy chạy EDT-OS thêm được công cụ và trò chơi viết bằng `.lua`, không phải nạp lại firmware.
-
-1. Phần **Giả lập**, bấm **Tệp thử**, thả tệp `.lua` vào. Công cụ mở ngay trên máy ảo.
-2. Bấm **Thử lỗi**. Ứng dụng tự bấm khắp màn khoảng 30 giây, rồi báo đạt hoặc chỉ ra dòng sai.
-3. Trên máy thật: **Cài đặt > Kết nối > Ổ USB**, cắm cáp.
-4. Bấm **Chép vào máy**. Rút ổ an toàn, bấm Home, mở **Công cụ** là thấy.
-
-![Thả tệp .lua, chạy trên máy ảo](huong-dan/anh/2_lua.png)
-
-Hướng dẫn từng bước có hình: [Đưa công cụ .lua vào máy](huong-dan/dua-cong-cu-lua-vao-may.md). Tự viết công cụ, hoặc nhờ AI viết: [HUONG_DAN.md](firmware/edt-os/cong-cu-lua/HUONG_DAN.md).
-
-## Firmware đi kèm: EDT-OS
-
-Bộ cài có sẵn **EDT-OS 1.5.0**, firmware tiếng Việt cho E-Ink 4 Plus của cùng tác giả. Đọc truyện tranh và sách chữ, nghe MP3, đọc sách thành tiếng Việt không cần mạng, thẻ nhanh có mã QR, lịch âm, trò chơi. Không bắt buộc phải dùng.
-
-Để có giọng đọc và công cụ trên máy thật, tải `EDT-OS-1.5.0-the-nho.zip` ở trang phát hành rồi giải nén vào gốc thẻ nhớ. Mã nguồn và cách dựng: [`firmware/edt-os`](firmware/edt-os).
-
-## Có gì trong repo
-
-| Thư mục | Nội dung |
+| Nút | Để làm gì |
 | :--- | :--- |
-| [`ung-dung/`](ung-dung) | Mã nguồn Xưởng firmware |
-| [`huong-dan/`](huong-dan) | Nạp và khôi phục, đưa công cụ `.lua` vào máy |
-| [`firmware/edt-os/`](firmware/edt-os) | Firmware đi kèm: tệp dựng sẵn, mã nguồn, bảy công cụ `.lua` |
+| Ô **Thêm firmware** | Thả tệp `.bin`, `.zip` vào, hoặc bấm để chọn. Thêm nhiều tệp một lúc được |
+| **Kiểm thử** | Cho firmware chạy qua 11 tình huống trên máy ảo, như rút điện, hỏng thẻ nhớ, cạn pin. Bản hỏng thì không cho cài |
+| **Cài vào máy** | Hiện ra khi đã kiểm thử và không có mục hỏng |
+| **Chạy thử** | Mở firmware đó trong phần Giả lập |
+| **Xoá** | Bỏ khỏi kho. Lỡ tay thì bấm **Lấy lại**, hoặc mở **Đã xoá** ở cuối trang |
+| **Dọn bản cũ** | Xoá nhiều bản cùng lúc |
+| **Đọc máy**, **Chạy bản này** | Xem hai firmware đang nằm trong máy, và chuyển sang bản kia |
+
+Bấm vào hình của thẻ để xem kết quả từng phép thử.
+
+### Nạp: ghi firmware vào máy
+
+![Nạp xong](huong-dan/anh/8_nap_xong.png)
+
+Bấm **nút to màu cam** và làm theo lời hỏi. Ứng dụng tự nhắc việc cần làm tiếp: đọc máy, sao lưu, rồi mới nạp. Ghi xong, ứng dụng đọc lại và so từng byte. Máy có hai ngăn: bản mới vào ngăn trống, bản cũ nằm nguyên ở ngăn kia để quay về.
+
+### Sao lưu, khôi phục: giữ lại và trả về nguyên trạng
+
+![Sao lưu máy](huong-dan/anh/7_sao_luu.png)
+
+**Sao lưu máy** chép toàn bộ 16 MB trong máy ra máy tính. **Khôi phục** đưa máy về đúng lúc sao lưu; phải gõ `khoi phuc` để khỏi bấm nhầm. **Mở thư mục** để chép bản sao lưu ra chỗ khác cho chắc. Tệp này có thể chứa mật khẩu Wi-Fi của bạn, đừng gửi cho ai.
+
+### Cứu máy: khi máy không lên
+
+![Cứu máy](huong-dan/anh/10_cuu_may.png)
+
+Làm từ trên xuống, máy lên thì dừng. Cách đầu tiên không cần cáp: tắt máy, giữ phím **Giảm** rồi bật máy, giữ tiếp khoảng 3 giây, máy về bản trước.
+
+### Chuẩn thiết kế
+
+Bảng cỡ chữ, cỡ nút và giới hạn của máy, dành cho người viết firmware hoặc công cụ `.lua`. Dùng bình thường thì bỏ qua.
+
+### Các nút ở cuối menu
+
+| Nút | Để làm gì |
+| :--- | :--- |
+| **Giới thiệu** | Tác giả, trang web, mã nguồn |
+| **Tay phải / Tay trái** | Đổi bên đặt menu cho thuận tay |
+| **Thu gọn** | Thu menu còn biểu tượng |
+| **Máy đang cắm / Chưa cắm máy** | Cho biết ứng dụng đã nhận ra máy đọc sách chưa |
+
+## Thêm công cụ, trò chơi vào máy
+
+Máy chạy EDT-OS nhận thêm công cụ và trò chơi là tệp `.lua`, không phải cài lại firmware. Trong **Giả lập** bấm **Tệp thử**, thả tệp vào để chạy thử. Trên máy đọc sách mở **Cài đặt > Kết nối > Ổ USB**, cắm cáp, rồi bấm **Chép vào máy**.
+
+Từng bước có hình: [Đưa công cụ .lua vào máy](huong-dan/dua-cong-cu-lua-vao-may.md). Có sẵn 2048, Cờ ca rô, Dò mìn, Sudoku, Xếp số 15, Ô ăn quan, Việc cần làm trong [`cong-cu-lua`](firmware/edt-os/cong-cu-lua). Muốn tự viết hoặc nhờ AI viết: [HUONG_DAN.md](firmware/edt-os/cong-cu-lua/HUONG_DAN.md).
+
+## Hay gặp
+
+| Hiện tượng | Cách xử lý |
+| :--- | :--- |
+| Nháy đúp mà không thấy cửa sổ | Chờ khoảng 10 giây ở lần mở đầu. Nếu có bảng báo thiếu WebView2, bấm OK để tải của Microsoft |
+| Cắm cáp mà ứng dụng không thấy máy | Bật máy tới màn chính, tắt chế độ Ổ USB trên máy, đổi cáp khác, cắm thẳng vào máy tính |
+| Không có nút **Cài vào máy** | Bấm **Kiểm thử** trước. Bản có mục hỏng thì không cài được |
+| Đang cài thì tuột cáp | Cắm lại, làm lại đúng bước vừa rồi. Bản cũ vẫn nằm ở ngăn kia |
+| Windows hỏi quyền truy cập mạng | Bản 1.1.1 trở về trước có hỏi khi bật máy ảo; bấm Huỷ vẫn dùng được. Từ 1.2.0 không còn hỏi |
+| Phần mềm diệt virus cảnh báo | Ứng dụng chưa có chữ ký số nên có thể bị nghi nhầm. Mã nguồn nằm trọn trong trang này |
+| Dữ liệu nằm ở đâu | Bản portable: thư mục `Xuong firmware - du lieu` cạnh tệp exe. Bản cài: `%LOCALAPPDATA%\XuongFirmware` |
+| Muốn gỡ | Bản portable: xoá tệp và thư mục dữ liệu. Bản cài: gỡ trong Cài đặt của Windows. **Chép bản sao lưu máy ra chỗ khác trước** |
+
+## Firmware đi kèm: EDT-OS 1.7.1
+
+Firmware tiếng Việt cho E-Ink 4 Plus, cùng tác giả, không bắt buộc phải dùng. Đọc truyện tranh và sách chữ, nghe nhạc và sách nói, đọc sách thành tiếng Việt không cần mạng, tai nghe Bluetooth, thẻ nhanh có mã QR, lịch âm, trò chơi.
+
+Muốn có giọng đọc và công cụ trên máy thật: tải [EDT-OS-1.7.1-the-nho.zip](https://github.com/gabeohp91/xuong-firmware-metalio/releases/download/v1.2.0/EDT-OS-1.7.1-the-nho.zip), giải nén vào gốc thẻ nhớ. Có gì mới: [CHANGELOG](firmware/edt-os/CHANGELOG.md).
 
 ## Còn hạn chế
 
-- Bộ cài chưa ký số.
-- Nạp và khôi phục đã làm thật trên một máy, ngày 25/12/2026. Các đời mạch khác có thể chạy khác.
-- Phần Đổi tệp (đổi phim, sách nói) cần bộ công cụ riêng, bộ cài này chưa có. Sách, truyện, nhạc thông thường chép thẳng vào thẻ là đọc được.
-- EDT-OS 1.5.0 chưa đọc được thẻ nhớ không có bảng phân vùng. Định dạng lại thẻ thành exFAT hoặc FAT32 trên Windows là được.
+- Chưa có chữ ký số nên Windows có thể cảnh báo.
+- Mới thử cài và khôi phục thật trên một máy. EDT-OS 1.7.1 đã qua mọi phép thử trên máy ảo; phần đổi tiếng từ tai nghe Bluetooth về loa trong của bản này chưa thử lại trên máy thật.
+- Kiểm thử đạt không có nghĩa là chắc chắn chạy tốt trên máy thật: máy ảo chưa mô phỏng Wi-Fi, Bluetooth và âm thanh.
 
-## Giấy phép
+## Dành cho người phát triển
 
-Mã của ứng dụng theo [MIT](LICENSE). EDT-OS dựa trên [CrossPoint Reader](https://github.com/crosspoint-reader/crosspoint-reader) (MIT) và FreeInk SDK (MIT); tệp firmware đã dựng có wolfSSL nên theo **GPL 3.0**, mã nguồn đầy đủ nằm trong repo. Danh sách đầy đủ: [GIAY_PHEP.md](GIAY_PHEP.md).
+| Thư mục | Nội dung |
+| :--- | :--- |
+| [`ung-dung/`](ung-dung) | Mã nguồn ứng dụng và cách dựng |
+| [`firmware/edt-os/`](firmware/edt-os) | Firmware đi kèm: tệp dựng sẵn, mã nguồn, công cụ `.lua` |
+| [`huong-dan/`](huong-dan) | Hướng dẫn có hình |
+
+Ứng dụng theo giấy phép [MIT](LICENSE). EDT-OS dựa trên [CrossPoint Reader](https://github.com/crosspoint-reader/crosspoint-reader) (MIT) và FreeInk SDK (MIT); tệp firmware đã dựng có wolfSSL nên theo **GPL 3.0**, mã nguồn đầy đủ nằm trong repo. Danh sách đầy đủ: [GIAY_PHEP.md](GIAY_PHEP.md).
 
 ---
 
 ## English
 
-Xưởng firmware ("Firmware Workshop") is a free Windows app for Metalio E-Ink readers: emulate, test, flash, back up, restore and rescue the device. The interface is in Vietnamese.
+Xưởng firmware ("Firmware Workshop") is a free Windows app for the **Metalio E-Ink 4 Plus** e-reader: try firmware in an emulator, back up the device, flash it, and restore it. The interface is in Vietnamese. Author: **Nguyễn Duy Tùng**, [duytung.vn](https://duytung.vn).
 
-Author: **Nguyễn Duy Tùng**, [duytung.vn](https://duytung.vn)
+**Download one of these** (same features, both include the EDT-OS 1.7.1 firmware):
 
-**Supported device:** Metalio E-Ink 4 Plus only (4.7-inch panel, ESP32-S31). Do not flash the 3.97-inch E-Ink 4. Back up first. This is an independent personal project, not affiliated with Metalio or CloudZao, and you flash at your own risk.
+- [XuongFirmware-1.2.0-portable.exe](https://github.com/gabeohp91/xuong-firmware-metalio/releases/download/v1.2.0/XuongFirmware-1.2.0-portable.exe): no installation. Put it in its own folder; its data folder is created next to it.
+- [XuongFirmware-1.2.0-setup.exe](https://github.com/gabeohp91/xuong-firmware-metalio/releases/download/v1.2.0/XuongFirmware-1.2.0-setup.exe): regular installer, no admin rights needed.
 
-**Quick start.** Install `XuongFirmware-1.1.1-setup.exe` from [Releases](https://github.com/gabeohp91/xuong-firmware-metalio/releases/latest) (not code-signed, so SmartScreen may warn), open it and press **Bật** (Start) to run the emulator. To flash: run **Kiểm thử** (Test) on a build, plug the device in, then follow the main button under **Nạp** (Flash). It asks for a backup first. Other firmware for the same device works too: drop its `.bin` or `.zip` into **Kiểm thử**.
+**Requirements.** 64-bit Windows 10 (1809) or later. No Python, Java, .NET or USB driver to install. The window uses Microsoft WebView2, which ships with Windows 11 and most Windows 10 PCs; the installer downloads it if missing, and the portable version points you to Microsoft's page. The files are not code-signed, so SmartScreen may warn: choose **More info**, then **Run anyway**.
 
-**Add a .lua tool** (devices running EDT-OS). Under **Giả lập** (Emulator) press **Tệp thử** (Test files) and drop the file in; it opens in the emulator at once. **Thử lỗi** (Find errors) taps around for about 30 seconds and names the failing line, if any. On the device open **Cài đặt > Kết nối > Ổ USB** (Settings > Connections > USB drive), then press **Chép vào máy** (Copy to device).
+**Only the 4.7-inch E-Ink 4 Plus is supported.** Do not flash the 3.97-inch E-Ink 4. Back up first. This is an independent personal project, not affiliated with Metalio or CloudZao, and you flash at your own risk.
 
-**Bundled firmware.** The installer includes EDT-OS 1.5.0, an optional Vietnamese-first firmware by the same author. Prebuilt files and complete source are in `firmware/edt-os/`.
+**Flash in five steps.** (1) **Kho firmware** (Library): press **Kiểm thử** (Test) on a build. (2) Turn the device on and plug it in with a data cable. (3) **Sao lưu, khôi phục** (Backup, restore): press **Sao lưu máy** (Back up). (4) Back in the library press **Cài vào máy** (Install) and follow the orange button. (5) Unplug only when it says it is done.
 
-**Licenses.** The app is MIT. EDT-OS is based on CrossPoint Reader (MIT); its compiled firmware contains wolfSSL and is distributed under GPL 3.0. See [GIAY_PHEP.md](GIAY_PHEP.md).
+**Menu.** **Giả lập**: emulator. **Kho firmware**: add, test, install and delete builds. **Nạp**: flash. **Sao lưu, khôi phục**: back up and restore. **Cứu máy**: rescue a device that will not start. **Chuẩn thiết kế**: design reference for developers.
+
+**Licenses.** The app is MIT. EDT-OS is based on CrossPoint Reader (MIT); its compiled firmware contains wolfSSL and is distributed under GPL 3.0, with complete source in `firmware/edt-os/`. See [GIAY_PHEP.md](GIAY_PHEP.md).

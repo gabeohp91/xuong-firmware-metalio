@@ -6,6 +6,7 @@
 #include <esp_task_wdt.h>
 
 #include <cstring>
+#include <memory>
 #include <new>
 
 #include "SdmmcBlockDevice.h"  // no-op unless FREEINK_SD_SDMMC
@@ -41,6 +42,21 @@ SDCardManager SDCardManager::instance;
 
 #if FREEINK_SD_SDMMC
 SDCardManager::SDCardManager() {}
+
+// First FAT/exFAT data partition of a GPT card (macOS formats cards this way), 0 if none.
+// The EFI system partition that comes before it is FAT too, so match the type GUID.
+static uint32_t gptDataStart(freeink::SdmmcBlockDevice& dev) {
+  static const uint8_t BASIC_DATA[16] = {0xA2, 0xA0, 0xD0, 0xEB, 0xE5, 0xB9, 0x33, 0x44,
+                                         0x87, 0xC0, 0x68, 0xB6, 0xB7, 0x26, 0x99, 0xC7};
+  static uint8_t sec[512];
+  if (!dev.readSector(1, sec) || memcmp(sec, "EFI PART", 8) != 0) return 0;
+  if (!dev.readSector(2, sec)) return 0;
+  for (int i = 0; i < 4; ++i) {
+    const uint8_t* e = sec + i * 128;
+    if (memcmp(e, BASIC_DATA, 16) == 0) return e[32] | e[33] << 8 | e[34] << 16 | uint32_t(e[35]) << 24;
+  }
+  return 0;
+}
 
 bool SDCardManager::begin() {
   if (initialized) {
@@ -98,7 +114,14 @@ bool SDCardManager::begin() {
     return false;
   }
   _dev->clearReadError();
-  if (!_vol.begin(_dev)) {
+  // Partition 1 first, then a volume that starts at sector 0 (card formatted without a partition table; SdFat's
+  // own volumeBegin(), used by the SPI path below, does the same), then the other partitions and GPT.
+  bool mounted = _vol.begin(_dev) || _vol.begin(_dev, true, 0);
+  for (uint8_t part = 2; !mounted && part <= 4; ++part) mounted = _vol.begin(_dev, true, part);
+  if (!mounted) {
+    if (const uint32_t start = gptDataStart(*_dev)) mounted = _vol.begin(_dev, true, 0, start);
+  }
+  if (!mounted) {
     startupError_ = _dev->hadReadError() ? StartupError::CardCommunicationFailure : StartupError::VolumeMountFailed;
     if (Serial) {
       // Which read failed: the MBR, or the first partition's boot sector.
@@ -699,12 +722,46 @@ uint64_t SDCardManager::sdUsedBytes() {
   return usedBytes;
 }
 
+#if FREEINK_SD_SDMMC
+// SdFat counts free clusters one FAT sector at a time: 2.7 s on a 64 GB card.
+// Reading 32 KB runs of the FAT gives the same number about ten times faster.
+// Returns -1 when the run-read path does not apply; the caller falls back.
+int32_t SDCardManager::countFreeClustersFast() {
+  const uint8_t type = vol().fatType();
+  if (!_dev || (type != 16 && type != 32) || !syncFilesystem()) return -1;
+  constexpr uint32_t kRun = 64;
+  std::unique_ptr<uint32_t[]> buf(new (std::nothrow) uint32_t[kRun * 512 / 4]);
+  if (!buf) return -1;
+  const uint32_t perSector = type == 16 ? 256 : 128;
+  uint32_t todo = vol().clusterCount() + 2, sector = vol().fatStartSector(), freeCount = 0;
+  while (todo) {
+    const uint32_t entries = todo < kRun * perSector ? todo : kRun * perSector;
+    const uint32_t sectors = (entries + perSector - 1) / perSector;
+    if (!_dev->readSectors(sector, reinterpret_cast<uint8_t*>(buf.get()), sectors)) return -1;
+    if (type == 16) {
+      const uint16_t* p = reinterpret_cast<const uint16_t*>(buf.get());
+      for (uint32_t i = 0; i < entries; ++i) freeCount += p[i] == 0;
+    } else {
+      for (uint32_t i = 0; i < entries; ++i) freeCount += buf[i] == 0;
+    }
+    todo -= entries;
+    sector += sectors;
+  }
+  return static_cast<int32_t>(freeCount);
+}
+#endif
+
 bool SDCardManager::sdUsedBytes(uint64_t& usedBytes) {
   usedBytes = 0;
   if (!initialized) return false;
   const uint32_t now = millis();
   if (!cachedUsedBytesValid || (now - cachedUsedBytesAt) >= USED_BYTES_CACHE_TTL_MS) {
+#if FREEINK_SD_SDMMC
+    int32_t freeClusters = countFreeClustersFast();
+    if (freeClusters < 0) freeClusters = vol().freeClusterCount();
+#else
     const int32_t freeClusters = vol().freeClusterCount();
+#endif
     const uint64_t clusterCount = vol().clusterCount();
     cachedUsedBytesAvailable = freeClusters >= 0;
     if (!cachedUsedBytesAvailable) {

@@ -15,7 +15,7 @@ std::string phutGiay(uint32_t ms) { char b[16]; snprintf(b, sizeof(b), "%u:%02u"
 struct ManXem : ManHinh {
   bool dangDoc() override { return true; }
   Bo b; NguonTep tep; Avi avi; Khoi jpg; int khung_ = -1, daVe = 0, boQua = 0; bool coTieng = false, chay = true, het = false, daDung = false; uint32_t moc = 0, cuoi = 0, dauTieng = 0; unsigned long goc = 0, lucDau = 0, msGiai = 0;
-  const char* ten() override { return "xem"; }
+  const char* ten() override { return "xem"; } bool ngang() override { return avi.w > avi.h; }   // phim đã xoay sẵn lúc đổi thì cứ để dọc
   Day kieu() override { return daDung ? XAM : SACH; }  // mở phim: quét sạch màn cũ, sau đó mới chạy nhanh
   bool thucLau() override { return chay; }
   uint32_t cho() const { return coTieng ? nghe::cho() : chay ? moc + uint32_t(millis() - goc) : moc; }
@@ -31,7 +31,7 @@ struct ManXem : ManHinh {
     if (jpg.n < k.co && !jpg.cap(k.co + k.co / 2)) return false; if (tep.doc(k.cho, jpg.p, k.co) != k.co) return false;
     NguonNho g(jpg.p, k.co); Anh a; if (!giaiAnh(g, RONG, CAO, a)) return false;
     msGiai += millis() - t0;
-    if (nhanh) dayPhim(a); else { to({0, 0, RONG, CAO}, TRANG); ganAnh(a, {(RONG - a.w) / 2, (CAO - a.h) / 2, a.w, a.h}); }
+    if (nhanh) dayPhim(a); else { to({0, 0, RONG, CAO}, TRANG); int w = a.w, h = a.h; if (RONG > CAO) { w = RONG; h = a.h * RONG / a.w; if (h > CAO) { h = CAO; w = a.w * CAO / a.h; } } const O o{(RONG - w) / 2, (CAO - h) / 2, w, h}; if (w == a.w) ganAnh(a, o); else ganPhan(a, o, 0, 0, 1, 1); }
     khung_ = n; ++daVe; return true;
   }
   void nhip() override {

@@ -161,6 +161,7 @@ class SDCardManager {
   FsVolume _vol;
   freeink::SdmmcBlockDevice* _dev = nullptr;  // owned, created in begin()
   FsVolume& vol() { return _vol; }
+  int32_t countFreeClustersFast();
 #else
   SdFat sd;
   FsVolume& vol() { return sd; }

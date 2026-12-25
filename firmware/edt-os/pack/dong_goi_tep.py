@@ -6,7 +6,7 @@ so = int(sys.argv[1]) if len(sys.argv) > 1 else max(int(d.name) for d in BT.iter
 DOC = f"""EDT-OS {ban} cho Metalio E-Ink 4 Plus (màn 4,7 inch, chip ESP32-S31)
 Tác giả: Nguyễn Duy Tùng, https://duytung.vn
 
-Cách dùng: mở Xưởng firmware, thả nguyên tệp .zip này vào phần Kiểm thử, kiểm đạt rồi nạp.
+Cách dùng: mở Xưởng firmware, thả nguyên tệp .zip này vào Kho firmware, bấm Kiểm thử, đạt thì bấm Cài vào máy.
 Chỉ dùng cho Metalio E-Ink 4 Plus. Sao lưu máy trước khi nạp.
 
 Bốn tệp và vị trí trong bộ nhớ máy:

@@ -32,6 +32,8 @@ fn ung(ten: &str, ban: &str, dem: u8) -> Vec<u8> {
     b
 }
 fn that() -> Option<PathBuf> { let d = du_an().join(r"3_output\ban_tot"); d.is_dir().then_some(d) }
+/// Bản tốt cũ nhất còn trong thư viện: người dùng dọn kho lúc nào cũng được nên không gọi đích danh một số.
+fn ban_cu_nhat(d: &Path) -> PathBuf { let n = std::fs::read_dir(d).unwrap().flatten().filter_map(|f| f.file_name().to_str()?.parse::<u32>().ok()).min().unwrap(); d.join(n.to_string()) }
 fn ghep(dir: &Path) -> Vec<u8> {
     let mut f = vec![0xff; CO_FLASH];
     for (t, o) in [("bootloader", BOOT), ("partitions", BANG), ("boot_app0", 0xe000), ("firmware", 0x10000)] { let b = std::fs::read(dir.join(format!("{t}.bin"))).unwrap(); f[o..o + b.len()].copy_from_slice(&b); }
@@ -82,7 +84,7 @@ fn nap_sao_luu_khoi_phuc() {
     let (gia, sao) = (t.0.join("flash.bin"), t.0.join("sao"));
     std::fs::create_dir_all(&sao).unwrap();
     let doc = || std::fs::read(&gia).unwrap();
-    let anh = ghep(&ban.join("13").join("firmware"));
+    let anh = ghep(&ban_cu_nhat(&ban).join("firmware"));
     let hang = hang();
     std::fs::write(&gia, &hang).unwrap();
     let mut b = Ghi(vec![]);
@@ -147,7 +149,7 @@ fn khop_xuong_cu() {
     let goc = du_an();
     if that().is_none() || !goc.join(r"2_process\xuong").is_dir() { return; }
     let x = Xuong::moi(goc.clone(), None).unwrap();
-    let (mut n, mut lech) = (0, vec![]);
+    let (mut n, mut lech, tong) = (0, vec![], x.nguon().len());
     for m in x.nguon() {
         let d = goc.join(r"2_process\xuong").join(&m.id);
         let Ok(cu) = std::fs::read(d.join("nhan_dang.json")) else { println!("chưa có kết quả cũ: {} {}", m.id, m.ten); continue };
@@ -163,7 +165,7 @@ fn khop_xuong_cu() {
     }
     println!("đối chiếu {n} bản, bộ kiểm {}", x.ban_bo_kiem());
     assert!(lech.is_empty(), "{}", lech.join("\n"));
-    assert!(n >= 10, "chỉ khớp {n} mã, đáng ra gần như mọi bản trong thư viện đều đã có");
+    assert!(n > 0 && n * 3 >= tong * 2, "chỉ khớp {n} trên {tong} mã, đáng ra gần như mọi bản trong thư viện đều đã có");
     let co = x.nguon().iter().filter_map(|m| x.ket_qua(&m.id)).filter(|k| k["cu"] == false).count();
     println!("{co} bản có kết quả kiểm định còn hiệu lực");
 }
@@ -204,4 +206,15 @@ fn duong_dan_mot_cach_viet() {
     let c = |s: &str| xuong_loi::xuong::chuan_duong(Path::new(s));
     for s in ["E:/a b/c", r"e:\a b\c", r"E:\a b\c\", r"E:\a b\x\..\c"] { assert_eq!(c(s).as_os_str(), r"E:\a b\c", "{s}"); }
     assert_eq!(c("e:/").as_os_str(), r"E:\");
+}
+
+/// Ứng dụng chỉ nói chuyện trong nội bộ máy tính. Nghe trên mọi card mạng là Windows hiện bảng tường lửa hỏi người dùng.
+#[test]
+fn chi_nghe_trong_may() {
+    for d in ["loi/src", "src-tauri/src"] {
+        for f in std::fs::read_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(d)).unwrap().flatten() {
+            let s = std::fs::read_to_string(f.path()).unwrap_or_default();
+            assert!(!["0.0.0.0", "UNSPECIFIED", "[::]"].iter().any(|x| s.contains(x)), "{} nghe trên mọi card mạng", f.path().display());
+        }
+    }
 }

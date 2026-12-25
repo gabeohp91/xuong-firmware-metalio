@@ -41,7 +41,7 @@ bool ngheAi(const std::string& tepWav, std::string& chu, std::string& loi);
 bool traTu(const std::string& tu, const std::string& cau, std::string& nghia, std::string& loi);
 
 // nhận tệp qua trình duyệt
-struct Nhan { std::string ten; uint32_t da = 0, tong = 0; bool xong = false, hong = false; };
+struct Nhan { std::string ten, den; uint32_t da = 0, tong = 0; bool xong = false, hong = false; };
 bool moNhan(std::string& loi); void dongNhan(); bool dangNhan();
 extern std::vector<Nhan> dsNhan; extern bool nhanDoi;   // có gì mới cần vẽ
 std::string diaChi();
@@ -51,6 +51,8 @@ bool dongBoDuoc(Loai l);
 bool guiCho(const std::string& duong, Loai l, const ChoDoc& c, std::string& loi);
 int nhanCho(const std::string& duong, std::string& may);           // phần nghìn đã đọc ở máy khác, -1 là không có
 void henGui(const std::string& duong, Loai l, const ChoDoc& c);     // gửi lúc máy rảnh tay
+bool conHen();                                       // còn chỗ đọc chờ gửi, và mạng có thể nối được
+bool dangNghi();                                     // Wi-Fi bật nhưng đang nghỉ vì lâu không dùng
 void guiHen();
 bool syncDangNhap(const std::string& ten, const std::string& mk, std::string& loi);
 

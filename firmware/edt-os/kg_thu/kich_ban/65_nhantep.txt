@@ -2,7 +2,7 @@
 #the .may/sim_bimat.json={"wifi":"[{\"s\":\"Simulator WiFi (fake)\",\"p\":\"\"}]","gemini":"khoa-thu","groq":"khoa-groq","opds_ten":"","opds_mk":""}
 #gui Truyen/Chợ nổi.cbz||Bộ gửi thử
 #gui Anh/Bờ sông.jpg|TheNhanh|
-#gui TuDien/thu.idx|Anh|
+#gui CaiThem/TuDien/thu.idx|Anh|
 #gui TheNhanh/RiengTu/Căn cước - sau.jpg|RiengTu|
 bam Cài đặt
 man caidat
@@ -12,7 +12,7 @@ bam Nhận tệp
 man tai
 chup cho
 nghi 7000
-thay Đã xong
+thay Đã vào Truyện / Bộ gửi thử
 chup nhan
 bam Xong, tắt Wi-Fi
 nghi 1500

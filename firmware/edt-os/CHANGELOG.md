@@ -1,5 +1,45 @@
 # Nhật ký thay đổi
 
+## 1.7.1 — 2026-12-25
+
+### Sửa
+- Tắt Bluetooth sau khi nối tai nghe thì bài đang nghe bị đóng và loa trong không kêu. Nay bài phát tiếp ra loa trong, đúng chỗ cũ; đang tạm dừng thì vẫn tạm dừng.
+- Bấm phát ngay lúc máy đang chuyển từ tai nghe về loa thì máy chờ chuyển xong rồi phát, không báo lỗi.
+- Tai nghe tự ngắt (hết pin, ra xa) thì bài tạm dừng chứ không bị đóng. Bấm phát là nghe tiếp bằng loa trong.
+- Đường tiếng bị đứt thì máy tự đặt lại chip âm thanh một lần trước khi báo lỗi.
+
+## 1.7.0 — 2026-12-25
+
+### Thêm
+- Bluetooth: nối tai nghe, loa rời ở Cài đặt > Kết nối > Bluetooth, hoặc chạm ô Bluetooth trong Cài đặt nhanh. Máy nhớ thiết bị đã ghép; tai nghe tự ngắt thì tiếng về loa trong.
+- Xoay màn: đọc sách chữ, PDF, xem ảnh, xem phim ở khổ ngang, các màn khác vẫn đứng dọc. Cầm ngược máy thì mọi màn lật theo. Phím Trước, Sau, Tăng, Giảm đổi bên theo chiều cầm.
+- Cài đặt nhanh chọn được việc cho từng ô: bấm nút bút chì, hoặc giữ tay vào ô.
+
+### Sửa
+- Thẻ nhớ có cụm 64 KB (thường gặp ở thẻ FAT32 từ 64 GB) báo "Chưa đọc được" ở màn Thẻ nhớ dù vẫn đọc được truyện. Nay ra đúng dung lượng.
+- Màn chờ và khoá xếp lại: bốn kiểu là bốn hình nhỏ, chạm là đổi ngay. Hình nhỏ dựng dần lúc rảnh nên đổi kiểu không phải chờ. Phím Sau không còn kẹt ở kiểu Ảnh của bạn khi chưa chọn ảnh.
+- Cài đặt nhanh: Bluetooth và Xoay màn thay cho Cầm tay và Nền. Hai việc này vẫn thêm lại được.
+- Nhận tệp ghi rõ tệp đã vào thư mục nào.
+
+### Thay đổi
+- Thẻ nhớ xếp theo nội dung: Truyen, TaiLieu, Nghe (Nhac, SachNoi, Phim), Anh (HinhNen, ManCho), TheNhanh (RiengTu), CaiThem (CongCu, Phong, TuDien). Máy tự chuyển ba thư mục CongCu, Phong, TuDien ở gốc thẻ vào CaiThem trong lần mở đầu tiên. Truyện, sách, nhạc giữ nguyên chỗ cũ. Quay về bản 1.6.0 thì bản đó không thấy những thứ đã chuyển vào CaiThem, cho tới khi chép ba thư mục ấy trở lại gốc thẻ.
+- Trang gửi tệp qua Wi-Fi có đúng các mục trên. Không chọn mục thì máy tự xếp theo loại tệp.
+
+## 1.6.0 — 2026-12-25
+
+### Thêm
+- Khoá màn chờ. Mặc định chỉ phím Nguồn mở máy; chạm, vuốt và các phím khác không có tác dụng. Đổi ở Cài đặt > Màn chờ và khoá: Phím Nguồn, Mã PIN hoặc Chạm. Đặt mã PIN thì tắt máy rồi bật lại cũng phải nhập mã.
+- Ba mức pin ở Cài đặt > Pin: Nhanh, Cân bằng, Bền. Mỗi mức đặt sẵn lúc ra màn chờ, lúc tắt hẳn, lúc Wi-Fi nghỉ và lúc chip giảm tốc. Hai mốc giờ vẫn chỉnh riêng được.
+- Màn Pin cho biết mỗi lần để yên tốn khoảng bao nhiêu phần trăm, và dòng điện đo từ chip pin lúc dùng, lúc chờ, lúc bật Wi-Fi. Số đo ghi ở .may/nhatky/pin.txt trên thẻ mỗi lần tắt máy.
+- Máy tắt lúc đang đọc thì bật lên mở lại đúng cuốn đó. Cuốn đã khoá thì không tự mở.
+- Đang phát tiếng ở màn chờ thì phím Tăng, Giảm chỉnh loa.
+
+### Sửa
+- Đọc được thẻ nhớ định dạng thẳng, không có bảng phân vùng; thẻ có dữ liệu ở phân vùng 2 đến 4; và thẻ chia kiểu GPT như thẻ định dạng trên máy Mac.
+- Màn báo lỗi thẻ nói rõ là không thấy thẻ, thẻ sai định dạng hay thẻ đọc bị lỗi.
+- Pin: từ màn chờ, máy tắt hẳn sau 15 phút thay vì 2 giờ. Wi-Fi tự nghỉ sau 2 phút không dùng, khi cần mới nối lại.
+- Cài đặt gọn lại: Màn hình đưa ra ngoài, Dọn dữ liệu chỉ còn ở Thẻ nhớ, Màn chờ gộp với khoá máy.
+
 ## 1.5.0 — 2026-12-24
 
 ### Thêm

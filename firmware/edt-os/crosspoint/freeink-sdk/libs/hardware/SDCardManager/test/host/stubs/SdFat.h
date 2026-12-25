@@ -63,6 +63,8 @@ inline std::vector<std::string> removeFailures;
 inline bool cardBeginFails = false, volumeBeginFails = false;
 inline uint8_t cardErrorCode = 0;
 inline bool blockReadFails = false;
+inline bool noPartitionTable = false;
+inline uint8_t mountedPart = 0xFF;
 }  // namespace fakeSd
 
 class FsVolume;
@@ -139,7 +141,9 @@ class FsFile {
 
 class FsVolume {
  public:
-  bool begin(FsBlockDeviceInterface* device) {
+  bool begin(FsBlockDeviceInterface* device, bool = true, uint8_t part = 1, Sector_t = 0) {
+    fakeSd::mountedPart = part;
+    if (part != 0 && fakeSd::noPartitionTable) return false;
     if (fakeSd::volumeBeginFails && fakeSd::blockReadFails) {
       uint8_t sector[512];
       device->readSector(0, sector);
@@ -187,6 +191,8 @@ class FsVolume {
   }
   uint32_t clusterCount() const { return fakeSd::clusters; }
   uint32_t bytesPerCluster() const { return 512; }
+  uint8_t fatType() const { return 0; }
+  uint32_t fatStartSector() const { return 0; }
   int32_t freeClusterCount() const {
     ++fakeSd::clusterScans;
     return fakeSd::freeClusters;

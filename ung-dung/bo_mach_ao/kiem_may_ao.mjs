@@ -1,9 +1,10 @@
 // Chạy firmware thật trên máy ảo qua các tình huống bình thường và hỏng hóc.
 //   node kiem_may_ao.mjs <thư mục firmware | flash.bin> <ảnh thẻ SD> <thư mục kết quả> [tình huống ...]
+import { createHash } from 'node:crypto';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { spawn } from 'child_process';
+import { spawn, spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { deflateSync } from 'zlib';
 import { MayAo, ghepFlash } from './may_ao.mjs';
@@ -56,6 +57,41 @@ const tuTat = (m, r) => [
   [m.bo.tuPwrup === null, 'tấm nền đã ngắt điện trước khi cắt nguồn'],
 ];
 
+/** Ảnh thẻ FAT32 định dạng thẳng, không có bảng phân vùng. mformat tự ghi một mục phân vùng giả vào sector 0 nên phải thay chỗ đó. */
+const theThang = (chu = '') => { const t = new Uint8Array(fs.readFileSync(the)); t.fill(0, 446, 510); t.set(Buffer.from(chu, 'latin1'), 446); return t; };
+/** Ảnh thẻ exFAT có một tệp chữ. */
+const theExfat = (...co) => {
+  const o = fs.mkdtempSync(path.join(os.tmpdir(), 'exfat-'));
+  try {
+    const anh = path.join(o, 'the.img'), tep = path.join(o, 'Thu the exFAT.txt'); fs.writeFileSync(tep, 'Chương 1\n\nThẻ exFAT đọc được.\n'.repeat(40));
+    const r = spawnSync(process.execPath, [fileURLToPath(new URL('./the_exfat.mjs', import.meta.url)), ...co, anh, '64', tep], { encoding: 'utf8' });
+    if (r.status) throw new Error('không tạo được thẻ exFAT: ' + r.stderr); return new Uint8Array(fs.readFileSync(anh));
+  } finally { fs.rmSync(o, { recursive: true, force: true }); }
+};
+/** Ảnh thẻ có cụm 64 KB, như thẻ FAT32 từ 64 GB trở lên: 65.536 byte một cụm không vừa số 16 bit. Dùng FAT16 cho ảnh nhỏ, đường tính trong firmware là một. */
+const theCum64 = () => {
+  const MB = 288, t = new Uint8Array(MB << 20), v = new DataView(t.buffer), P0 = 2048, tong = (MB << 11) - P0, sc = 128, goc = 512;
+  const sf = Math.ceil((tong / sc + 2) / 256), o = P0 * 512; t[450] = 6; v.setUint32(454, P0, true); v.setUint32(458, tong, true); t[510] = 0x55; t[511] = 0xaa;
+  t.set([0xeb, 0x3c, 0x90, ...Buffer.from('MSDOS5.0')], o); v.setUint16(o + 11, 512, true); t[o + 13] = sc; v.setUint16(o + 14, 1, true); t[o + 16] = 2; v.setUint16(o + 17, goc, true); t[o + 21] = 0xf8; v.setUint16(o + 22, sf, true); v.setUint32(o + 28, P0, true); v.setUint32(o + 32, tong, true); t[o + 36] = 0x80; t[o + 38] = 0x29; t.set(Buffer.from('NO NAME    FAT16   '), o + 43); t[o + 510] = 0x55; t[o + 511] = 0xaa;
+  for (const f of [1, 1 + sf]) t.set([0xf8, 0xff, 0xff, 0xff], o + f * 512);
+  return t;
+};
+/** Chạy một lệnh mtools (của MSYS2) trên ảnh thẻ. */
+const mt = (anh, lenh, ...ts) => {
+  const r = spawnSync('C:/msys64/ucrt64/bin/' + lenh + '.exe', ['-i', path.basename(anh), ...ts], { cwd: path.dirname(anh), encoding: 'utf8', env: { ...process.env, MTOOLS_SKIP_CHECK: '1', MTOOLSRC: '/dev/null', PATH: 'C:/msys64/ucrt64/bin;C:/msys64/usr/bin;' + process.env.PATH } });
+  if (r.status) throw new Error(lenh + ' ' + ts.join(' ') + ': ' + (r.stderr || r.stdout || r.error)); return r.stdout;
+};
+/** Thẻ phải gắn được: firmware ghi được vào thẻ, không đụng sector 0, và màn nhận chạm (màn báo lỗi thẻ thì đứng im). */
+const nhanThe = async (t) => {
+  const goc = t.slice(), m = await nap({ the: t }); m.chay(9000); const kq = [mau('màn sau khi mở máy')(m)], a = m.man.anh();
+  m.cham(...(process.env.CHAM ?? '342,520').split(',').map(Number)); m.chay(3000);
+  let khac = 0; const b = m.man.anh(); for (let i = 0; i < a.length; i++) khac += Math.abs(a[i] - b[i]) > 60;
+  const sau = m.e.sd_image(); let ghi = 0; for (let s = 0; s < goc.length; s += 512) if (Buffer.compare(goc.subarray(s, s + 512), sau.subarray(s, s + 512))) ghi++;
+  if (process.env.GIU_THE) fs.writeFileSync(path.join(ra, ten[1] + '_sau.img'), sau);
+  kq.push([khac > 2000, `màn đổi ${khac} điểm sau khi chạm`], [ghi > 0, `firmware ghi ${ghi} sector vào thẻ`], [!Buffer.compare(goc.subarray(0, 512), sau.subarray(0, 512)), 'sector 0 của thẻ còn nguyên'], conSong(m));
+  return [m, kq];
+};
+
 const TINH_HUONG = {
   thuong: ['khởi động, chạm, lật màn', async () => {
     const m = await nap(); m.chay(6000); const kq = [mau('trang chủ')(m)], a = m.man.anh(), n = m.man.luot().length;
@@ -77,6 +113,41 @@ const TINH_HUONG = {
     const t = new Uint8Array(fs.readFileSync(the)); for (let i = 0; i < 4 << 20; i++) t[i] = (i * 197 + (i >> 7)) & 255;
     const m = await nap({ the: t }); m.chay(9000); return [m, [mau('màn báo')(m)]];
   }],
+  the_thang: ['thẻ FAT32 định dạng thẳng, không có bảng phân vùng', () => nhanThe(theThang())],
+  // Windows để câu báo lỗi khởi động ở đúng chỗ của bảng phân vùng, đọc nhầm thì ra một phân vùng ở ngoài thẻ.
+  the_thang_chu: ['như trên, nhưng chỗ bảng phân vùng là chữ', () => nhanThe(theThang('\x80sk error\xff\r\nPress any key to restart\r\n'))],
+  the_exfat: ['thẻ exFAT có bảng phân vùng', () => nhanThe(theExfat())],
+  the_exfat_thang: ['thẻ exFAT định dạng thẳng, không có bảng phân vùng', () => nhanThe(theExfat('--khong-bang'))],
+  the_cum64: ['thẻ có cụm 64 KB (thẻ FAT32 từ 64 GB): màn Thẻ nhớ phải ra dung lượng', async () => {
+    const m = await nap({ the: theCum64() }); m.chay(9000); const kq = [mau('màn sau khi mở máy')(m)];
+    m.cham(590, 1110); m.chay(2500); m.cham(...(process.env.CHAM_THE ?? '342,717').split(',').map(Number)); m.chay(4000);
+    // Chỗ con số lớn: có số thì nhiều mực, "--" thì gần như trắng.
+    const a = m.man.anh(); let n = 0; for (let y = 212; y < 328; y++) for (let x = 40; x < 330; x++) n += a[y * 684 + x] < 130;
+    return [m, [...kq, [n > 2500, `chỗ ghi dung lượng có ${n} điểm mực (cần trên 2500)`], conSong(m)]];
+  }],
+  the_dung_luong: ['thẻ mẫu cụm nhỏ (đối chứng): màn Thẻ nhớ phải ra dung lượng', async () => {
+    const m = await nap(); m.chay(9000); const kq = [mau('màn sau khi mở máy')(m)];
+    m.cham(590, 1110); m.chay(2500); m.cham(...(process.env.CHAM_THE ?? '342,717').split(',').map(Number)); m.chay(4000);
+    // Chỗ con số lớn: có số thì nhiều mực, "--" thì gần như trắng.
+    const a = m.man.anh(); let n = 0; for (let y = 212; y < 328; y++) for (let x = 40; x < 330; x++) n += a[y * 684 + x] < 130;
+    return [m, [...kq, [n > 2500, `chỗ ghi dung lượng có ${n} điểm mực (cần trên 2500)`], conSong(m)]];
+  }],
+  the_cu: ['thẻ xếp theo bố cục cũ (CongCu, Phong, TuDien ở gốc): máy tự chuyển vào CaiThem, nội dung còn nguyên', async () => {
+    const o = fs.mkdtempSync(path.join(os.tmpdir(), 'thecu-'));
+    try {
+      const anh = path.join(o, 'the.img'); fs.copyFileSync(the, anh);
+      const ma = (f) => { const r = path.join(o, 'ra.bin'); fs.rmSync(r, { force: true }); mt(anh, 'mcopy', '::' + f, 'ra.bin'); return createHash('sha256').update(fs.readFileSync(r)).digest('hex'); };
+      const T = ['CongCu/Sudoku.lua', 'CongCu/2048.lua', 'Phong/Bitter-Regular.ttf', 'TuDien/thu.dict'];
+      const truoc = T.map((f) => ma('CaiThem/' + f));
+      for (const d of ['CongCu', 'Phong']) mt(anh, 'mmove', '::CaiThem/' + d, '::/');   // hai thư mục chuyển nguyên
+      mt(anh, 'mmd', '::TuDien'); mt(anh, 'mmove', '::CaiThem/TuDien/thu.dict', '::TuDien/');  // một thư mục phải gộp
+      const m = await nap({ the: new Uint8Array(fs.readFileSync(anh)) }); m.chay(9000);
+      fs.writeFileSync(anh, m.e.sd_image()); const goc = mt(anh, 'mdir', '-b', '::/');
+      const sau = T.map((f) => { try { return ma('CaiThem/' + f); } catch { return ''; } }), dung = sau.filter((x, i) => x === truoc[i]).length;
+      return [m, [mau('màn sau khi mở máy')(m), [dung === T.length, `${dung}/${T.length} tệp nằm trong CaiThem, nội dung không đổi`], [!/\/(CongCu|Phong|TuDien)\//i.test(goc), 'gốc thẻ không còn thư mục cũ'], conSong(m)]];
+    } finally { fs.rmSync(o, { recursive: true, force: true }); }
+  }],
+  the_gpt: ['thẻ exFAT chia kiểu GPT, có phân vùng EFI đứng trước (thẻ định dạng trên máy Mac)', () => nhanThe(theExfat('--gpt'))],
   pin_can: ['bật máy khi pin 0%, 3,0 V, không cắm sạc (firmware hãng tắt máy ở 3,1 V)', async () => {
     const m = await nap({ bo: { pin: { phanTram: 0, mV: 3000, usb: false } } }); const r = m.chay(15000); return [m, tuTat(m, r)];
   }],

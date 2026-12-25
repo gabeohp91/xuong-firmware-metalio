@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cstring>
 
+#include "kg_bt.h"
 #include "kg_mang.h"
 #include "kg_nghe.h"
 #ifdef SIMULATOR
@@ -38,7 +39,7 @@ void daoNut(const O& o) {  // đen trắng hẳn, không xám, để tấm nền
 }
 
 void veNoi() {
-  const O o{RONG - 28 - 220, 470, 220, 264};
+  const O o{RONG - 28 - 220, std::min(470, CAO - 290), 220, 264};
   tron(o, 36, TRANG, 4);
   hinh(noi.hinh, o.x + 80, o.y + 22, 60);
   chu(o.x, o.y + 84, std::to_string(noi.so), KieuNet{SS7, 120}, DEN, GIUA, o.w, 112);
@@ -50,7 +51,7 @@ void veBao() {
   nganDong(loiBao, k, 540, 3, d);
   int w = 0;
   for (const auto& s : d) w = std::max(w, doRong(s, k));
-  const O o{(RONG - w) / 2 - 36, 540 - int(d.size()) * 22, w + 72, int(d.size()) * 44 + 48};
+  const O o{(RONG - w) / 2 - 36, std::min(540, CAO / 2) - int(d.size()) * 22, w + 72, int(d.size()) * 44 + 48};
   tron({o.x - 6, o.y - 6, o.w + 12, o.h + 12}, 34, TRANG);
   tron(o, 28, DEN);
   for (size_t i = 0; i < d.size(); ++i) chu(o.x, o.y + 24 + int(i) * 44, d[i], k, TRANG, GIUA, o.w, 44);
@@ -61,17 +62,26 @@ void raNgoai(const std::string& s) { LOG_INF("KG", "%s", s.c_str()); }
 
 ManHinh* tren() { return ngan.empty() ? nullptr : ngan.back().get(); }
 int soMan() { return int(ngan.size()); }
+ManHinh* manThu(int i) { return i >= 0 && i < int(ngan.size()) ? ngan[i].get() : nullptr; }
+// Màn thấp nhất phải vẽ: dưới các tấm trồi. Tấm trồi chỉ có bản dọc mà màn dưới đang ngang thì vẽ một mình trên nền trắng.
+static bool nenNgang() { int g = int(ngan.size()) - 1; while (g > 0 && ngan[g]->trenNen()) --g; return g >= 0 && ngan[g]->ngang(); }
+static bool caNgang() { for (int g = int(ngan.size()) - 1; g >= 0; --g) { if (!ngan[g]->ngang()) return false; if (!ngan[g]->trenNen()) return true; } return false; }
+static void apHuong() { datHuong(cd.xoay & 1 ? (caNgang() ? cd.xoay : 0) : cd.xoay); }
+void datXoay(int h) {
+  cd.xoay = h & 3; hoanCaiDat(); apHuong(); veLai(SACH);
+  bao(h & 1 ? "Xoay ngang khi đọc chữ, PDF, xem ảnh và phim" : std::string("Xoay màn: ") + tenXoay(h));
+}
 void mo(ManHinh* m) {
   if (tren()) tren()->roi();
   ngan.emplace_back(m);
-  m->vao();
+  apHuong(); m->vao();
   raNgoai(std::string("man ") + m->ten());
   veLaiKieuMan();
 }
 void thay(ManHinh* m) {
   if (!ngan.empty()) { ngan.back()->roi(); bo.push_back(std::move(ngan.back())); ngan.pop_back(); }
   ngan.emplace_back(m);
-  m->vao();
+  apHuong(); m->vao();
   raNgoai(std::string("man ") + m->ten());
   veLaiKieuMan();
 }
@@ -80,7 +90,7 @@ void lui() {
   ngan.back()->roi();
   bo.push_back(std::move(ngan.back()));
   ngan.pop_back();
-  ngan.back()->vao();
+  apHuong(); ngan.back()->vao();
   raNgoai(std::string("man ") + ngan.back()->ten());
   veLaiKieuMan();
 }
@@ -88,7 +98,7 @@ void luiMotBuoc() { if (tren() && !tren()->luiMot()) lui(); }
 void veNha() {
   while (ngan.size() > 1) { ngan.back()->roi(); bo.push_back(std::move(ngan.back())); ngan.pop_back(); }
   if (ngan.empty()) { moNha(); return; }
-  ngan.back()->vao();
+  apHuong(); ngan.back()->vao();
   raNgoai("man nha");
   veLaiKieuMan();
 }
@@ -110,7 +120,9 @@ void veNgay(Day d) {
 #endif
   boCat();
   int g = int(ngan.size()) - 1;
-  while (g > 0 && ngan[g]->trenNen()) --g;   // tấm trồi: vẽ lại màn bên dưới trước
+  apHuong();
+  if ((cd.xoay & 1) && !(huongMan() & 1) && nenNgang()) to({0, 0, RONG, CAO}, TRANG);
+  else while (g > 0 && ngan[g]->trenNen()) --g;   // tấm trồi: vẽ lại màn bên dưới trước
   for (; g < int(ngan.size()); ++g) { nuts.clear(); ngan[g]->ve(); }
   if (noi.den) veNoi();
   if (baoDen) veBao();
@@ -155,16 +167,17 @@ const char* thuTen(int t) { static const char* T[] = {"Chủ nhật", "Thứ Hai
 int tt(const char* giua, bool gioTrai) {
   if (gioTrai) chu(40, 0, gioChu(), K30N, DEN, TRAI, 0, 72);
   if (giua) chu(0, 0, giua, K30N, DEN, GIUA, RONG, 72);
-  else tron({282, 31, 120, 10}, 5, DEN);
+  else tron({RONG / 2 - 60, 31, 120, 10}, 5, DEN);
   const int p = pinPt();
-  hinh("pin", 600, 14, 44);
-  const O long_{606, 30, std::max(2, 24 * std::max(p, 0) / 100), 12};
+  hinh("pin", RONG - 84, 14, 44);
+  const O long_{RONG - 78, 30, std::max(2, 24 * std::max(p, 0) / 100), 12};
   to(long_, DEN);
   const std::string s = p < 0 ? "--" : std::to_string(p) + "%";
-  int x = 588;
+  int x = RONG - 96;
   chu(x - 90, 0, s, K30N, DEN, PHAI, 90, 72);
   x -= doRong(s, K30N) + 12 + 36;
   if (mang::dangNoi()) { hinh("wifi", x, 18, 36); x -= 48; }
+  if (bt::daNoi()) { hinh("bt", x, 18, 36); x -= 48; }
   if (nghe::dangPhat()) hinh("loa", x, 18, 36);
   nut({0, 0, RONG, 80}, [] { moNhanh(); });
   return 72;
@@ -342,13 +355,14 @@ void trong_(int y, const char* h, const std::string& t, const std::string& phu) 
 namespace {
 struct ManHoi : ManHinh {
   bool trenNen() override { return true; }
+  bool ngang() override { return true; }
   std::string t, nd, co, khong; Viec lam;
   std::vector<std::string> d;
   const char* ten() override { return "hoilai"; }
   void ve() override {
     // tấm hỏi nằm trên khung đang có, nền giữ nguyên
     nut({0, 0, RONG, CAO}, [] { lui(); });
-    d.clear(); nganDong(nd, K34, 596, 8, d);
+    d.clear(); nganDong(nd, K34, RONG - 88, 8, d);
     const int cao = 28 * 2 + 56 + int(d.size()) * 44 + 30 + 116;
     const O o = lop(cao);
     chu(o.x, o.y, catVua(t, KieuNet{SS7, 40}, o.w), KieuNet{SS7, 40}, DEN, TRAI, 0, 50);
@@ -421,11 +435,15 @@ unsigned long lucBam = 0;
 void xuLyPhim(Phim p, bool giu) {
   static const char* T[] = {"HOME", "TRUOC", "SAU", "MENU", "TANG", "GIAM", "NGUON"};
   LOG_DBG("KG", "phim %s%s", T[int(p)], giu ? " giu" : "");
-  if (ngu()) {  // màn chờ: phím nào cũng mở máy; giữ Nguồn thì tắt hẳn; đang phát tiếng thì phím Menu dừng, phát mà không bật màn
+  if (const int h = huongMan(); h == 1 || h == 2) p = p == Phim::TRUOC ? Phim::SAU : p == Phim::SAU ? Phim::TRUOC : p == Phim::TANG ? Phim::GIAM : p == Phim::GIAM ? Phim::TANG : p;  // cầm lộn thì phím đổi bên theo
+  if (ngu()) {  // màn chờ: phím Nguồn mở máy, giữ thì tắt hẳn; đang phát tiếng thì Menu dừng, phát và Tăng, Giảm chỉnh loa mà không bật màn
     if (p == Phim::MENU && nghe::co()) { nghe::dungTiep(); return; }
-    if (p == Phim::NGUON && giu) ngatMay(false); else lui();
+    if (p == Phim::NGUON && giu) { ngatMay(false); return; }
+    if (p == Phim::NGUON || !khoaCho()) { moKhoaCho(); return; }
+    if ((p == Phim::TANG || p == Phim::GIAM) && nghe::dangPhat()) chinhLoa(p == Phim::TANG ? 1 : -1);
     return;
   }
+  if (hoiMoCho() && p != Phim::TANG && p != Phim::GIAM) { if (p == Phim::NGUON && giu) ngatMay(false); else if (p == Phim::HOME || p == Phim::NGUON) lui(); return; }  // chưa qua mã PIN thì chỉ lùi về màn chờ được
   if (tren() && tren()->phim(p, giu)) return;
   if (p == Phim::TRUOC || p == Phim::SAU) { if (tren() && !tren()->sang((p == Phim::SAU ? 1 : -1) * (giu ? 5 : 1)) && !tren()->trenNen()) bao("Màn này chỉ có một trang"); return; }
   switch (p) {
@@ -473,7 +491,7 @@ void chamMan(int x, int y, bool giu) {
   if (!tren()) return;
   if (giu) tren()->giu(x, y); else tren()->cham(x, y);
 }
-inline void doi(float nx, float ny, int& x, int& y) { x = std::max(0, std::min(RONG - 1, RONG - 1 - int(ny * RONG))); y = std::max(0, std::min(CAO - 1, int(nx * CAO))); }
+inline void doi(float nx, float ny, int& x, int& y) { tuDoc(std::max(0, std::min(MAN_W - 1, MAN_W - 1 - int(ny * MAN_W))), std::max(0, std::min(MAN_H - 1, int(nx * MAN_H))), x, y); }
 }  // namespace
 
 namespace {
@@ -515,7 +533,7 @@ void vongLap() {
   bool coGi = false;
   if (gpio.wasTouchActivity() || gpio.wasAnyPressed() || gpio.wasAnyReleased() || gpio.wasHomeKeyTapped()) powerManager.setPowerSaving(false);
   if (gpio.wasHomeKeyLongPressed()) { coGi = true; xuLyPhim(Phim::HOME, true); }
-  else if (gpio.wasHomeKeyTapped()) { coGi = true; rung(); xuLyPhim(Phim::HOME, false); }
+  else if (gpio.wasHomeKeyTapped()) { coGi = true; if (!khoaCho()) rung(); xuLyPhim(Phim::HOME, false); }
   for (auto& p : ph) {
 #ifdef SIMULATOR
     const bool cb = p.phim == Phim::TRUOC || p.phim == Phim::SAU, tb = p.phim == Phim::TANG || p.phim == Phim::GIAM;
@@ -524,13 +542,13 @@ void vongLap() {
 #else
     const bool x = gpio.isPressed(p.nut);
 #endif
-    if (x && !p.xuong) { p.xuong = true; p.daGiu = false; p.luc = nay; coGi = true; sanNguonMan(); lucCham = nay; if (!ngu() && (p.phim == Phim::TRUOC || p.phim == Phim::SAU)) rung(); }
+    if (x && !p.xuong) { p.xuong = true; p.daGiu = false; p.luc = nay; coGi = true; if (!khoaCho() || p.phim == Phim::NGUON) sanNguonMan(); lucCham = nay; if (!ngu() && (p.phim == Phim::TRUOC || p.phim == Phim::SAU)) rung(); }
     else if (!x && p.xuong) { p.xuong = false; coGi = true; if (!p.daGiu) xuLyPhim(p.phim, false); }
     else if (x && !p.daGiu && nay - p.luc >= (p.phim == Phim::NGUON ? 1200u : 600u)) { p.daGiu = true; coGi = true; xuLyPhim(p.phim, true); }
   }
   float a, b, c, d;
   int x, y, x2, y2;
-  if (gpio.wasTouchDown(a, b)) { coGi = true; sanNguonMan(); lucCham = nay; doi(a, b, x, y); datNgon(x, y); }
+  if (gpio.wasTouchDown(a, b)) { coGi = true; if (!khoaCho()) sanNguonMan(); lucCham = nay; doi(a, b, x, y); datNgon(x, y); }
   if (ngon.daLam && gpio.wasTouchLongPress(a, b)) { coGi = true; if (ngon.giu && tren() == ngon.man) { const Viec g = ngon.giu; g(); } gpio.suppressTouchContact(); }
   else if (ngon.daLam) {}              // phím chữ đã làm lúc đặt ngón, lúc nhấc không làm lần nữa
   else if (gpio.wasSwipe(a, b, c, d)) {
@@ -538,7 +556,7 @@ void vongLap() {
     doi(a, b, x, y); doi(c, d, x2, y2);
     const int dx = x2 - x, dy = y2 - y, h = abs(dx) > abs(dy) ? (dx < 0 ? 0 : 1) : (dy < 0 ? 2 : 3);
     LOG_DBG("KG", "vuot %d", h);
-    if (!ngu()) {
+    if (!ngu() && !hoiMoCho()) {
       if (h == 3 && y < 120 && tren() && std::string(tren()->ten()) != "nhanh") moNhanh();
       else if (tren() && !tren()->vuot(h)) { if (h == 3 && tren()->trenNen()) lui(); else tren()->sang(h == 0 || h == 2 ? 1 : -1); }  // tấm trồi: vuốt xuống là đóng
     }

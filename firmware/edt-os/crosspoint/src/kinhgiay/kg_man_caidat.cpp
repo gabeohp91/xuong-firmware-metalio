@@ -10,6 +10,7 @@
 
 #include "kg_app.h"
 #include "kg_tinthe.h"
+#include "kg_bt.h"
 #include "kg_mang.h"
 #include "kg_nghe.h"
 #include "kg_nguon.h"
@@ -24,7 +25,6 @@ void veNhaThu();
 static Khoi dPhong; static std::string phongDaNap;
 static const char* PH[5] = {"Literata", "Bitter", "Source Serif", "Be Vietnam", "Source Sans"};
 static const Phong FPH[6] = {LT, BT, S4, BV, SS5, NGOAI};
-static const char* KCHO[4] = {"Bìa đang đọc", "Ảnh của bạn", "Ghép bìa", "Tờ lịch và mã"};
 
 static bool napPhong(const std::string& d) {
   if (d == phongDaNap && dPhong) return true; phongNgoai(nullptr, 0); dPhong.tra(); phongDaNap.clear(); NguonTep g; if (!g.mo(d) || g.co() > (6u << 20) || !dPhong.cap(g.co()) || g.doc(0, dPhong.p, g.co()) != g.co()) { dPhong.tra(); return false; } if (!phongNgoai(dPhong.p, g.co())) { dPhong.tra(); return false; } phongDaNap = d; return true;
@@ -53,7 +53,7 @@ struct ManNen : ManHinh {
     for (int i = 0; i < 2; ++i) { const bool x = cd.giay == (i == 1); const O o{40 + i * 312, 212, 292, 566}; tron(o, 32, TRANG, x ? 8 : 3); const Anh& a = i ? giay_ : kinh_; if (a) { const O q{o.x + 23, o.y + 18, a.w, a.h}; ganAnh(a, q, true, 18); tron(q, 18, KHONG, 2); } const std::string t = i ? "Giấy trắng" : "Kính mờ"; const int w = doRong(t, K34B) + (x ? 54 : 0); int tx = o.x + (o.w - w) / 2; if (x) { hinh("dung2", tx, o.y + 470, 44, DEN, 3); tx += 54; } chu(tx, o.y + 468, t, K34B, DEN, TRAI, 0, 46); chu(o.x, o.y + 512, i ? "Nhanh, ít bóng mờ" : "Đẹp, mở chậm hơn", K30, DEN, GIUA, o.w, 38); nut(o, [i] { cd.giay = i == 1; hoanCaiDat(); veLai(XAM); }); }
     chu(40, 800, "Hình nền", K34B, DEN, TRAI, 0, 50);
     for (int i = 0; i < 4; ++i) { const O o{40 + i * 155, 860, 139, 247}; if (i < 3) { if (hn[i]) ganAnh(hn[i], o, true, 24); tron(o, 24, KHONG, cd.hinhNen == i ? 8 : 3); } else { tron(o, 24, TRANG, cd.hinhNen == 3 ? 8 : 3); hinh(cd.hinhNen == 3 ? "anh" : "cong", o.x + 40, o.y + 70, 60); chu(o.x, o.y + 146, "Ảnh", K30B, DEN, GIUA, o.w, 38); chu(o.x, o.y + 182, "của bạn", K30, DEN, GIUA, o.w, 38); }
-      nut(o, [this, i] { if (i < 3) { cd.hinhNen = i; doi_(); } else moChonAnh("Hình nền", ANH_, [this](const std::string& d) { cd.hinhNen = 3; cd.anhNen = d; doi_(); }); }); }
+      nut(o, [this, i] { if (i < 3) { cd.hinhNen = i; doi_(); } else moChonAnh("Hình nền", "/Anh/HinhNen", [this](const std::string& d) { cd.hinhNen = 3; cd.anhNen = d; doi_(); }); }); }
     chu(40, 1130, cd.hinhNen == 3 ? catVua("Đang dùng " + tenDep(cd.anhNen), K30, 604) : "Ảnh của bạn đặt trong thư mục Anh trên thẻ", K30, DEN, TRAI, 0, 40);
   }
   void doi_() { hoanCaiDat(); dangLam("Đang đổi hình nền…"); napHinhNen(); lam(); veLai(XAM); }
@@ -80,35 +80,17 @@ struct ManThongTinCho : ManHinh {
     if (d.empty()) chuNhieu(40, 772, "Bấm vào Mã thứ nhất để tạo mã mới, lấy từ ảnh hay chọn thẻ đã có. Danh thiếp và thẻ nhận tiền có thêm phần chữ này.", K34, 604, 46, 4);
     else { auto e = d; int t = 0; size_t n = 0; while (n < e.size() && t + e[n].h <= 230) t += e[n++].h; e.resize(n); tron({40, 756, 604, 250}, 32, TRANG, 3); veDongTin(e, 756 + (250 - t) / 2); }
     chu(0, 1018, "Ai cầm máy cũng đọc được phần này", K30, DEN, GIUA, RONG, 40);
-    nutTo({40, CAO - 144, 294, 112}, "Thẻ nhanh", false, [] { moThenhanh(); }, "thecc"); nutTo({350, CAO - 144, 294, 112}, "Xem thử", true, [] { moCho(false); }, "khoa");
-  }
-};
-struct ManKieuCho : ManHinh {
-  void menu(MenuMan& m) override {
-    m.ten = "Màn chờ"; m.them("ghim", "Ghim nội dung", [this] { ghim_(); }); m.them("qr", "Mã và chữ", moThongTinCho); m.them("khoa", "Xem thử", [] { moCho(false); });
-  }
-  void ghim_() {
-    static const char* const MA[4] = {"", "lua:Việc cần làm", "lich", "troi"}; std::vector<MucChon> v(4); v[0].ten = "Không ghim gì"; v[1].ten = "Việc cần làm"; v[1].phu = "Các việc chưa xong"; v[1].hinh = "viec"; v[2].ten = "Ngày sắp tới"; v[2].phu = "Lễ, rằm, mùng một"; v[2].hinh = "lich"; v[3].ten = "Thời tiết"; v[3].phu = "Hôm nay và hai ngày tới"; v[3].hinh = "maynang";
-    int x = -1; for (int i = 0; i < 4; ++i) if (cd.ghimCho == MA[i]) x = i; chonMot("Ghim lên màn chờ", v, x, [this](int i) { ghim(MA[i]); lam(); veLai(XAM); });
-  }
-  int k = cd.kieuCho; Anh a; const char* ten() override { return "tccho"; } Day kieu() override { return XAM; } void vao() override { lam(); } void lam() { const int cu = cd.kieuCho; cd.kieuCho = k; veManCho(); thuNho(a, 334); cd.kieuCho = cu; }
-  void doi_(int d) { k = (k + d + 4) % 4; lam(); veLai(XAM); } bool vuot(int h) override { if (h < 2) doi_(h == 0 ? 1 : -1); return true; } bool phim(Phim p, bool) override { if (p != Phim::TRUOC && p != Phim::SAU) return false; doi_(p == Phim::SAU ? 1 : -1); return true; }
-  void ve() override {
-    boCat(); to({0, 0, RONG, CAO}, TRANG); tt(); dauNho("Màn chờ", "ghim", [this] { ghim_(); }); nutTron(40, 440, "lui", [this] { doi_(-1); }); nutTron(539, 440, "toi", [this] { doi_(1); }); if (a) { ganAnh(a, {175, 206, a.w, a.h}, true, 24); tron({175, 206, a.w, a.h}, 24, KHONG, 4); }
-    { const KieuNet n{SS7, 40}; const std::string s = std::to_string(k + 1) + " / 4"; const int w = doRong(KCHO[k], n) + 20 + doRong(s, K34), x = (RONG - w) / 2; chu(x, 812, KCHO[k], n, DEN, TRAI, 0, 52); chu(x, 812, s, K34, DEN, PHAI, w, 52); }
-    bat({40, 880, 190, 105}, "Ngày", cd.choNgay, [this] { cd.choNgay = !cd.choNgay; hoanCaiDat(); lam(); veLai(XAM); }); bat({247, 880, 190, 105}, "Đang đọc", cd.choDoc, [this] { cd.choDoc = !cd.choDoc; hoanCaiDat(); lam(); veLai(XAM); });
-    bat({454, 880, 190, 105}, "Lời nhắn", cd.choNhan, [this] { if (cd.choNhan) { cd.choNhan = false; hoanCaiDat(); lam(); veLai(XAM); } else goChu("Lời nhắn ở màn chờ", cd.loiNhan, [this](const std::string& s) { cd.loiNhan = s; cd.choNhan = !s.empty(); hoanCaiDat(); lam(); veLai(XAM); }); });
-    const int y = CAO - 32 - 112; const bool cn = k == 1 || k == 3; if (cn) nutTo({40, y, 294, 112}, k == 1 ? "Chọn ảnh" : "Mã và chữ", false, [this] { if (k == 3) { cd.kieuCho = 3; hoanCaiDat(); moThongTinCho(); } else moChonAnh("Ảnh màn chờ", ANH_, [this](const std::string& d) { cd.anhCho = d; cd.kieuCho = 1; hoanCaiDat(); lam(); veLai(XAM); }); }, k == 1 ? "anh" : "qr"); else nutTo({40, y, 294, 112}, "Xem thử", false, [] { moCho(false); }, "khoa"); nutTo({350, y, 294, 112}, cd.kieuCho == k ? "Đang dùng" : "Dùng kiểu này", true, [this] { if (k == 1 && cd.anhCho.empty()) { bao("Chọn ảnh trước đã"); return; } cd.kieuCho = k; hoanCaiDat(); veLai(); });
+    nutTo({40, CAO - 144, 294, 112}, "Thẻ nhanh", false, [] { moThenhanh(); }, "thecc"); nutTo({350, CAO - 144, 294, 112}, "Xem thử", true, xemCho, "khoa");
   }
 };
 // ---------------------------------------------------------------- chữ
 struct ManThemPhong : ManHinh {
   std::vector<std::string> v; std::vector<int> du; int trang = 0; const char* ten() override { return "themphong"; } static constexpr int N = 5; int tong() const { return std::max(1, (int(v.size()) + N - 1) / N); }
-  void vao() override { v.clear(); du.clear(); for (const std::string& t : {std::string(PHONG_), std::string("/fonts"), std::string("/.fonts")}) { std::vector<MucTM> m; lietKe(t, m); for (const auto& x : m) if (!x.thuMuc && x.ten[0] != '.' && loaiTep(x.ten) == L_PHONG) v.push_back(t + "/" + x.ten); } std::sort(v.begin(), v.end(), xepTuNhien); }
+  void vao() override { v.clear(); du.clear(); for (const std::string& t : {std::string(PHONG_), std::string("/Phong"), std::string("/fonts"), std::string("/.fonts")}) { std::vector<MucTM> m; lietKe(t, m); for (const auto& x : m) if (!x.thuMuc && x.ten[0] != '.' && loaiTep(x.ten) == L_PHONG) v.push_back(t + "/" + x.ten); } std::sort(v.begin(), v.end(), xepTuNhien); }
   int xet(const std::string& d) { if (!napPhong(d)) return 0; for (uint32_t m : {0x1EAFu, 0x1ED9u, 0x01B0u, 0x0111u, 0x1EF9u}) if (!coChu(NGOAI, m)) return 1; return 2; }  // 0 hỏng, 1 thiếu dấu, 2 đủ
   bool sang(int d) override { sangTrang(trang, tong(), d); return true; }
   void ve() override {
-    to({0, 0, RONG, CAO}, TRANG); tt(); dauNho("Phông của bạn"); chu(40, 206, "Chép tệp .ttf, .otf vào thư mục Phong trên thẻ", K30, DEN, TRAI, 0, 44); if (v.empty()) trong_(420, "phong", "Chưa có phông nào", "Nên dùng phông có đủ dấu tiếng Việt.");
+    to({0, 0, RONG, CAO}, TRANG); tt(); dauNho("Phông của bạn"); chu(40, 206, "Chép tệp .ttf, .otf vào CaiThem/Phong trên thẻ", K30, DEN, TRAI, 0, 44); if (v.empty()) trong_(420, "phong", "Chưa có phông nào", "Nên dùng phông có đủ dấu tiếng Việt.");
     for (int k = 0; k < N && trang * N + k < int(v.size()); ++k) { const std::string d = v[trang * N + k]; const int y = 256 + k * 140, x = xet(d); if (x) { chu(40, y, x == 2 ? "Ắg" : "Ag", KieuNet{NGOAI, 60}, DEN, TRAI, 0, 138); chu(150, y + 26, catVua(tenHien(tenDep(d)), KieuNet{x == 2 ? NGOAI : SS7, 38}, 420), KieuNet{x == 2 ? NGOAI : SS7, 38}, DEN, TRAI, 0, 48); } else { hinh("phong", 40, y + 38, 60); chu(150, y + 26, catVua(tenHien(tenDep(d)), K34B, 420), K34B, DEN, TRAI, 0, 48); }
       chu(150, y + 76, x == 2 ? "Đủ dấu tiếng Việt" : x ? "Thiếu chữ có dấu" : "Không mở được", K30, DEN, TRAI, 0, 38); if (cd.phong == 5 && cd.phongThe == d) hinh("dung2", 590, y + 44, 52, DEN, 2.5f); gach(40, y + 138, 604, 2);
       nut({24, y, 636, 140}, [this, d, x] { if (!x) { bao("Tệp phông này hỏng"); return; } const auto dung = [d] { cd.phongThe = d; cd.phong = 5; napPhongThe(); hoanCaiDat(); lui(); }; if (x == 1) hoiLai("Phông thiếu chữ có dấu", "Chữ thiếu sẽ hiện bằng phông khác, trang đọc nhìn không đều.", "Vẫn dùng", dung); else dung(); }); }
@@ -134,6 +116,7 @@ void cachBam() {
          "Tới trang cuối mà bấm tiếp thì máy báo đã hết.\n\n"
          "Màn chính: phím Sau mở cuốn đang đọc, phím Trước mở tủ sách. Vuốt trái là Đọc, vuốt lên là sáu ô phím tắt, vuốt xuống là Chỉnh nhanh.\n\n"
          "Home: lùi một bước, giữ thì về màn chính.\n\n"
+         "Nguồn: ra màn chờ, bấm lần nữa là mở máy. Muốn chạm vào màn cũng mở, hoặc hỏi mã PIN, thì vào Cài đặt > Màn chờ và khoá.\n\n"
          "Menu: mở việc làm được ở màn đang xem.\n\n"
          "Tăng, Giảm: đèn đọc. Đang phát thì là loa, giữ thì là đèn. Ở màn có hàng nền đen, hai phím này chỉnh hàng đó; Trước, Sau đổi hàng.\n\n"
          "Chạm để mở, giữ tay để ra menu của đúng thứ đó: tệp, cuốn sách, bài nghe, thẻ.\n\n"
@@ -143,7 +126,7 @@ struct ManPhim : ManHinh {
   const char* ten() override { return "phim"; }
   void ve() override {
     to({0, 0, RONG, CAO}, TRANG); tt(); dauNho("Phím và tay cầm", "hoi", cachBam); chon({40, 204, 604, 105}, {"Tay trái", "Tay phải"}, cd.trai ? 0 : 1, [](int i) { cd.trai = i == 0; hoanCaiDat(); veLai(); });
-    static const char* H[7][3] = {{"Home", "", "Màn chính"}, {"Trước", "Trang, bài trước", "10 trang, tua"}, {"Sau", "Trang, bài sau", "10 trang, tua"}, {"Menu", "Menu của màn", ""}, {"Tăng", "Sáng hơn", "Ấm hơn"}, {"Giảm", "Tối hơn", "Bớt ấm"}, {"Nguồn", "Màn chờ", "Tắt máy"}};
+    static const char* H[7][3] = {{"Home", "", "Màn chính"}, {"Trước", "Trang, bài trước", "10 trang, tua"}, {"Sau", "Trang, bài sau", "10 trang, tua"}, {"Menu", "Menu của màn", ""}, {"Tăng", "Sáng hơn", "Ấm hơn"}, {"Giảm", "Tối hơn", "Bớt ấm"}, {"Nguồn", "Màn chờ, mở máy", "Tắt máy"}};
     int y = 318; chu(40, y, "Phím", K30B, DEN, TRAI, 0, 40); chu(196, y, "Bấm", K30B, DEN, TRAI, 0, 40); chu(436, y, "Giữ", K30B, DEN, TRAI, 0, 40); y += 42;
     for (int i = 0; i < 7; ++i) {
       const int c = i == 0 || i == 3 ? 105 : 76; chu(40, y, H[i][0], KieuNet{SS7, 32}, DEN, TRAI, 0, c); chu(196, y, i ? H[i][1] : cd.homeLui ? "Lùi một bước" : "Màn chính", K30, DEN, TRAI, 0, c);
@@ -239,7 +222,7 @@ struct ManUsb : ManHinh {
   }
   void ve() override { to({0, 0, RONG, CAO}, TRANG); hinh("ban", 252, 360, 180, DEN, 1.4f); chu(0, 580, hong ? "Không mở được ổ USB" : st == UsbDriveState::Connected ? "Máy tính đang mở thẻ" : "Đang chờ máy tính", KieuNet{SS7, 52}, DEN, GIUA, RONG, 66); chuNhieu(60, 666, hong ? "Máy sẽ khởi động lại. Thử cáp khác, hoặc dùng Nhận tệp qua Wi-Fi." : st == UsbDriveState::Connected ? "Chép xong nhớ bấm Eject (Đẩy ra) trên máy tính rồi mới rút cáp. Máy tự mở lại." : "Cắm cáp vào máy tính. Thẻ sẽ hiện thành một ổ đĩa.", K34, 564, 46, 4, GIUA); if (hong || st != UsbDriveState::Connected) nutTo({40, CAO - 164, 604, 124}, "Thôi, mở lại máy", true, [this] { xong_(); }); }
 };
-void moUsb() { if (coKhoa() && !dangMoKhoa()) { quaKhoa([] { moUsb(); }); return; } hoiLai("Mở thẻ như ổ USB", "Trong lúc này máy không đọc truyện được. Xong việc máy tự khởi động lại.", "Mở ổ USB", [] { dangLam("Đang lưu…"); nghe::tat(); luuCaiDatNeuCan(true); mang::tatWifi(); while (soMan() > 1) lui(); phongNgoai(nullptr, 0); thay(new ManUsb); }); }
+void moUsb_() { if (coKhoa() && !dangMoKhoa()) { quaKhoa([] { moUsb_(); }); return; } hoiLai("Mở thẻ như ổ USB", "Trong lúc này máy không đọc truyện được. Xong việc máy tự khởi động lại.", "Mở ổ USB", [] { dangLam("Đang lưu…"); nghe::tat(); luuCaiDatNeuCan(true); mang::tatWifi(); while (soMan() > 1) lui(); phongNgoai(nullptr, 0); thay(new ManUsb); }); }
 // ---------------------------------------------------------------- kết nối
 void moAi() {
   std::vector<MucChon> v(2); v[0].ten = "Gemini"; v[0].phu = biMat("gemini").empty() ? "Chưa có khoá" : "Đã có khoá"; v[1].ten = "Groq"; v[1].phu = biMat("groq").empty() ? "Chưa có khoá, cần cho hỏi bằng giọng" : "Đã có khoá";
@@ -260,18 +243,29 @@ void moDongBo() {
 struct ManKetNoi : ManHinh {
   const char* ten() override { return "ketnoi"; }
   void ve() override {
-    to({0, 0, RONG, CAO}, TRANG); tt(); dauNho("Kết nối"); const int c = 124; int y = 212; hang(y, c, "wifi", "Wi-Fi", "Tự nối mạng đã lưu, tắt khi máy nghỉ", mang::dangNoi() ? mang::tenNoi() : cd.wifi ? "Đang tìm" : "Tắt", [] { auto* m = new ManWifi; mo(m); m->quet_(); }); y += c; hang(y, c, "tai", "Nhận tệp", "Từ điện thoại, máy tính", "", [] { moNhanTep(); }); y += c;
+    to({0, 0, RONG, CAO}, TRANG); tt(); dauNho("Kết nối"); const int c = 124; int y = 212; hang(y, c, "wifi", "Wi-Fi", "Tự nối mạng đã lưu", mang::dangNoi() ? mang::tenNoi() : mang::dangNghi() ? "Đang nghỉ" : cd.wifi ? "Đang tìm" : "Tắt", [] { auto* m = new ManWifi; mo(m); m->quet_(); }); y += c; hang(y, c, "bt", "Bluetooth", "Tai nghe, loa rời", bt::daNoi() ? bt::dang().ten : cd.bt ? "Chưa nối" : "Tắt", moBluetooth); y += c; hang(y, c, "tai", "Nhận tệp", "Từ điện thoại, máy tính", "", [] { moNhanTep(); }); y += c;
     if (CO_AI) { const std::string k = biMat(cd.ai ? "groq" : "gemini"); hang(y, c, "hoi", "Trợ lý AI", "Gemini hoặc Groq", k.empty() ? "Chưa có khoá" : cd.ai ? "Groq" : "Gemini", [] { moAi(); }); y += c; } hang(y, c, "sachman", "Đồng bộ chỗ đọc", "KOSync", cd.sync ? cd.syncTen : "Tắt", [] { moDongBo(); }); y += c;
-    hang(y, c, "sach", "Kho sách trên mạng", "OPDS, giữ để sửa địa chỉ", cd.opds.empty() ? "Chưa có" : "", [] { if (cd.opds.empty()) nhapKho(); else { auto* m = new ManKhoMang; mo(m); if (!m->toi_(cd.opds, true)) lui(); } }, [] { nhapKho(); }); y += c; hang(y, c, "ban", "Ổ USB", "Cắm cáp vào máy tính", "", [] { moUsb(); });
+    hang(y, c, "sach", "Kho sách trên mạng", "OPDS, giữ để sửa địa chỉ", cd.opds.empty() ? "Chưa có" : "", [] { if (cd.opds.empty()) nhapKho(); else { auto* m = new ManKhoMang; mo(m); if (!m->toi_(cd.opds, true)) lui(); } }, [] { nhapKho(); }); y += c; hang(y, c, "ban", "Ổ USB", "Cắm cáp vào máy tính", "", [] { moUsb_(); });
   }
 };
 // ---------------------------------------------------------------- pin
 struct ManPin : ManHinh {
   const char* ten() override { return "pin"; }
+  static constexpr int PIN_MAH = 1870, NGHI_MA = 59;  // dung lượng đo được; dòng lúc thức mà không làm gì, dùng khi máy này chưa đo
+  static std::string phanTram(int phut, int mA) { const int k = (phut * mA * 1000 / 60 + PIN_MAH / 2) / PIN_MAH; return k >= 20 ? std::to_string((k + 5) / 10) + "%" : std::to_string(k / 10) + "," + std::to_string(k % 10) + "%"; }
+  static void buocTat(int d) { static const int V[] = {3, 5, 10, 15, 30, 60, 120, 240}; int i = 0; while (i < 7 && V[i] < cd.tatSau) ++i; cd.tatSau = V[std::max(0, std::min(7, i + (d > 0 ? 1 : -1)))]; hoanCaiDat(); veLai(); }
   void ve() override {
-    to({0, 0, RONG, CAO}, TRANG); tt(); dauNho("Pin và ngủ"); const int p = pinPt(); chu(40, 212, p < 0 ? "--" : std::to_string(p) + "%", KieuNet{SS3, 170}, DEN, TRAI, 0, 180); chu(40, 270, pinSac() ? "Đang cắm cáp" : "Đọc thêm", K34, DEN, PHAI, 604, 44); if (p >= 0 && !pinSac()) chu(40, 314, "khoảng " + std::to_string(std::max(1, p * 32 / 100)) + " giờ", K34B, DEN, PHAI, 604, 44);
-    chu(40, 410, "Không chạm vào thì", K34B, DEN, TRAI, 0, 50); KBuoc a; a.ten = "Ngủ sau"; a.so = std::to_string(cd.ngu); a.sau = "phút"; a.hetTru = cd.ngu <= 1; a.hetCong = cd.ngu >= 30; buoc({40, 470, 604, 118}, a, [](int d) { cd.ngu = std::max(1, std::min(30, cd.ngu + d)); hoanCaiDat(); veLai(); }); KBuoc b; b.ten = "Tắt sau"; b.so = std::to_string(cd.tatMay); b.sau = "giờ"; b.hetTru = cd.tatMay <= 1; b.hetCong = cd.tatMay >= 24; buoc({40, 604, 604, 118}, b, [](int d) { cd.tatMay = std::max(1, std::min(24, cd.tatMay + d)); hoanCaiDat(); veLai(); });
-    chuNhieu(40, 740, "Ngủ: bấm phím là đọc tiếp ngay. Tắt hẳn: giữ pin nhiều ngày, mở lại chậm hơn. Màn chờ vẫn hiện cả hai lúc.", K30, 604, 38, 4); chu(40, 880, "Đèn theo giờ", K34B, DEN, TRAI, 0, 50); bat({40, 940, 190, 112}, "Tối: ấm", cd.denToi, [] { cd.denToi = !cd.denToi; hoanCaiDat(); veLai(); }); bat({247, 940, 190, 112}, "Khuya: mờ", cd.denKhuya, [] { cd.denKhuya = !cd.denKhuya; hoanCaiDat(); veLai(); }); bat({454, 940, 190, 112}, "Sáng: tắt", cd.denSang, [] { cd.denSang = !cd.denSang; hoanCaiDat(); veLai(); }); chuNhieu(40, 1068, "Tối từ 19 giờ, khuya từ 23 giờ, sáng từ 7 giờ. Bạn vẫn chỉnh tay được lúc nào cũng xong.", K30, 604, 38, 3);
+    const int p = pinPt(), dung = dongPin(0) ? dongPin(0) : NGHI_MA, nghi = dongPin(1) ? dongPin(1) : NGHI_MA;
+    to({0, 0, RONG, CAO}, TRANG); tt(); dauNho("Pin"); chu(40, 206, p < 0 ? "--" : std::to_string(p) + "%", KieuNet{SS3, 150}, DEN, TRAI, 0, 160); chu(40, 250, pinSac() ? "Đang cắm cáp" : "Đọc thêm", K34, DEN, PHAI, 604, 44); if (p >= 0 && !pinSac()) chu(40, 294, "khoảng " + std::to_string(std::max(1, p * PIN_MAH / 100 / dung)) + " giờ", K34B, DEN, PHAI, 604, 44);
+    chon({40, 384, 604, 105}, {MUC_PIN[0].ten, MUC_PIN[1].ten, MUC_PIN[2].ten}, cd.mucPin, [](int i) { cd.mucPin = i; cd.ngu = MUC_PIN[i].ngu; cd.tatSau = MUC_PIN[i].tatSau; hoanCaiDat(); veLai(); });
+    chuNhieu(40, 502, MUC_PIN[cd.mucPin].mo, K30, 604, 38, 3);
+    KBuoc a; a.ten = "Màn chờ sau"; a.so = std::to_string(cd.ngu); a.sau = "phút"; a.coSo = 60; a.hetTru = cd.ngu <= 1; a.hetCong = cd.ngu >= 30; buoc({40, 630, 604, 112}, a, [](int d) { cd.ngu = std::max(1, std::min(30, cd.ngu + d)); hoanCaiDat(); veLai(); });
+    const bool gio = cd.tatSau >= 60; KBuoc b; b.ten = "Rồi tắt sau"; b.so = std::to_string(gio ? cd.tatSau / 60 : cd.tatSau); b.sau = gio ? "giờ" : "phút"; b.coSo = 60; b.hetTru = cd.tatSau <= 3; b.hetCong = cd.tatSau >= 240; buoc({40, 754, 604, 112}, b, buocTat);
+    chu(40, 878, "Mỗi lần để yên tốn khoảng " + phanTram(cd.ngu + cd.tatSau, nghi) + " pin", K30B, DEN, TRAI, 0, 40);
+    std::string d; static const char* const T[3] = {"dùng ", "chờ ", "Wi-Fi "}; for (int i = 0; i < 3; ++i) if (dongPin(i)) d += (d.empty() ? "" : ", ") + std::string(T[i]) + std::to_string(dongPin(i));
+    chu(40, 918, d.empty() ? "Tắt hẳn gần như không tốn pin." : "Đo được: " + d + " mA", K30, DEN, TRAI, 0, 40);
+    chu(40, 984, "Đèn theo giờ", K34B, DEN, TRAI, 0, 46); bat({40, 1036, 190, 105}, "Tối: ấm", cd.denToi, [] { cd.denToi = !cd.denToi; hoanCaiDat(); veLai(); }); bat({247, 1036, 190, 105}, "Khuya: mờ", cd.denKhuya, [] { cd.denKhuya = !cd.denKhuya; hoanCaiDat(); veLai(); }); bat({454, 1036, 190, 105}, "Sáng: tắt", cd.denSang, [] { cd.denSang = !cd.denSang; hoanCaiDat(); veLai(); });
+    for (int i = 0; i < 3; ++i) { static const char* const G[3] = {"từ 19 giờ", "từ 23 giờ", "từ 7 giờ"}; chu(40 + i * 207, 1148, G[i], K30, DEN, GIUA, 190, 40); }
   }
 };
 // ---------------------------------------------------------------- hệ thống
@@ -343,22 +337,20 @@ struct ManHeThong : ManHinh {
     }); });
     const Ngay n = homNay(); h("hen", "Ngày giờ", n.co ? std::string(thuTen(n.thu)) + " " + std::to_string(n.d) + "/" + std::to_string(n.m) + "/" + std::to_string(n.y) : "Chưa đặt", gioChu(), [] { moNgayGio(); });
     h("chep", "Sao lưu cài đặt", "Tự chép ra thẻ mỗi ngày", "", [] { std::vector<MucChon> v(2); v[0].ten = "Sao lưu ngay"; v[0].hinh = "chep"; v[1].ten = "Lấy lại bản đã sao lưu"; v[1].hinh = "lsu"; chonMot("Sao lưu cài đặt", v, -1, [](int i) { if (i == 0) { luuCaiDat(); Storage.remove("/.may/caidat_saoluu.json"); bao(chepTep("/.may/caidat.json", "/.may/caidat_saoluu.json") ? "Đã sao lưu" : "Không ghi được"); } else if (!Storage.exists("/.may/caidat_saoluu.json")) bao("Chưa có bản sao lưu"); else if ([] { std::string t; return docTep("/.may/caidat_saoluu.json", t) && !t.empty() && ghiTep("/.may/caidat.json", t); }() && docCaiDat()) { napPhongThe(); napHinhNen(); apDen(); nghe::datLoa(cd.loa); bao("Đã lấy lại cài đặt"); } else bao("Bản sao lưu bị hỏng"); }); });
-    h("sachman", "Màn hình", "Bóng mờ, rung, nút đổi màu", "", [] { moManHinh(); });
     h("mucluc", "Nhật ký lỗi", "Nằm trong .may/nhatky trên thẻ", "", [] { std::string s; docTep("/.may/nhatky/may.txt", s, 200000); if (s.size() > 6000) { s.erase(0, s.size() - 6000); const size_t p = s.find('\n'); if (p != std::string::npos) s.erase(0, p + 1); } docChu("Nhật ký lỗi", s.empty() ? "Chưa ghi nhận lỗi nào." : s); });
     h("rac", "Về cài đặt gốc", "Giữ truyện, chỗ đọc, thẻ riêng tư", "", [] { hoiLai("Về cài đặt gốc?", "Đặt lại giao diện, chữ, đèn; quên Wi-Fi. Truyện, chỗ đọc, mã PIN giữ nguyên.", "Đặt lại", [] { cd = CaiDat(); for (const char* k : {"wifi", "gemini", "groq", "sync", "opds_ten", "opds_mk"}) datBiMat(k, ""); mang::tatWifi(); luuCaiDat(); napHinhNen(); apDen(); nghe::datLoa(cd.loa); veNha(); bao("Đã về cài đặt gốc"); }); });
-    h("don", "Dọn dữ liệu", "Phần thừa, danh sách cũ, làm như mới", "", moDonDep);
     h("hethong", "Giới thiệu", "Nguyễn Duy Tùng", "EDT-OS", [] { mo(new ManGioiThieu); });
   }
 };
 struct ManCaiDat : ManHinh {
   void menu(MenuMan& m) override {
-    m.ten = "Cài đặt"; m.them("sachman", "Màn hình", moManHinh); m.them("don", "Dọn dữ liệu", moDonDep); m.them("thecc", "Mã màn chờ", moThongTinCho);
+    m.ten = "Cài đặt"; m.them("thecc", "Mã màn chờ", moThongTinCho);
     m.them("lsu", "Mở lại máy", [] { hoiLai("Mở lại máy?", "Lưu hết rồi khởi động lại, mất khoảng 5 giây.", "Mở lại", [] { khoiDongLai("Đang mở lại máy…"); }); }); m.them("nguon", "Tắt máy", [] { ngatMay(false); });
   }
   std::string the; const char* ten() override { return "caidat"; } void vao() override { the = "Còn " + theTrong(); }
   void ve() override {
-    to({0, 0, RONG, CAO}, TRANG); tt(); dau("Cài đặt"); int y = 200; const int p = pinPt(); const auto h = [&](const char* a, const char* t, const std::string& g, Viec v) { hang(y, 106, a, t, "", g, std::move(v)); y += 106; };
-    h("anh", "Màn chính", cd.giay ? "Giấy trắng" : "Kính mờ", [] { dangLam("Đang mở…"); mo(new ManNen); }); h("khoa", "Màn chờ", KCHO[cd.kieuCho], [] { dangLam("Đang mở…"); mo(new ManKieuCho); }); h("phong", "Chữ", tenPhong() + " " + std::to_string(cd.co), [] { moCaiDatChu(); }); h("tay", "Phím và tay cầm", cd.trai ? "Tay trái" : "Tay phải", [] { mo(new ManPhim); }); h("the", "Thẻ nhớ", the, [] { mo(new ManThe); }); h("wifi", "Kết nối", mang::dangNoi() ? mang::tenNoi() : "", [] { moCaiDatMang(); }); h("pin", "Pin và ngủ", p < 0 ? "" : std::to_string(p) + "%", [] { mo(new ManPin); }); h("hethong", "Hệ thống", "", [] { mo(new ManHeThong); }); duoi(3);
+    to({0, 0, RONG, CAO}, TRANG); tt(); dau("Cài đặt"); int y = 200; const int p = pinPt(); const auto h = [&](const char* a, const char* t, const std::string& g, Viec v) { hang(y, 94, a, t, "", g, std::move(v)); y += 94; };
+    h("anh", "Màn chính", cd.giay ? "Giấy trắng" : "Kính mờ", [] { dangLam("Đang mở…"); mo(new ManNen); }); h("khoa", "Màn chờ và khoá", cd.moCho == 1 ? "Mã PIN" : cd.moCho ? "Chạm" : "Phím Nguồn", [] { dangLam("Đang mở…"); moKieuCho(); }); h("sachman", "Màn hình", cd.tocDo ? "Nhanh" : "Nét", moManHinh); h("phong", "Chữ", tenPhong() + " " + std::to_string(cd.co), [] { moCaiDatChu(); }); h("tay", "Phím và tay cầm", cd.trai ? "Tay trái" : "Tay phải", [] { mo(new ManPhim); }); h("the", "Thẻ nhớ", the, [] { mo(new ManThe); }); h("wifi", "Kết nối", mang::dangNoi() ? mang::tenNoi() : "", [] { moCaiDatMang(); }); h("pin", "Pin", std::string(MUC_PIN[cd.mucPin].ten) + (p < 0 ? "" : ", " + std::to_string(p) + "%"), [] { mo(new ManPin); }); h("hethong", "Hệ thống", "", [] { mo(new ManHeThong); }); duoi(3);
   }
 };
 }  // namespace
@@ -371,4 +363,5 @@ void moManHinh() { mo(new ManManHinh); }
 void moThongTinCho() { mo(new ManThongTinCho); }
 void moCaiDatMang() { mo(new ManKetNoi); }
 void moNgayGio() { std::vector<MucChon> v(2); v[0].ten = "Lấy giờ từ mạng"; v[0].hinh = "wifi"; v[1].ten = "Gõ tay"; v[1].phu = "Dạng 24/12/2026 7:30"; v[1].hinh = "sua"; chonMot("Ngày giờ", v, -1, [](int i) { if (i == 0) { dangLam("Đang lấy giờ…"); std::string l; if (!mang::noiSan(&l)) bao(l); else bao(mang::layGio() ? "Đã đặt giờ, " + gioChu() : "Chưa lấy được giờ"); return; } goChu("Ngày giờ (24/12/2026 7:30)", "", [](const std::string& s) { int d, m, y, g, p; if (sscanf(s.c_str(), "%d/%d/%d %d:%d", &d, &m, &y, &g, &p) != 5 || y < 2025 || y > 2099 || m < 1 || m > 12 || d < 1 || d > 31 || g < 0 || g > 23 || p < 0 || p > 59) { bao("Gõ theo dạng 24/12/2026 7:30"); return; } const time_t t = time_t(soNgay(d, m, y) - 2440588) * 86400 + g * 3600 + p * 60 - 7 * 3600; bao(halClock.setUtc(t) ? "Đã đặt giờ" : "Đồng hồ không nhận giờ mới"); }, GO_DIACHI); }); }
+void moUsb() { moUsb_(); }
 }  // namespace kg

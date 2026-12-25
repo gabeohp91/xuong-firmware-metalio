@@ -17,7 +17,7 @@ nghi 400
 chup nhanh
 phim UP
 nghi 400
-bam Nền
+bam Xoay màn
 nghi 900
 chup nhanh2
 bam Làm sạch

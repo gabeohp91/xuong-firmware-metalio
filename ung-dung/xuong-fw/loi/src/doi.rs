@@ -96,7 +96,7 @@ fn nhan_doc(v: &mut Viec, s: &str) {
         v.phan = a / b;
         v.chu = format!("Chương {a}/{b}{}", y.find("còn ").map(|i| format!(", {}", y[i..].split(')').next().unwrap_or(""))).unwrap_or_default());
         let mut ra = v.muc.first().and_then(|m| m["ra"].as_array().cloned()).unwrap_or_default();
-        ra.push(json!([format!("Nghe/{tep}"), 0]));
+        ra.push(json!([format!("Nghe/SachNoi/{tep}"), 0]));
         v.muc = vec![json!({ "loai": "Nghe", "nhac": format!("{} chương", ra.len()), "ra": ra })];
     } else if s.starts_with("LỖI") || s.starts_with("Chưa cài") { v.loi.push(json!({ "loi": s.trim_start_matches("LỖI ở ") })); }
     else if s.contains("chữ cái") { v.chu = "Đang đọc chương đầu".into(); }
@@ -179,7 +179,7 @@ impl Doi {
         let f = r.map(|r| goc.join(r.replace('/', "\\"))).filter(|f| f.exists() && f.extension().is_some_and(|e| ["txt", "epub", "docx"].iter().any(|x| e.eq_ignore_ascii_case(x))));
         let Some(f) = f else { return loi(409, "Tài liệu này không đọc thành tiếng được") };
         if khoa(&self.0.h).viec.iter().any(|v| v.doc.as_ref() == Some(&f) && ["cho", "dang"].contains(&v.trang)) { return loi(409, "Đang đọc tài liệu này rồi"); }
-        let lenh = vec![self.0.pack.join("sach_noi.py").display().to_string(), f.display().to_string(), "--ra".into(), goc.join("Nghe").display().to_string()];
+        let lenh = vec![self.0.pack.join("sach_noi.py").display().to_string(), f.display().to_string(), "--ra".into(), goc.join("Nghe").join("SachNoi").display().to_string()];
         let id = self.them(Viec { id: 0, ten: format!("Đọc “{}” giọng Hải Đăng", f.file_stem().unwrap_or_default().to_string_lossy()), co: 0, noi, goc, doc: Some(f), trang: "cho", chu: "Đang chờ lượt".into(), phan: 0., muc: vec![], loi: vec![], luc: bay_gio(), lenh, pid: None });
         self.0.chay_hang();
         Ok(json!({ "id": id }))

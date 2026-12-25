@@ -1,0 +1,21 @@
+# chọn Chạm: chạm vào màn chờ là mở; xem thử thì kiểu khoá nào chạm cũng đóng
+bam Cài đặt
+man caidat
+bam Màn chờ và khoá
+man tccho
+cham 591,140
+man cho
+nghi 500
+cham 340,600
+man tccho
+bam Chạm
+nghi 400
+thay Dễ mở nhầm trong túi
+chup cham
+phim HOME:900
+man nha
+phim POWER
+man cho
+nghi 500
+cham 340,600
+man nha

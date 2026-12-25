@@ -40,5 +40,5 @@ def main():
             if r.returncode or not k: print(f"  LỖI ở {ten}: {(r.stderr or r.stdout)[-400:]}"); return 1
             tmp = f.with_suffix(".dang"); subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(k[0]), "-c:a", "libmp3lame", "-b:a", "64k", "-ac", "1", "-ar", "32000", "-f", "mp3", str(tmp)], check=True); tmp.replace(f)
         xong += len(nd); da = time.time() - luc; print(f"  {i}/{len(ds)} {f.name} ({da:.0f} giây" + (f", còn khoảng {(chu - xong) * da / xong / 60:.0f} phút)" if i < len(ds) else ")"), flush=True)
-    print(f"Xong. Chép thư mục {ra} vào thư mục Nghe trên thẻ nhớ."); return 0
+    print(f"Xong. Chép thư mục {ra} vào thư mục Nghe/SachNoi trên thẻ nhớ."); return 0
 if __name__ == "__main__": sys.exit(main())

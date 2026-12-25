@@ -2,8 +2,8 @@
 #the .may/congcu/Việc cần làm.json={"viec":"0Mua sữa"}
 bam Cài đặt
 man caidat
-bam Hệ thống
-man hethong
+bam Thẻ nhớ
+man the
 bam Dọn dữ liệu
 man dondep
 bam Như máy mới

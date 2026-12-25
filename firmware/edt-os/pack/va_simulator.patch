@@ -12,6 +12,22 @@ index f9dda8f..3c25be2 100644
              "  }\n"
          )))
      return hooks
+diff --git a/src/BatteryMonitor.h b/src/BatteryMonitor.h
+index b0a39b1..210fe81 100644
+--- a/src/BatteryMonitor.h
++++ b/src/BatteryMonitor.h
+@@ -1,9 +1,10 @@
+ #pragma once
+ class BatteryMonitor {
+ public:
+-  BatteryMonitor(int pin, int factor = -1) {}
++  BatteryMonitor(int pin = -1, int factor = -1) {}
+   void begin() {}
+   static bool loadDesignCapacity() { return false; }
+   int getVoltage() { return 4200; }
+   int getPercentage() { return 100; }
++  bool readCurrentMa(int&) const { return false; }
+ };
 diff --git a/src/HalClock.cpp b/src/HalClock.cpp
 index 161516f..ce131d6 100644
 --- a/src/HalClock.cpp
@@ -249,7 +265,7 @@ index b83b512..c619d6a 100644
    void displayGrayBuffer(bool turnOffScreen = false);
  
 diff --git a/src/HalGPIO.cpp b/src/HalGPIO.cpp
-index 0fdc1eb..c290953 100644
+index 0fdc1eb..016daa6 100644
 --- a/src/HalGPIO.cpp
 +++ b/src/HalGPIO.cpp
 @@ -11,12 +11,17 @@
@@ -388,7 +404,7 @@ index 0fdc1eb..c290953 100644
          ++segment;
      }
  
-@@ -541,6 +578,45 @@ bool waitFinished(SyntheticEvent &event, unsigned long now) {
+@@ -541,6 +578,66 @@ bool waitFinished(SyntheticEvent &event, unsigned long now) {
    return false;
  }
  
@@ -431,10 +447,31 @@ index 0fdc1eb..c290953 100644
 +  return false;
 +}
 +
++bool isPressEdge(SyntheticAction action) {
++  return action == SyntheticAction::KeyDown ||
++         action == SyntheticAction::CoverDown ||
++         action == SyntheticAction::TouchDown ||
++         action == SyntheticAction::HomeDown;
++}
++
++bool isReleaseEdge(SyntheticAction action) {
++  return action == SyntheticAction::KeyUp ||
++         action == SyntheticAction::CoverUp ||
++         action == SyntheticAction::TouchUp ||
++         action == SyntheticAction::HomeUp;
++}
++
++// The firmware looks at the keys once per frame. On a busy PC a frame can be
++// late enough to cover a press and its release, and the firmware would never
++// see that press. The release, and everything after it, then waits for the next
++// frame; the time limit covers code that polls in a loop of its own.
++bool syntheticPressThisFrame = false;
++unsigned long syntheticPressAt = 0;
++
  void processSyntheticEvents() {
    initializeSyntheticEvents();
    const unsigned long now = millis();
-@@ -553,6 +629,10 @@ void processSyntheticEvents() {
+@@ -553,6 +650,17 @@ void processSyntheticEvents() {
        event.handled = waitFinished(event, now);
        continue;
      }
@@ -442,10 +479,17 @@ index 0fdc1eb..c290953 100644
 +      event.handled = textFound(event, now);
 +      continue;
 +    }
++    if (syntheticPressThisFrame && isReleaseEdge(event.action) &&
++        SDL_GetTicks() - syntheticPressAt < 250)
++      break;
++    if (isPressEdge(event.action)) {
++      syntheticPressThisFrame = true;
++      syntheticPressAt = SDL_GetTicks();
++    }
      event.handled = true;
      switch (event.action) {
      case SyntheticAction::KeyDown:
-@@ -623,6 +703,7 @@ void processSyntheticEvents() {
+@@ -623,6 +731,7 @@ void processSyntheticEvents() {
        scheduleSimulatorScreenshot(event.text);
        break;
      case SyntheticAction::Wait:
@@ -453,7 +497,7 @@ index 0fdc1eb..c290953 100644
        break;
      }
    }
-@@ -637,6 +718,124 @@ void processSyntheticEvents() {
+@@ -637,6 +746,124 @@ void processSyntheticEvents() {
    }
  }
  
@@ -578,25 +622,27 @@ index 0fdc1eb..c290953 100644
  } // namespace
  
  static void clearButtonState() {
-@@ -648,6 +847,8 @@ static void clearButtonState() {
+@@ -648,6 +875,9 @@ static void clearButtonState() {
      coverButtonDown[i] = false;
    }
    touchState = {};
 +  pinch = {};
 +  bridgeEdgeThisFrame = false;
++  syntheticPressThisFrame = false;
    activeSwipe = nullptr;
    homeKeyDown = false;
    homeKeyPressedThisFrame = false;
-@@ -734,6 +935,8 @@ void HalGPIO::beginFrame() {
+@@ -734,6 +964,9 @@ void HalGPIO::beginFrame() {
      releasedThisFrame[i] = false;
    }
    capacitivePagePressedThisFrame = false;
 +  pinch.thisFrame = false;
 +  bridgeEdgeThisFrame = false;
++  syntheticPressThisFrame = false;
    touchState.pressedThisFrame = false;
    touchState.releasedThisFrame = false;
    touchState.activityThisFrame = false;
-@@ -831,6 +1034,7 @@ void HalGPIO::update() {
+@@ -831,6 +1064,7 @@ void HalGPIO::update() {
      }
    }
    processSyntheticEvents();
@@ -604,7 +650,7 @@ index 0fdc1eb..c290953 100644
    updateTouchHold();
    updateHomeKeyHold();
  }
-@@ -1013,6 +1217,13 @@ bool HalGPIO::wasSwipe(float &nxStart, float &nyStart, float &nxEnd,
+@@ -1013,6 +1247,13 @@ bool HalGPIO::wasSwipe(float &nxStart, float &nyStart, float &nxEnd,
    return true;
  }
  
@@ -618,7 +664,7 @@ index 0fdc1eb..c290953 100644
  bool HalGPIO::wasTouchActivity() const { return touchState.activityThisFrame; }
  void HalGPIO::setSharedConfirmPowerShortPressEmitsPower(bool /*enabled*/) {}
  
-@@ -1029,15 +1240,26 @@ HalGPIO::WakeupReason HalGPIO::getWakeupReason() const {
+@@ -1029,15 +1270,26 @@ HalGPIO::WakeupReason HalGPIO::getWakeupReason() const {
    }
    return WakeupReason::Other;
  }

@@ -1,7 +1,7 @@
 # lời nhắn ở màn chờ, tờ lịch kèm mã QR, bỏ mã
 bam Cài đặt
 man caidat
-bam Màn chờ
+bam Màn chờ và khoá
 man tccho
 nghi 700
 bam Lời nhắn
@@ -10,9 +10,9 @@ go Nhawts_ddwowcj_goij_0900000000
 bam Xong
 nghi 1200
 chup nhan
-cham 96,496
+cham 575,330
 nghi 1200
-thay Tờ lịch và mã
+thay Mã và chữ
 chup qr0
 bam Mã và chữ
 man thongtincho
@@ -35,5 +35,5 @@ bam Không có
 nghi 900
 cham 88,140
 nghi 1500
-thay Đang dùng
+thay Mã và chữ
 chup khongma

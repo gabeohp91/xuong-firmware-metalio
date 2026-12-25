@@ -42,7 +42,7 @@ bool nap(const std::string& goc) {
 }
 void moHet() {
   if (daMo) return; daMo = true;
-  for (const char* g : {TUDIEN, "/dict"}) {
+  for (const char* g : {TUDIEN, "/TuDien", "/dict"}) {
     std::vector<MucTM> v; if (!lietKe(g, v)) continue;
     const auto xem = [&](const std::string& tm) { std::vector<MucTM> w; if (lietKe(tm, w)) for (const auto& m : w) if (!m.thuMuc && m.ten.size() > 4 && m.ten.substr(m.ten.size() - 4) == ".ifo" && bo.size() < 6) nap(tm + "/" + m.ten.substr(0, m.ten.size() - 4)); };
     xem(g); for (const auto& m : v) if (m.thuMuc) xem(std::string(g) + "/" + m.ten);

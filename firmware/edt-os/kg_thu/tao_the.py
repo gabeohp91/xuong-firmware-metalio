@@ -66,17 +66,17 @@ def lam(D):
     (L / "Tệp cũ UTF-16.txt").write_text("Tệp này lưu bằng UTF-16.\n\n" + doan, encoding="utf-16")
     for p in sorted((GOC / ".source/kg_thu/pdf_mau").glob("*.pdf")): shutil.copy(p, L / p.name)
     (L / "Sách hỏng.epub").write_bytes(b"khong phai epub" * 20)
-    N = D / "Nghe" / "Bến sông đêm"; N.mkdir(parents=True, exist_ok=True); W = GOC / "2_process/kg_giong_thu"
+    N = D / "Nghe/SachNoi/Bến sông đêm"; N.mkdir(parents=True, exist_ok=True); W = GOC / "2_process/kg_giong_thu"
     ds = ["01_chao", "08_van_hoc", "09_cau_hoi", "15_dia_danh", "02_ngay_thang"]
     for i, (w, t) in enumerate(zip(ds, ["Con nước lên", "Người lái đò", "Chợ sớm", "Bến sông đêm", "Cây gạo cũ"])):
         subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-stream_loop", "6", "-i", str(W / f"{w}.wav"), "-ar", "44100", "-ac", "2", "-b:a", "96k", str(N / f"{i+1:02} {t}.mp3")], check=True)
-    ve_bia("Bến sông đêm", 1, 600, 600).save(N / "bia.jpg"); shutil.copy(W / "01_chao.wav", D / "Nghe" / "Lời chào.wav")
+    ve_bia("Bến sông đêm", 1, 600, 600).save(N / "bia.jpg"); shutil.copy(W / "01_chao.wav", D / "Nghe/Nhac/Lời chào.wav")
     K = D / "TheNhanh"; (K / "RiengTu").mkdir(parents=True, exist_ok=True)
     (K / "1 Danh thiếp.txt").write_text("BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Nguyễn Văn Mẫu\r\nTITLE:Kiến trúc sư\r\nORG:Xưởng Thử Nghiệm\r\nTEL:0900000000\r\nEMAIL:mau@example.com\r\nADR:;;12 Đường Mẫu;Hà Nội;;;\r\nEND:VCARD", encoding="utf-8"); (K / "2 Wi-Fi nhà.txt").write_text("WIFI:T:WPA;S:Nha-cua-toi;P:matkhau123;;", encoding="utf-8"); (K / "3 Nhận tiền.txt").write_text("https://example.com/nhan-tien", encoding="utf-8"); (K / "4 Thẻ siêu thị.txt").write_text("vach:8930000012345", encoding="utf-8")
     giayto(K / "RiengTu" / "Căn cước - trước.jpg", 1); giayto(K / "RiengTu" / "Căn cước - sau.jpg", 2)
     A = D / "Anh"; A.mkdir(exist_ok=True); ve_bia("Ảnh của tôi", 0, 1368, 2432).save(A / "Bờ sông.jpg"); ve_bia("Ảnh hai", 1, 900, 900).save(A / "Ảnh vuông.png")
-    P = D / "Phong"; P.mkdir(exist_ok=True); [shutil.copy(PH / f, P / f) for f in ["Bitter-Regular.ttf", "SourceSerif4-Regular.ttf"]]; (P / "Phông hỏng.ttf").write_bytes(b"\0\1\0\0" + b"x" * 400)
-    tudien(D / "TuDien"); G = D / ".may/giong"; G.mkdir(parents=True, exist_ok=True); [shutil.copy(W / "tep_cho_the" / a, G / b) for a, b in [("vtts-vien-nu10-m-v0.11.q8.vtts", "Giọng nữ.vtts"), ("lex_en.bin", "anh.vlex")]]
+    P = D / "CaiThem/Phong"; P.mkdir(parents=True, exist_ok=True); [shutil.copy(PH / f, P / f) for f in ["Bitter-Regular.ttf", "SourceSerif4-Regular.ttf"]]; (P / "Phông hỏng.ttf").write_bytes(b"\0\1\0\0" + b"x" * 400)
+    tudien(D / "CaiThem/TuDien"); G = D / ".may/giong"; G.mkdir(parents=True, exist_ok=True); [shutil.copy(W / "tep_cho_the" / a, G / b) for a, b in [("vtts-vien-nu10-m-v0.11.q8.vtts", "Giọng nữ.vtts"), ("lex_en.bin", "anh.vlex")]]
     them_moi(D)
 def vietqr(bin_, tk):  # chuẩn EMVCo như app ngân hàng; viết riêng để đối chiếu với bản C++ trong firmware
     t = lambda m, v: f"{m}{len(v):02}{v}"; s = "000201010211" + t("38", t("00", "A000000727") + t("01", t("00", bin_) + t("01", tk)) + t("02", "QRIBFTTA")) + "53037045802VN6304"; c = 0xFFFF
@@ -88,8 +88,8 @@ def them_moi(D):  # phần thêm ở bản 0.5.0
     import segno, io
     (D / "TheNhanh/5 Nhận tiền ngân hàng.txt").write_text(vietqr("970436", "0000000000") + "\n---\nNGUYEN VAN MAU", encoding="utf-8")
     b = io.BytesIO(); segno.make(vietqr("970422", "00000000000"), error="m").save(b, kind="png", scale=14, border=4); q = Image.open(b).convert("RGB"); im = Image.new("RGB", (1080, 2340), (0, 90, 170)); ImageDraw.Draw(im).rounded_rectangle((90, 500, 990, 1750), 50, (255, 255, 255)); im.paste(q.resize((760, 760)), (160, 640)); ImageDraw.Draw(im).text((540, 1500), "NGUYEN VAN MAU", (20, 20, 20), ph(60), anchor="mm"); im.save(D / "Anh/Mã ngân hàng.jpg", quality=80); im.save(D / "TheNhanh/6 Chụp màn hình.jpg", quality=80)
-    C = D / "CongCu"; C.mkdir(exist_ok=True); [shutil.copy(f, C / f.name) for f in (O_ / "../cong_cu").glob("*.lua")]
-    T = D / "Nghe/Phim thử"; T.mkdir(parents=True, exist_ok=True); subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=1280x720:d=12:r=25", "-f", "lavfi", "-i", "sine=440:d=12", "-c:v", "libx264", "-c:a", "aac", str(T / "x.mp4")], check=True)
+    C = D / "CaiThem/CongCu"; C.mkdir(parents=True, exist_ok=True); [shutil.copy(f, C / f.name) for f in (O_ / "../cong_cu").glob("*.lua")]
+    T = D / "Nghe/Phim/Phim thử"; T.mkdir(parents=True, exist_ok=True); subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=1280x720:d=12:r=25", "-f", "lavfi", "-i", "sine=440:d=12", "-c:v", "libx264", "-c:a", "aac", str(T / "x.mp4")], check=True)
     subprocess.run([sys.executable, str(O_ / "../pack/doi_phim.py"), str(T / "x.mp4"), "--ra", str(T)], check=True, stdout=subprocess.DEVNULL); (T / "x.mp4").unlink(); (T / "x.avi").replace(T / "Hình thử.avi")
 if __name__ == "__main__":
     if len(sys.argv) > 2: TR.mkdir(exist_ok=True); [shutil.copy(Path(sys.argv[2]) / f"t{i}.png", TR) for i in range(1, 9)]

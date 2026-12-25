@@ -1,11 +1,19 @@
-// Tạo ảnh thẻ exFAT nhỏ có vài tệp ở gốc: node the_exfat.mjs <ảnh ra.img> [MiB] <tệp> [tệp…]
+// Tạo ảnh thẻ exFAT nhỏ có vài tệp ở gốc: node the_exfat.mjs [--khong-bang | --gpt] <ảnh ra.img> <MiB> <tệp> [tệp…]
+// --khong-bang: định dạng thẳng từ sector 0, không có bảng phân vùng.
+// --gpt: bảng phân vùng GPT, phân vùng EFI đứng trước rồi mới tới phân vùng dữ liệu, như thẻ định dạng trên máy Mac.
 // Dùng để thử firmware có nhận thẻ exFAT không: thẻ từ 64 GB bán sẵn thường được định dạng kiểu này.
 import fs from 'fs';
 import path from 'path';
-const [ra, mb, ...tep] = process.argv.slice(2), CO = +mb << 20, P0 = 2048, TONG = CO / 512 - P0, CUM = 64, FAT0 = 128, SFAT = 128, HEAP = 256, SOCUM = Math.floor((TONG - HEAP) / CUM);
+const doi = process.argv.slice(2), khongBang = doi[0] === '--khong-bang', gpt = doi[0] === '--gpt'; if (khongBang || gpt) doi.shift();
+const [ra, mb, ...tep] = doi, CO = +mb << 20, P0 = khongBang ? 0 : gpt ? 4096 : 2048, TONG = CO / 512 - P0, CUM = 64, FAT0 = 128, SFAT = 128, HEAP = 256, SOCUM = Math.floor((TONG - HEAP) / CUM);
 const d = Buffer.alloc(CO), o = (s) => (P0 + s) * 512, cum = (n) => o(HEAP + (n - 2) * CUM);
-// bảng phân vùng: một phân vùng kiểu 07
+// bảng phân vùng: một phân vùng kiểu 07 (không bảng thì vùng khởi động ở cuối tệp này ghi đè lên)
 d[446 + 4] = 7; d.writeUInt32LE(P0, 454); d.writeUInt32LE(TONG, 458); d.writeUInt16LE(0xaa55, 510);
+if (gpt) {
+  d[446 + 4] = 0xee; d.writeUInt32LE(1, 454); d.writeUInt32LE(CO / 512 - 1, 458); d.write('EFI PART', 512, 'latin1');
+  const muc = (i, ma, dau, cuoi) => { const p = 1024 + i * 128; Buffer.from(ma, 'hex').copy(d, p); d[p + 16] = i + 1; d.writeBigUInt64LE(BigInt(dau), p + 32); d.writeBigUInt64LE(BigInt(cuoi), p + 40); };
+  muc(0, '28732ac11ff8d211ba4b00a0c93ec93b', 40, 2047); muc(1, 'a2a0d0ebe5b9334487c068b6b72699c7', P0, P0 + TONG - 1);
+}
 // bản đồ cụm: 2 = bitmap, 3 = bảng chữ hoa, 4 = thư mục gốc, 5.. = tệp
 let tiep = 5; const ds = tep.map((f) => { const n = fs.readFileSync(f), so = Math.max(1, Math.ceil(n.length / (CUM * 512))), c = tiep; tiep += so; n.copy(d, cum(c)); return { ten: path.basename(f), n: n.length, c, so }; });
 const fat = (i, v) => d.writeUInt32LE(v >>> 0, o(FAT0) + i * 4); fat(0, 0xfffffff8); for (const i of [1, 2, 3, 4]) fat(i, 0xffffffff);

@@ -1,0 +1,36 @@
+# đang nghe mà tai nghe tự ngắt (hết pin, ra xa): bài dừng chứ không tự kêu ra loa; bấm phát thì ra loa máy, đúng chỗ cũ
+#the .may/tam/sim_bt_ngat.txt=1
+#the .may/tam/sim_bt_khiphat.txt=1
+bam Cài đặt
+man caidat
+bam Kết nối
+nghi 600
+bam Bluetooth
+man bluetooth
+nghi 500
+bam Tìm tai nghe
+nghi 5000
+bam Tai nghe thử
+nghi 4500
+thay Đã nối, tiếng ra tai nghe
+phim HOME:900
+man nha
+bam Nghe
+man khonghe
+nghi 500
+bam Bến sông đêm
+man chuong
+bam Người lái đò
+man nghe
+nghi 1500
+log tieng ra tai nghe
+cho KG.*bao Tai nghe đã ngắt, máy dừng phát
+nghi 3500
+thay Người lái đò
+thay Dừng,
+chup dung
+cham 342,874
+cho LOA.*tieng ra loa may
+nghi 600
+khong Dừng,
+chup phat

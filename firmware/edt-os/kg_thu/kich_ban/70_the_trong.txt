@@ -4,8 +4,7 @@
 #bo Nghe
 #bo TheNhanh
 #bo Anh
-#bo Phong
-#bo TuDien
+#bo CaiThem
 #bo .may
 nghi 1500
 chup nha

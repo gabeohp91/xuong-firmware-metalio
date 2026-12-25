@@ -1,7 +1,7 @@
 # pin, hệ thống, sao lưu, đặt giờ, nhật ký, cài đặt gốc, kiểm thẻ
 bam Cài đặt
 man caidat
-bam Pin và ngủ
+bam Pin
 man pin
 chup pin
 phim HOME:900

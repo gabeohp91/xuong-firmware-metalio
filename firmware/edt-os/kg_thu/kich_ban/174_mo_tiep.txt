@@ -1,0 +1,7 @@
+# máy tắt lúc đang đọc: bật lên mở lại đúng cuốn, Home lùi về màn chính
+#the .may/caidat.json={"moLai":"/TaiLieu/Người giữ thư viện.epub"}
+#dau chu
+nghi 700
+chup doc
+phim HOME
+man nha

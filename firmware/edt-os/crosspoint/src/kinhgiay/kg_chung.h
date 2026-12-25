@@ -12,7 +12,8 @@
 
 namespace kg {
 
-constexpr int RONG = 684, CAO = 1216;
+constexpr int MAN_W = 684, MAN_H = 1216;   // khổ thật của màn khi cầm dọc
+inline int RONG = MAN_W, CAO = MAN_H;      // khổ khung đang vẽ, đổi theo hướng xoay (datHuong)
 
 // Bộ nhớ lớn (ảnh, trang, văn bản) nằm ở PSRAM; máy chỉ còn khoảng 120 KB RAM trong.
 inline void* capLon(size_t n) {

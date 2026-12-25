@@ -52,6 +52,7 @@ int main() {
   failDeviceBegin = false;
   assert(manager.begin());
   assert(manager.startupError() == SDCardManager::StartupError::None);
+  assert(fakeSd::mountedPart == 1);  // a partitioned card never falls through to sector 0
   const auto startupDeviceEnds = deviceEnds;
   for (int fault = 0; fault < 3; ++fault) {
     fakeSd::rootOpenFails = fault == 0;
@@ -88,5 +89,11 @@ int main() {
   assert(manager.detachFilesystemForRawAccess() != nullptr);
   assert(!manager.ready() && fakeSd::volumeEnds == 2);
   assert(deviceEnds == stopped);  // raw owner keeps its transport alive
+
+  // Card formatted without a partition table, remounted after the raw handoff.
+  fakeSd::noPartitionTable = true;
+  assert(manager.begin());
+  assert(manager.startupError() == SDCardManager::StartupError::None);
+  assert(fakeSd::mountedPart == 0);
   std::puts("SDMMC checked shutdown and raw-handoff tests passed");
 }

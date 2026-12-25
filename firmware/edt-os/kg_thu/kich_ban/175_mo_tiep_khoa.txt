@@ -1,0 +1,6 @@
+# cuốn đang đọc đã bị khoá hay đã mất thì bật máy lên vào màn chính
+#the .may/khoa/truyen.json=["/Truyen/Bến đò cũ"]
+#the .may/caidat.json={"moLai":"/Truyen/Bến đò cũ/Tập 01.cbz"}
+nghi 1500
+thay Cài đặt
+khong Bến đò cũ

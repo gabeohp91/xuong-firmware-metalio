@@ -12,6 +12,8 @@ bool docSach(const std::string& ten, const std::string& duong, std::vector<std::
 void dungTiep();
 void dung();                       // dừng, giữ chỗ
 void tat();                        // tắt hẳn, trả bộ nhớ
+void nhaDuong();                   // đóng đường tiếng mà vẫn giữ bài và chỗ nghe, để đổi giữa tai nghe và loa máy
+void layDuong();                   // đổi xong: đang phát thì phát tiếp ra đường mới, đang dừng thì vẫn dừng
 bool co();                         // có thứ đang nạp
 bool dangPhat();
 bool laGiong();

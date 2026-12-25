@@ -33,7 +33,9 @@ struct ManHinh {
   virtual void menu(MenuMan&) {}                     // việc của riêng màn này, tối đa chín việc
   virtual bool luiMot() { return false; }            // màn có nhiều tầng thì tự lùi một tầng; false là đóng màn
   virtual bool dangDoc() { return false; }           // đang đọc trang: đừng tự chớp màn
+  virtual std::string dangMo() { return ""; }        // tệp đang đọc, để tắt máy rồi bật lên thì mở tiếp
   virtual bool thucLau() { return false; }           // đang làm việc, đừng ngủ
+  virtual bool ngang() { return false; }             // dựng được ở khổ ngang; màn khác vẫn đứng dọc khi chọn xoay ngang
   virtual bool trenNen() { return false; }           // chỉ vẽ một tấm trên màn bên dưới
   virtual const char* ten() { return ""; }
 };
@@ -44,6 +46,7 @@ void lui();                                          // đóng màn trên cùng
 void luiMotBuoc();                                   // như bấm nút lùi: lên một tầng, hoặc đóng màn
 void veNha();
 ManHinh* tren();
+ManHinh* manThu(int i);                              // màn thứ i từ dưới lên, ngoài khoảng thì rỗng
 void doPhanHoi(int& cham, int& dung, int& quet);     // mili giây của lần bấm gần nhất
 int soMan();
 void veLai(Day d = NHANH);                           // hẹn vẽ lại ở cuối vòng
@@ -106,6 +109,7 @@ void moThoiTiet(); void moLich(); void moThenhanh(); void moHoi(const std::strin
 bool moXem(const Bo& b, int i);                       // phim
 void moMenuPhim(); void moMenuMan(); void moMenu(MenuMan m); void moRac(); void quetLaiThe(); void xoaTep(const std::string& ten, std::vector<std::string> ds, Viec xong); void moSuaMenu(); void moDonDep(); bool chuGhim(std::string& ten, std::vector<std::string>& dong, int toiDa); void ghim(const std::string& ma); MucMenu mucGhim(const std::string& ma); void chayMuc(const std::string& ma); std::string tenMuc(const std::string& ma); void batTatDen();
 void moGiong();                                       // chọn giọng đọc, tốc độ
+void moKieuCho(); void moBluetooth(); void moSuaNhanh(); void moUsb(); void datXoay(int h); const char* tenXoay(int h);
 void moThongTinCho();                                 // mã và chữ ở màn chờ
 struct DongTin { std::string s; KieuNet k; int h; };
 struct TinThe;
@@ -124,6 +128,10 @@ void moCaiDatChu(); void moNgayGio(); void moCaiDatMang(); void moTaoMa(std::fun
 void moChonAnh(const std::string& tieuDe, const std::string& thuMuc, std::function<void(const std::string&)> lam);
 bool moTepBatKy(const std::string& duong);
 bool ngu();                                          // đang ở màn chờ, máy còn thức
+bool khoaCho();                                      // màn chờ đang khoá: chạm và phím cảm ứng không có tác dụng
+bool hoiMoCho();                                     // đang hỏi mã PIN để mở màn chờ
+void moKhoaCho();                                    // mở màn chờ, hỏi mã PIN nếu đã đặt
+void xemCho();                                       // xem thử màn chờ, chạm là đóng
 void ngatMay(bool pinCan);
 void raNgoai(const std::string& s);                  // in nhật ký cho kịch bản kiểm
 

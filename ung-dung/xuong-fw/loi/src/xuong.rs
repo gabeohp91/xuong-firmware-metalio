@@ -22,6 +22,9 @@ pub const PHEP_THU: [(&str, &str); 11] = [
     ("hong_nguon_man", "Hỏng nguồn màn hình"), ("dong_ho", "Đồng hồ trả lời chập chờn"), ("pin_can", "Pin cạn, không cắm sạc"),
 ];
 
+/// Tên tệp thử lúc cất có tám số mã ở đầu để không đè nhau; khi hiện thì bỏ đi.
+fn bo_ma(n: &str) -> &str { if n.len() > 9 && n.as_bytes()[8] == b'_' && n.as_bytes()[..8].iter().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(c)) { &n[9..] } else { n } }
+
 #[derive(Clone)]
 pub struct Muc { pub id: String, pub loai: &'static str, pub ten: String, pub nhanh: Option<PathBuf>, pub tep: PathBuf, pub ghi_chu: Option<String>, pub luc: f64 }
 
@@ -159,7 +162,7 @@ impl Xuong {
         for noi in self.cac_noi_thu() { for n in ds(&noi) {
             let t = n.to_lowercase();
             if !(t.ends_with(".bin") || t.ends_with(".zip")) { continue; }
-            let ten = if n.len() > 9 && n.as_bytes()[8] == b'_' && n.as_bytes()[..8].iter().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(c)) { n[9..].to_string() } else { n.clone() };
+            let ten = bo_ma(&n).to_string();
             r.push(moi("tai_ve", ten, noi.join(n)));
         } }
         r.retain_mut(|x| {
@@ -222,7 +225,8 @@ impl Xuong {
         self.nguon().iter().map(|x| {
             let k = self.nhan(x).unwrap_or_else(|e| Arc::new(KetQua { loi: vec![e.1], ..Default::default() }));
             let q = self.ket_qua(&x.id);
-            json!({ "id": x.id, "loai": x.loai, "ten": x.ten, "ghiChu": x.ghi_chu, "luc": x.luc, "nhanh": x.nhanh.is_some(), "chan": !k.loi.is_empty(),
+            let da = q.as_ref().map(|q| json!([q["muc"].as_object().map_or(0, Map::len), PHEP_THU.len()]));
+            json!({ "id": x.id, "daKiem": da, "loai": x.loai, "ten": x.ten, "ghiChu": x.ghi_chu, "luc": x.luc, "nhanh": x.nhanh.is_some(), "chan": !k.loi.is_empty(),
                 "duAn": k.ung.as_ref().map(|u| &u.du_an), "phienBan": k.ung.as_ref().map(|u| &u.phien_ban), "soNgan": k.so_ngan,
                 "ket": q.filter(|q| q["cu"] == false).map(|q| q["ket"].clone()), "dangKiem": khoa(&self.kiem).dang.contains_key(&x.id) })
         }).collect()
@@ -244,22 +248,22 @@ impl Xuong {
     pub fn bo(&self, id: &str) -> Kq<Value> {
         let x = self.tim(id)?;
         if khoa(&self.kiem).dang.contains_key(&x.id) { return loi(409, "Bản này đang kiểm thử, chờ xong đã"); }
-        match (x.loai, x.ten.strip_prefix("Bản tốt ").and_then(|n| n.parse::<u32>().ok())) {
+        let den = match (x.loai, x.ten.strip_prefix("Bản tốt ").and_then(|n| n.parse::<u32>().ok())) {
             ("tai_ve", _) => self.vao_delete(&x.tep)?,
             ("cua_toi", Some(n)) => {
                 let ban = self.goc.join(r"3_output\ban_tot");
                 // Bản mới nhất giữ lại: số của bản sau tính từ nó.
                 if ds(&ban).iter().filter_map(|x| x.parse::<u32>().ok()).max() == Some(n) { return loi(409, "Đây là bản mới nhất, luôn được giữ lại"); }
-                self.vao_delete(&ban.join(n.to_string()))?;
+                self.vao_delete(&ban.join(n.to_string()))?
             }
             ("cua_toi", None) => return loi(409, "Bản đang làm không bỏ ở đây được"),
             _ => return loi(409, "Bản sao lưu là đường quay về của máy, ứng dụng không xoá"),
-        }
-        let _ = std::fs::remove_dir_all(self.lam.join(&x.id));
-        Ok(json!({}))
+        };
+        // Kết quả kiểm thử giữ lại cho trường hợp lấy lại; lần mở sau, bản nào không còn thì kết quả tự được dọn.
+        Ok(json!({ "muc": self.ten_muc(&den) }))
     }
     /// Bỏ một tệp là dời vào _Delete kèm ghi chỗ cũ, không xoá hẳn.
-    pub fn vao_delete(&self, tep: &Path) -> Kq<()> {
+    pub fn vao_delete(&self, tep: &Path) -> Kq<PathBuf> {
         let nhom = if tep.is_dir() { THUNG[1] } else { THUNG[0] };
         let d = self.goc.join("_Delete").join(format!("{}_{nhom}", chrono::Local::now().format("%Y-%m-%d")));
         std::fs::create_dir_all(&d)?;
@@ -269,7 +273,50 @@ impl Xuong {
         crate::thu::doi_cho(tep, &den)?;
         use std::io::Write;
         writeln!(std::fs::OpenOptions::new().create(true).append(true).open(d.join("_nguon.txt"))?, "{} <- {}", den.file_name().unwrap_or_default().display(), tep.display())?;
-        Ok(())
+        Ok(den)
+    }
+    fn ten_muc(&self, den: &Path) -> String { den.strip_prefix(self.goc.join("_Delete")).unwrap_or(den).display().to_string().replace('\\', "/") }
+    /// Từng thứ đã bỏ, kèm chỗ cũ ghi trong _nguon.txt. Mục không rõ chỗ cũ thì không có trong danh sách.
+    fn muc_thung(&self) -> Vec<(PathBuf, PathBuf)> {
+        let mut r = vec![];
+        for d in self.cac_thung() {
+            let nguon = std::fs::read_to_string(d.join("_nguon.txt")).unwrap_or_default();
+            for (ten, cu) in nguon.lines().filter_map(|l| l.split_once(" <- ")) {
+                let (f, cu) = (d.join(ten), PathBuf::from(cu.trim()));
+                if !ten.contains(['/', '\\']) && ten != ".." && f.exists() && cu.is_absolute() && !r.iter().any(|(a, _)| *a == f) { r.push((f, cu)); }
+            }
+        }
+        r
+    }
+    pub fn ds_thung(&self) -> Value {
+        let mut v = self.muc_thung();
+        v.reverse();
+        let mut t = self.thung();
+        t["ds"] = v.iter().map(|(f, cu)| {
+            let ten = cu.file_name().unwrap_or_default().to_string_lossy().to_string();
+            let ban = f.is_dir().then(|| doc_json(&f.join("thong_tin.json")).and_then(|t| t["ghi_chu"].as_str().map(String::from)));
+            json!({ "muc": self.ten_muc(f), "ten": if ban.is_some() { format!("Bản tốt {ten}") } else { bo_ma(&ten).to_string() }, "ghiChu": ban.flatten(), "ngay": f.parent().and_then(|p| p.file_name()).map(|n| n.to_string_lossy()[..10].to_string()) })
+        }).collect();
+        t
+    }
+    /// Lấy lại một thứ đã bỏ về đúng chỗ cũ. Chỉ nhận mục có trong danh sách và chỗ cũ là nơi ứng dụng vẫn cất.
+    pub fn tra_thung(&self, muc: &str) -> Kq<Value> {
+        let Some((f, cu)) = self.muc_thung().into_iter().find(|(f, _)| self.ten_muc(f) == muc) else { return loi(404, "Không còn mục này trong _Delete") };
+        let ban = self.goc.join(r"3_output\ban_tot");
+        let den = if f.is_dir() { if cu.parent() != Some(ban.as_path()) { return loi(409, "Không rõ chỗ cũ của bản này"); } cu } else {
+            let ten = cu.file_name().unwrap_or_default().to_owned();
+            if cu.parent().is_some_and(|p| self.cac_noi_thu().iter().any(|n| n == p)) { cu } else { self.noi_thu().join(ten) }
+        };
+        if den.exists() { return loi(409, "Chỗ cũ đã có tệp trùng tên"); }
+        crate::thu::doi_cho(&f, &den)?;
+        let d = f.parent().unwrap_or(&f);
+        let ten = f.file_name().unwrap_or_default().to_string_lossy().to_string();
+        let ghi = d.join("_nguon.txt");
+        let con: String = std::fs::read_to_string(&ghi)?.lines().filter(|l| l.split_once(" <- ").is_none_or(|(t, _)| t != ten)).map(|l| format!("{l}\n")).collect();
+        std::fs::write(&ghi, con)?;
+        if ds(d).iter().all(|n| n == "_nguon.txt") { std::fs::remove_dir_all(d)?; }
+        let tep = if den.is_dir() { den.join("firmware") } else { den };
+        Ok(json!({ "id": self.nguon().into_iter().find(|x| x.tep == tep).map(|x| x.id) }))
     }
     /// Các thư mục do chính ứng dụng dời vào _Delete; thứ khác trong đó không bao giờ bị đụng tới.
     fn cac_thung(&self) -> Vec<PathBuf> {

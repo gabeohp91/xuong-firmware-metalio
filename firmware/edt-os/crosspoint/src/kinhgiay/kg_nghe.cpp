@@ -35,6 +35,7 @@ constexpr uint32_t VONG = loa::TAN_SO * 3;     // khung hai kênh
 int16_t* vong = nullptr;
 std::atomic<uint32_t> ghiT{0}, docT{0};        // đếm khung, không quay vòng
 std::atomic<bool> ngung{false}, tamDung{false}, giaiSong{false}, raSong{false}, hetNguon{false}, xongBai{false};
+std::atomic<bool> nha{false}, daNha{false};   // nha: xin đóng đường tiếng; daNha: tác vụ rót đã đóng xong
 std::atomic<uint32_t> msGiai{0}, msDai{0}, doanDang{0}, nhayCho{~0u};
 std::atomic<int> cuong{64}, tocDoGiong{100};
 std::mutex khoa;
@@ -93,10 +94,17 @@ DoiTan dt;
 
 void tacVuRa(void*) {
   std::string l;
-  if (!loa::mo(&l)) { datLoi(l); ngung = true; }
   int16_t b[256 * 2];
-  bool mo = false;
+  bool mo = false, duong = false; int hong = 0;
+  if (!nha) { if (loa::mo(&l)) duong = true; else { datLoi(l); ngung = true; } }
   while (!ngung) {
+    if (nha) {
+      if (mo) { loa::congSuat(false); mo = false; }
+      if (duong) { loa::tat(); duong = false; }
+      daNha = true; nghi(15);
+      continue;
+    }
+    daNha = false;
     const uint32_t co = dem();
     const bool nghiNgoi = tamDung || co == 0;
     if (nghiNgoi) {
@@ -105,11 +113,19 @@ void tacVuRa(void*) {
       nghi(15);
       continue;
     }
+    if (!duong) { if (!loa::mo(&l)) { if (nha) continue; datLoi(l); ngung = true; break; } duong = true; }
     if (!mo) { loa::congSuat(true); mo = true; }
     const uint32_t d = docT.load();
     const int k = int(std::min<uint32_t>(co, 256));
     for (int i = 0; i < k; ++i) { const uint32_t v = (d + i) % VONG; b[i * 2] = vong[v * 2]; b[i * 2 + 1] = vong[v * 2 + 1]; }
-    if (loa::ghi(b, k, cuong) != k) { datLoi("Loa ngừng nhận tiếng"); ngung = true; break; }
+    if (loa::ghi(b, k, cuong) != k) {
+      if (nha) continue;
+      // Chip âm thanh không cấp nhịp nữa: đặt lại chế độ cho nó một lần rồi mới chịu thua.
+      if (hong++) { datLoi("Loa ngừng nhận tiếng"); ngung = true; break; }
+      loa::congSuat(false); loa::tat(); loa::quenCheDo(); mo = duong = false;
+      continue;
+    }
+    hong = 0;
     docT.store(d + k);
   }
   loa::congSuat(false);
@@ -254,6 +270,8 @@ bool docSach(const std::string& ten, const std::string& d, std::vector<std::stri
 void dungTiep() { if (!nap) return; if (tamDung) tamDung = false; else dung(); }
 void dung() { if (!nap) return; tamDung = true; luuChoNghe(); }
 void tat() { if (!nap) return; luuChoNghe(); ngungHet(); dsDoan.clear(); dsCho.clear(); traLon(vong); vong = nullptr; }
+void nhaDuong() { nha = true; daNha = false; for (int i = 0; i < 100 && raSong && !daNha && !ngung; ++i) delay(5); }
+void layDuong() { nha = false; }
 bool co() { return nap; }
 bool dangPhat() { return nap && !tamDung && !ngung; }
 bool laGiong() { return nap && giong; }

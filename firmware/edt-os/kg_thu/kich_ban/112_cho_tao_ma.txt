@@ -1,10 +1,10 @@
 # màn chờ: tạo mã mới tại chỗ, lấy mã từ ảnh, đặt nguyên một tấm ảnh
 bam Cài đặt
 man caidat
-bam Màn chờ
+bam Màn chờ và khoá
 man tccho
 nghi 700
-cham 96,496
+cham 575,330
 nghi 1200
 bam Mã và chữ
 man thongtincho

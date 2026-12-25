@@ -10,4 +10,4 @@ Tác giả: Nguyễn Duy Tùng, duytung.vn
 - Bản sao lưu có thể chứa mật khẩu Wi-Fi của bạn. Đừng gửi cho người khác.
 - Đây là phần mềm miễn phí, làm độc lập, không thuộc Metalio hay CloudZao. Nạp firmware là do bạn tự quyết định và tự chịu rủi ro.
 
-Bộ cài chưa ký số nên Windows có thể cảnh báo khi mở. Tải đúng ở https://github.com/gabeohp91/xuong-firmware-metalio.
+Ứng dụng chưa ký số nên Windows có thể cảnh báo khi mở. Tải đúng ở https://github.com/gabeohp91/xuong-firmware-metalio.

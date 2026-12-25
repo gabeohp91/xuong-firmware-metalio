@@ -92,9 +92,13 @@ struct ManPin : ManHinh {
   const char* ten() override { return "mapin"; }
   bool sang(int) override { return true; }
   void ve() override {
-    to({0, 0, RONG, CAO}, TRANG); tt(); dauNho(td);
-    chu(40, 232, "Nhập mã PIN", KieuNet{SS7, 40}, DEN, GIUA, 604, 50);
-    for (int i = 0; i < 4; ++i) hinhTron(RONG / 2 + (i - 1.5f) * 80, 340, 22, i < int(s.size()) ? DEN : TRANG, 4);
+    to({0, 0, RONG, CAO}, TRANG); tt();
+    if (hoiMoCho()) {  // mở máy: giờ và ngày thay cho tiêu đề
+      const Ngay n = homNay(); nutTron(40, 88, "lui", [] { lui(); }); chu(0, 80, gioChu(), KieuNet{SS7, 116}, DEN, GIUA, RONG, 120);
+      if (n.co) chu(0, 200, std::string(thuTen(n.thu)) + ", " + std::to_string(n.d) + " tháng " + std::to_string(n.m), K34, DEN, GIUA, RONG, 44);
+    } else dauNho(td);
+    chu(40, 252, "Nhập mã PIN", KieuNet{SS7, 40}, DEN, GIUA, 604, 50);
+    for (int i = 0; i < 4; ++i) hinhTron(RONG / 2 + (i - 1.5f) * 80, 350, 22, i < int(s.size()) ? DEN : TRANG, 4);
     for (int i = 0; i < 12; ++i) {
       const O o{40 + (i % 3) * 207, 418 + (i / 3) * 156, 190, 140}; if (i == 9) continue;
       tron(o, 32, TRANG, 3);

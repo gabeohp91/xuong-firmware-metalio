@@ -5,14 +5,16 @@
 import os, re, sys
 from pathlib import Path
 
-LOAI = {"Truyen": "cbz", "TaiLieu": "epub txt pdf docx", "Nghe": "mp3 wav", "TheNhanh": "txt png jpg jpeg webp", "Anh": "png jpg jpeg webp", "Phong": "ttf otf", "TuDien": "ifo idx dict dz syn"}
+LOAI = {"Truyen": "cbz", "TaiLieu": "epub txt pdf docx", "Nghe/Nhac": "mp3 wav", "Nghe/SachNoi": "mp3 wav", "Nghe/Phim": "avi", "TheNhanh": "txt vcf png jpg jpeg", "Anh": "png jpg jpeg",
+        "CaiThem/CongCu": "lua", "CaiThem/Phong": "ttf otf", "CaiThem/TuDien": "ifo idx dict dz syn"}   # khớp với NOI_DE trong kg_the.cpp
+CU = {"CongCu": "CaiThem/CongCu", "Phong": "CaiThem/Phong", "TuDien": "CaiThem/TuDien"}   # chỗ cũ tới bản 1.6, máy tự chuyển lúc mở
 MAY = "mucluc bia doc giong khoa thungrac nhatky".split()
 CAM = re.compile(r'[<>:"|?*\\/]')
 
 
 def tao(goc: Path):
     them = 0
-    for d in [*LOAI, "TheNhanh/RiengTu", ".may", *(f".may/{x}" for x in MAY)]:
+    for d in [*LOAI, "Anh/HinhNen", "Anh/ManCho", "TheNhanh/RiengTu", ".may", *(f".may/{x}" for x in MAY)]:
         if not (goc / d).is_dir(): (goc / d).mkdir(parents=True); them += 1
     if os.name == "nt":
         import ctypes; ctypes.windll.kernel32.SetFileAttributesW(str(goc / ".may"), 2)
@@ -21,14 +23,14 @@ def tao(goc: Path):
 
 
 def kiem(goc: Path):
-    loi, dem = [], {}
+    loi, dem = [f"{a}: chỗ cũ, máy sẽ tự chuyển vào {b} khi mở" for a, b in CU.items() if (goc / a).is_dir()], {}
     for t, duoi in LOAI.items():
         if not (goc / t).is_dir(): loi.append(f"thiếu thư mục {t}"); continue
         for f in (goc / t).rglob("*"):
             if not f.is_file() or f.name.startswith("."): continue
             r = f.relative_to(goc); d = f.suffix[1:].lower(); dem[t] = dem.get(t, 0) + 1
             if "RiengTu" in r.parts: loi.append(f"{r}: ảnh riêng tư chưa mã hoá, ai cầm thẻ cũng xem được")
-            elif d not in duoi.split() and not (t == "Truyen" and f.stem.lower() == "bia" and d in ("jpg", "jpeg", "png", "webp")):
+            elif d not in duoi.split() and not (t in ("Truyen", "Nghe/Nhac", "Nghe/SachNoi", "Nghe/Phim") and f.stem.lower() == "bia" and d in ("jpg", "jpeg", "png", "webp")):
                 hop = [k for k, v in LOAI.items() if d in v.split()]; loi.append(f"{r}: máy không đọc ở đây" + (f", nên chuyển sang {hop[0]}" if hop else ""))
             if f.stat().st_size == 0: loi.append(f"{r}: tệp rỗng")
             if f.stat().st_size >= 4 << 30: loi.append(f"{r}: từ 4 GB trở lên, thẻ FAT32 không chứa được")

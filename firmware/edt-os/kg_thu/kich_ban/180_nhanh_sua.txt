@@ -1,0 +1,29 @@
+# Cài đặt nhanh: ô mặc định có Bluetooth, Xoay màn; không còn Cầm tay, Nền; đổi việc của từng ô
+vuot 340,10,340,500
+man nhanh
+nghi 500
+thay Bluetooth
+thay Xoay màn
+khong Cầm tay
+chup dau
+cham 466,76
+man suanhanh
+nghi 400
+chup sua
+bam Ô 3
+man chonmot
+nghi 400
+chup chon
+bam Mức pin
+man suanhanh
+nghi 400
+thay Mức pin
+chup sua2
+cham 92,140
+man nhanh
+nghi 400
+thay Mức pin
+khong Nhận tệp
+chup sau
+giu Làm sạch
+man chonmot

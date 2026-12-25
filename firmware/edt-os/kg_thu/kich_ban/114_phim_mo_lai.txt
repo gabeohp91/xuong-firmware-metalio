@@ -1,5 +1,6 @@
 # phim lấy từ mục lục đã ghi (mở máy lần sau) vẫn là phim
 #chep .source/kg_thu/muc_phim.idx=.may/mucluc/muc.idx
+#chep 2_process/kg_the/Nghe/Phim/Phim thử/Hình thử.avi=Nghe/Phim thử/Hình thử.avi
 bam Nghe
 man khonghe
 bam Phim

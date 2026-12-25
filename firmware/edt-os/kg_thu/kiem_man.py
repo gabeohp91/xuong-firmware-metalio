@@ -7,7 +7,7 @@ Lệnh mỗi dòng (# là ghi chú; thêm ! ở cuối tên lệnh để không 
   man <tên>          chờ tới khi vẽ xong màn <tên>    cho <regex>   chờ một dòng nhật ký
   thay <chữ>         chữ này phải đang hiện     khong <chữ>        chữ này không được hiện
   chup <tên>         chụp ảnh                   nghi <ms>          log <regex>  nhật ký phải có
-  #env A=B           biến môi trường            #the <tệp>=<nội dung>   ghi thêm vào thẻ     #chep <tệp trong dự án>=<tệp trên thẻ>      #bo <tệp>  bỏ khỏi thẻ
+  #env A=B           biến môi trường            #the <tệp>=<nội dung>   ghi thêm vào thẻ     #chep <tệp trong dự án>=<tệp trên thẻ>      #bo <tệp>  bỏ khỏi thẻ      #dau <tên>  màn đầu tiên khi bật máy, mặc định là nha
   #gui <tệp trong kg_the hoặc kg_thu>|<loại>|<bộ>   gửi qua trang Nhận tệp ngay khi trang mở (nhật ký: gui <mã> <tệp>)
   #tep <regex đường dẫn>   sau khi chạy, thẻ phải có tệp khớp     #ktep <regex>   không được có
 Dùng: kiem_man.py [--dung] [tên ...]"""
@@ -53,6 +53,7 @@ def doc(p):
         if d.startswith("#env "): k, v = d[5:].split("=", 1); env[k] = v.replace("{O_DAY}", O_DAY.as_posix()); continue
         if d.startswith("#the "): them.append(d[5:].split("=", 1)); continue
         if d.startswith("#chep "): a, b = d[6:].split("=", 1); them.append([b, GOC / a]); continue
+        if d.startswith("#dau "): lenh[0] = f"0:WAIT:KG.* ve {d[5:]}\\b"; continue
         if d.startswith("#bo "): bo.append(d[4:]); continue
         if d.startswith("#tep "): tep.append(d[5:]); continue
         if d.startswith("#gui "): gui.append(d[5:]); continue
