@@ -13,7 +13,9 @@ Chọn **một** trong hai tệp. Hai bản có cùng tính năng, và đều k�
 | **Mở là dùng, không cần cài** | [**XuongFirmware-1.2.0-portable.exe**](https://github.com/gabeohp91/xuong-firmware-metalio/releases/download/v1.2.0/XuongFirmware-1.2.0-portable.exe) |
 | **Cài vào máy**, có lối tắt trong menu Start | [**XuongFirmware-1.2.0-setup.exe**](https://github.com/gabeohp91/xuong-firmware-metalio/releases/download/v1.2.0/XuongFirmware-1.2.0-setup.exe) |
 
-[Mọi bản đã phát hành](https://github.com/gabeohp91/xuong-firmware-metalio/releases) · [Video hướng dẫn](https://github.com/gabeohp91/xuong-firmware-metalio/releases/latest/download/XuongFirmware_huong_dan.mp4) (quay từ bản cũ: mục "Kiểm thử" trong video nay tên là "Kho firmware")
+[Mọi bản đã phát hành](https://github.com/gabeohp91/xuong-firmware-metalio/releases)
+
+**[Xem video giới thiệu và cách dùng](https://github.com/gabeohp91/xuong-firmware-metalio/releases/latest/download/XuongFirmware_gioi_thieu.mp4)** (72 giây). Các bước cắm máy được quay với máy mô phỏng. Nhạc: "Fate and Fortune" của [Scott Buckley](https://www.scottbuckley.com.au), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), đã cắt ngắn.
 
 ![Xưởng firmware, phần Giả lập](huong-dan/anh/1_gia_lap.png)
 
