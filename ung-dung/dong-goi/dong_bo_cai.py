@@ -4,7 +4,7 @@ Dùng: python dong_bo_cai.py      (dựng ứng dụng trước bằng dong_xuon
 import json, re, shutil, struct, subprocess, sys, time, zlib
 from pathlib import Path
 GOC = Path(__file__).resolve().parents[2]; PACK = GOC / ".source/pack"; XF = GOC / ".source/xuong-fw"; GOI = GOC / "2_process/goi_bo_cai"; RA = GOC / "3_output"
-ISCC = Path.home() / "AppData/Local/Programs/Inno Setup 6/ISCC.exe"; KIEM = Path.home() / ".claude/skills/toi-uu-du-an-rust/scripts/kiem_exe.py"
+GP = Path("C:/msys64/ucrt64/share/licenses"); ISCC = Path.home() / "AppData/Local/Programs/Inno Setup 6/ISCC.exe"; KIEM = Path.home() / ".claude/skills/toi-uu-du-an-rust/scripts/kiem_exe.py"
 # Thẻ mẫu: chỉ thứ mở được và do dự án tự làm ra, hoặc có giấy phép cho phát hành lại.
 THE = [".may/giong", "CaiThem/CongCu", "CaiThem/Phong/Bitter-Regular.ttf", "CaiThem/Phong/SourceSerif4-Regular.ttf", "Nghe/SachNoi/Bến sông đêm", "Truyen/Bến đò cũ", "Truyen/Bãi bồi.cbz", "Truyen/Chợ nổi.cbz", "Truyen/Làng gốm.cbz", "Truyen/Sương sớm.cbz",
        "TaiLieu/Người giữ thư viện.epub", "TaiLieu/Nhật ký sông.txt", "TaiLieu/Biên bản khảo sát.docx", "TaiLieu/Báo cáo hai cột.pdf", "TheNhanh/1 Danh thiếp.txt", "TheNhanh/2 Wi-Fi nhà.txt", "Anh/Bờ sông.jpg"]
@@ -17,7 +17,7 @@ def giay_phep():
     return (doc(PACK / "GIAY_PHEP_DAU.txt") + ke + "MIT, mã của tác giả\n\n" + doc(PACK / "LICENSE") + ke + "CrossPoint Reader (EDT-OS dựa trên dự án này)\n\n" + doc(fw / "LICENSE") + ke + "FreeInk SDK\n\n" + doc(fw / "freeink-sdk/LICENSE")
             + ke + "CrossPoint Simulator\n\n" + doc(GOC / ".source/crosspoint-simulator/LICENSE") + ke + "GPL 3.0 (tệp firmware đã dựng, vì có wolfSSL)\n\n" + doc(fw / "licenses/GPL-3.0.txt") + ke + "LGPL 3.0 (epdiy)\n\n" + doc(fw / "licenses/LGPL-3.0.txt") + ke + "LGPL 2.1 (Arduino-ESP32, WebSockets)\n\n" + doc(fw / "licenses/LGPL-2.1.txt")
             + ke + "Các phần khác trong firmware\n\n" + doc(fw / "licenses/borrowed-code.txt") + "\n\n" + doc(fw / "licenses/fonts.txt") + "\n\n" + doc(fw / "licenses/hyphenation.txt") + ke + "Giọng đọc và từ điển phát âm\n\n" + doc(RA / "the_kinh_giay/GIAY_PHEP.txt")
-            + ke + "Chip ảo esp-emu (Espressif), Apache 2.0\n\n" + doc(GOC / "1_input/cong_cu/esp-emu-1.6.0/LICENSE") + ke + "Thư viện trong ứng dụng\n\n" + "\n".join(f"{a}: {b}  {c}" for a, b, c in tv) + "\n")
+            + ke + "Chip ảo esp-emu (Espressif), Apache 2.0\n\n" + doc(GOC / "1_input/cong_cu/esp-emu-1.6.0/LICENSE") + ke + "SDL2 (sdl2-compat) và SDL3, đi cùng máy ảo\n\n" + doc(GP / "SDL3/LICENSE.txt") + ke + "GNU libiconv, đi cùng máy ảo: LGPL 2.1 trở lên (toàn văn ở trên). Mã nguồn: https://www.gnu.org/software/libiconv/\n\nThư viện chạy của GCC (libgcc, libstdc++): GPL 3.0 kèm ngoại lệ thư viện chạy\n\n" + doc(GP / "libgcc/COPYING.RUNTIME") + ke + "winpthreads, đi cùng máy ảo\n\n" + doc(GP / "libwinpthread/COPYING") + ke + "Thư viện trong ứng dụng\n\n" + "\n".join(f"{a}: {b}  {c}" for a, b, c in tv) + "\n")
 
 def chay_thang(exe, kem, ra):
     """Ghép phần đi kèm vào cuối tệp chạy; cách đọc ở .source/xuong-fw/loi/src/goi.rs."""
@@ -32,6 +32,8 @@ def main():
     (GOI / "kem_theo/the_mau").mkdir(parents=True); shutil.copy(exe, GOI / "Xuong firmware.exe"); shutil.copy(XF / "src-tauri/icons/icon.ico", GOI / "icon.ico")
     so = max(int(d.name) for d in (RA / "ban_tot").iterdir() if d.name.isdigit()); tu, den = RA / f"ban_tot/{so}", GOI / f"kem_theo/ban_tot/{so}"
     for d in ("firmware", "simulator"): shutil.copytree(tu / d, den / d)
+    sim = den / "simulator"
+    if b"SDL3.dll" in (sim / "SDL2.dll").read_bytes() and not all((sim / x).exists() for x in ("SDL3.dll", "libiconv-2.dll")): sys.exit("máy ảo thiếu SDL3.dll hoặc libiconv-2.dll: máy người dùng sẽ không bật được")
     t = json.loads((tu / "thong_tin.json").read_text(encoding="utf-8")); t["ghi_chu"] = "EDT-OS " + (PACK / "phien_ban.txt").read_text(encoding="utf-8").strip(); (den / "thong_tin.json").write_text(json.dumps(t, ensure_ascii=False, indent=1), encoding="utf-8")
     for x in THE:
         p, q = GOC / "2_process/kg_the" / x, GOI / "kem_theo/the_mau" / x; q.parent.mkdir(parents=True, exist_ok=True); shutil.copytree(p, q) if p.is_dir() else shutil.copy(p, q)

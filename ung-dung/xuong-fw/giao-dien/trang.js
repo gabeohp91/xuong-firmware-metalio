@@ -27,9 +27,41 @@ for (const b of document.querySelectorAll('[data-dong]')) b.onclick = dongNgan;
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && ngan && !$('hop').open) { e.preventDefault(); dongNgan(); } });
 $('usb').onclick = () => mo('nap');
 const lienKet = (toi, chu) => h('button', { onclick: () => gui('/api/lien-ket', { toi }) }, chu);
-$('gioithieu').onclick = () => hienHop(h('div', { class: 'gtieu' }, h('img', { src: '/bieu_tuong.svg', alt: '' }), h('div', {}, h('h2', {}, 'Xưởng firmware'), h('p', { class: 'mo' }, $('banung').textContent))),
-  h('p', {}, 'Chạy thử, kiểm, nạp, sao lưu và cứu máy đọc sách Metalio E-Ink. Hiện hỗ trợ bản 4 Plus. Kèm sẵn firmware EDT-OS.'), h('dl', {}, dong('Tác giả', 'Nguyễn Duy Tùng'), dong('Trang', 'duytung.vn')),
-  h('p', { class: 'mo nho' }, 'EDT-OS dựa trên CrossPoint Reader (MIT). Chip ảo là esp-emu của Espressif. Ứng dụng độc lập, không thuộc Metalio hay CloudZao.'), h('div', { class: 'hang' }, lienKet('tac-gia', 'Mở duytung.vn'), lienKet('ma-nguon', 'Mã nguồn'), nutDong()));
+$('gioithieu').onclick = () => { hienHop(h('div', { class: 'gtieu' }, h('img', { src: '/bieu_tuong.svg', alt: '' }), h('div', {}, h('h2', {}, 'Xưởng firmware'), h('p', { class: 'mo' }, $('banung').textContent))),
+  h('p', {}, 'Chạy thử, kiểm, nạp, sao lưu và cứu máy đọc sách Metalio E-Ink. Hiện hỗ trợ bản 4 Plus. Kèm sẵn firmware EDT-OS.'), h('dl', {}, dong('Tác giả', 'Nguyễn Duy Tùng'), dong('Trang', 'duytung.vn')), h('div', { id: 'capnhat' }),
+  h('p', { class: 'mo nho' }, 'EDT-OS dựa trên CrossPoint Reader (MIT). Chip ảo là esp-emu của Espressif. Ứng dụng độc lập, không thuộc Metalio hay CloudZao.'), h('div', { class: 'hang' }, lienKet('tac-gia', 'Mở duytung.vn'), lienKet('ma-nguon', 'Mã nguồn'), nutDong())); veCapNhat(); };
+
+// ---------------------------------------------------------------- bản mới của ứng dụng: chỉ hỏi GitHub khi người dùng bấm, hoặc đã bật tự kiểm tra (mỗi ngày nhiều nhất một lần)
+const NOI_BAN = 'https://api.github.com/repos/gabeohp91/xuong-firmware-metalio/releases/latest', NGAY = 864e5;
+let ungDung = { phienBan: '', kieu: 'khac' }, banUd = null, hoiBan = { dang: false, chu: 'Chưa kiểm tra bản mới.', kieu: 'mo' };
+const moiHon = (a, b) => { const [x, y] = [a, b].map((s) => s.split('.').map(Number)), i = x.findIndex((v, k) => v !== y[k]); return i >= 0 && x[i] > y[i]; };
+/** Lấy vài dòng nói về ứng dụng trong ghi chú phát hành, bỏ dấu định dạng. */
+const docGhiChu = (s) => { const ra = []; let lay = false; for (const d of String(s ?? '').split(/\r?\n/)) { if (/^#/.test(d)) lay = /ứng dụng|sửa lỗi/i.test(d); else if (lay && /^[-*] /.test(d)) ra.push(d.slice(2).replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[*`]/g, '').trim()); } return ra.slice(0, 5); };
+function datBanMoi(b) { banUd = b && moiHon(b.so, ungDung.phienBan) ? b : null; if (banUd) localStorage.banmoi = JSON.stringify(banUd); else localStorage.removeItem('banmoi'); const n = $('gioithieu'), c = banUd ? `Có bản ${banUd.so}` : 'Giới thiệu'; n.classList.toggle('coban', !!banUd); n.title = c; n.querySelector('span').textContent = c; }
+async function kiemBan() {
+  if (hoiBan.dang) return; hoiBan = { dang: true, chu: 'Đang hỏi GitHub…', kieu: 'mo' }; veCapNhat();
+  try {
+    let r; try { r = await fetch(NOI_BAN, { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(10000) }); } catch { throw new Error('Không nối được GitHub. Kiểm tra mạng rồi thử lại.'); }
+    if (r.status === 403 || r.status === 429) throw new Error('GitHub đang giới hạn lượt hỏi. Thử lại sau một giờ.');
+    const j = r.ok ? await r.json().catch(() => ({})) : {}, so = /^v?(\d+\.\d+\.\d+)$/.exec(j.tag_name ?? '')?.[1]; if (!so) throw new Error('GitHub chưa trả lời được. Thử lại sau.');
+    datBanMoi({ so, ngay: j.published_at, y: docGhiChu(j.body) }); hoiBan = { dang: false, chu: banUd ? '' : `Bạn đang dùng bản mới nhất (${ungDung.phienBan}).`, kieu: 'dat' };
+  } catch (e) { hoiBan = { dang: false, chu: e.message, kieu: 'luu_y' }; }
+  veCapNhat();
+}
+function veCapNhat() {
+  if (!$('capnhat')) return; const b = banUd, ngay = b && new Date(b.ngay), k = ungDung.kieu;
+  thay('capnhat', h('h3', {}, 'Cập nhật'),
+    b && [h('p', { class: 'luu_y' }, h('b', {}, `Có bản ${b.so}`), isNaN(ngay) ? '' : `, ra ngày ${ngay.toLocaleDateString('vi-VN')}`), !!b.y?.length && h('ul', { class: 'nho' }, b.y.map((x) => h('li', {}, x))),
+      h('p', { class: 'nho' }, k === 'portable' ? 'Tải xong thì đóng ứng dụng, chuyển tệp mới vào thư mục đang chứa ứng dụng rồi mở lên. Firmware và bản sao lưu vẫn còn.' : k === 'cai' ? 'Tải xong thì đóng ứng dụng rồi chạy tệp vừa tải để cài đè. Firmware và bản sao lưu vẫn còn.' : 'Trang tải có cả bản mở là dùng và bộ cài.')],
+    hoiBan.chu && !(b && hoiBan.kieu === 'mo' && !hoiBan.dang) && h('p', { class: hoiBan.kieu, role: 'status' }, hoiBan.chu),
+    h('div', { class: 'hang' }, b && h('button', { class: 'chinh', onclick: thu(() => gui('/api/ban-moi', { ban: b.so })) }, k === 'khac' ? 'Mở trang tải' : 'Tải bản mới'), b && k === 'portable' && h('button', { onclick: thu(() => gui('/api/ban-moi/noi')) }, 'Mở thư mục ứng dụng'), b && k !== 'khac' && h('button', { onclick: thu(() => gui('/api/ban-moi', { ban: b.so, trang: 1 })) }, 'Xem đủ thay đổi'), h('button', { id: 'kiemban', disabled: hoiBan.dang, onclick: kiemBan }, b ? 'Kiểm tra lại' : 'Kiểm tra cập nhật')),
+    h('label', { class: 'tuban' }, h('input', { type: 'checkbox', id: 'tuban', checked: localStorage.tuban === '1', onchange: (e) => { localStorage.tuban = e.target.checked ? 1 : 0; if (e.target.checked) kiemBan(); } }), h('span', {}, 'Tự kiểm tra khi mở ứng dụng', h('small', { class: 'mo' }, 'Mỗi ngày một lần. Chỉ hỏi GitHub số bản mới nhất, không gửi dữ liệu của bạn.'))));
+}
+async function tuKiemBan() {
+  try { datBanMoi(JSON.parse(localStorage.banmoi ?? 'null')); } catch { datBanMoi(null); }
+  if (localStorage.tuban !== '1' || Math.abs(Date.now() - (+localStorage.luctuban || 0)) < NGAY) return;
+  const cu = banUd?.so; await kiemBan(); if (hoiBan.kieu === 'luu_y') return; localStorage.luctuban = Date.now(); if (banUd && banUd.so !== cu) bao(`Có bản ${banUd.so} của ứng dụng.`, 'Xem', () => $('gioithieu').click());
+}
 
 // ---------------------------------------------------------------- cỡ các phần: kéo giãn, thu gọn, thuận tay
 const CO = { nav: 190, ngan: 440 }, so = (k, m) => +localStorage[k] || m, trong = (a, x, y) => Math.max(x, Math.min(y, a)); let rNav = so('rnav', CO.nav), rNgan = so('rngan', CO.ngan), gon = localStorage.gon === '1', trai = localStorage.tay === 'trai', cho = 0;
@@ -493,6 +525,6 @@ setInterval(() => { if (tab === 'ao') taiThu(); }, 1500);
 window.moChay = async (p) => { const m = /^#?chay(?:=(\d+))?$/.exec(p); if (!m) return; mo('ao'); kieuAo = localStorage.kieuao = 'nhanh'; await batAo((m[1] ? kho.find((x) => x.ten === `Bản tốt ${m[1]}`) : kho.find((x) => x.nhanh) ?? kho[0])?.id); };
 bo(); (async () => {
   const cu = location.hash; await hoiMay(); if (may.ao?.kieu === 'chip') { await gui('/api/ao/tat').catch(() => {}); may.ao = null; } if (may.ao) bat = true;
-  try { kho = await goi('/api/thu-vien'); nhoBan(); if (!dangChon()) chon = kho[0]?.id ?? ''; const u = await goi('/api/ung-dung'); $('banung').textContent = `Phiên bản ${u.phienBan}`; const thieu = !!(await goi('/api/doi')).thieu; for (const b of document.querySelectorAll('nav [data-tab="doi"]')) b.hidden = thieu; } catch { /* hiện ở lần sau */ }
+  try { kho = await goi('/api/thu-vien'); nhoBan(); if (!dangChon()) chon = kho[0]?.id ?? ''; ungDung = await goi('/api/ung-dung'); $('banung').textContent = `Phiên bản ${ungDung.phienBan}`; tuKiemBan(); const thieu = !!(await goi('/api/doi')).thieu; for (const b of document.querySelectorAll('nav [data-tab="doi"]')) b.hidden = thieu; } catch { /* hiện ở lần sau */ }
   doan($('pin')); $('pin').oninput = () => { doan($('pin')); $('pv').textContent = $('pin').value + '%'; }; const nay = location.hash.slice(1); mo(PHAN.includes(nay) ? nay : 'ao'); layViec(); await moChay(cu);
 })();

@@ -116,7 +116,8 @@ impl AoNhanh {
         let dir = self.exe.parent().unwrap_or(Path::new(".")).to_path_buf();
         let mut c = tokio::process::Command::new(&self.exe);
         c.current_dir(&dir).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::piped()).kill_on_drop(true)
-            .env("PATH", format!("{};{UCRT};{}", dir.display(), std::env::var("PATH").unwrap_or_default()))
+            // Bản vừa dựng chưa có thư viện nằm cạnh thì mới mượn của bộ dựng; mượn cả lúc khác thì gói thiếu thư viện vẫn chạy trên máy này và không ai biết.
+            .env("PATH", format!("{};{}{}", dir.display(), if dir.join("SDL2.dll").exists() { String::new() } else { format!("{UCRT};") }, std::env::var("PATH").unwrap_or_default()))
             .env("SDL_VIDEODRIVER", "dummy").env("CROSSPOINT_SIM_SD", self.the.to_string_lossy().replace('\\', "/"))
             .env("CROSSPOINT_SIM_HTTP_PORT", self.cong_web.to_string()).env("CROSSPOINT_SIM_BRIDGE", self.cong_cau.to_string());
         #[cfg(windows)] c.creation_flags(0x0800_0000);

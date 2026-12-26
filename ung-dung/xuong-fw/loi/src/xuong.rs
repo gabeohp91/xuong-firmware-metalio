@@ -63,6 +63,14 @@ pub fn chep_simulator(exe: &Path, d: &Path) -> std::io::Result<()> {
     let goc = exe.parent().unwrap_or(Path::new("."));
     std::fs::create_dir_all(d)?;
     for f in ds(goc).into_iter().filter(|f| f == "program.exe" || f.to_lowercase().ends_with(".dll")) { std::fs::copy(goc.join(&f), d.join(&f))?; }
+    // EDT-OS cất trước 26/12/2026 thiếu hai thư viện mà SDL2.dll gọi lúc chạy: mượn của bản khác trong thư viện.
+    if d.join("SDL2.dll").exists() {
+        let kho = goc.ancestors().nth(2).unwrap_or(goc);
+        for t in ["SDL3.dll", "libiconv-2.dll"] {
+            if d.join(t).exists() { continue; }
+            if let Some(f) = ds(kho).into_iter().map(|n| kho.join(n).join("simulator").join(t)).find(|f| f.exists()) { std::fs::copy(f, d.join(t))?; }
+        }
+    }
     Ok(())
 }
 /// Một cách viết duy nhất cho một thư mục: đường đầy đủ, dấu `\`, chữ ổ đĩa viết hoa.
@@ -85,7 +93,8 @@ impl Xuong {
         }
         let ban = goc.join(r"3_output\ban_tot");
         let co = ds(&ban).iter().filter_map(|x| x.parse::<u32>().ok()).max().unwrap_or(0);
-        for n in ds(&kem.join("ban_tot")) { if n.parse::<u32>().is_ok_and(|n| n > co) {
+        for n in ds(&kem.join("ban_tot")) { if n.parse::<u32>().is_ok_and(|n| n >= co) {
+            if ban.join(&n).is_dir() { chep(&kem.join("ban_tot").join(&n), &ban.join(&n))?; continue; }      // cùng bản: chỉ bù tệp còn thiếu
             let tam = ban.join(format!("_dang_chep_{n}"));
             let _ = std::fs::remove_dir_all(&tam);
             chep(&kem.join("ban_tot").join(&n), &tam)?;

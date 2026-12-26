@@ -208,6 +208,16 @@ fn duong_dan_mot_cach_viet() {
     assert_eq!(c("e:/").as_os_str(), r"E:\");
 }
 
+/// Trang chỉ được gửi lên một số bản; mọi thứ khác không được thành địa chỉ mở bằng trình duyệt.
+#[test]
+fn noi_tai_ban_moi() {
+    use xuong_loi::web::noi_tai;
+    assert!(noi_tai("portable", "1.5.0").unwrap().ends_with("/releases/download/v1.5.0/XuongFirmware-1.5.0-portable.exe"));
+    assert!(noi_tai("cai", "1.5.0").unwrap().ends_with("/XuongFirmware-1.5.0-setup.exe"));
+    assert!(noi_tai("khac", "12.0.3").unwrap().ends_with("/releases/tag/v12.0.3"));
+    for s in ["", "1.5", "1.5.0.1", "1..0", "1.5.0/../../x", "1.5.a", "1.5.0 ", "-1.0.0", "99999.0.0"] { assert!(noi_tai("portable", s).is_none(), "{s}"); }
+}
+
 /// Ứng dụng chỉ nói chuyện trong nội bộ máy tính. Nghe trên mọi card mạng là Windows hiện bảng tường lửa hỏi người dùng.
 #[test]
 fn chi_nghe_trong_may() {

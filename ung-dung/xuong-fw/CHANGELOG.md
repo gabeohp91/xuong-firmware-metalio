@@ -1,5 +1,15 @@
 # Nhật ký thay đổi · Xưởng firmware
 
+## 1.4.0 — 2026-12-26
+
+### Thêm
+- Giới thiệu có nút Kiểm tra cập nhật: hỏi GitHub số bản mới nhất, hiện có gì mới và tải đúng loại đang dùng (portable hoặc bộ cài).
+- Bật được "Tự kiểm tra khi mở ứng dụng", mỗi ngày một lần. Mặc định tắt, nên không bấm thì ứng dụng không nối mạng.
+
+### Sửa
+- Bấm Bật ở Giả lập, hay thử công cụ `.lua`, thì hiện "Failed loading SDL3 library" và màn máy ảo để trống. Bản tải về thiếu hai thư viện của máy ảo. Kiểm thử, sao lưu và cài vào máy không bị ảnh hưởng.
+- EDT-OS cũ còn trong kho từ các bản trước cũng bật lại được.
+
 ## 1.3.0 — 2026-12-26
 
 ### Thêm

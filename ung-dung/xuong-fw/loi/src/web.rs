@@ -15,7 +15,26 @@ use tokio::io::AsyncWriteExt;
 
 /// Trang ngoài mà mục Giới thiệu được phép mở bằng trình duyệt của máy.
 const LIEN_KET: [(&str, &str); 2] = [("tac-gia", "https://duytung.vn"), ("ma-nguon", "https://github.com/gabeohp91/xuong-firmware-metalio")];
-const CSP: &str = "default-src 'self' data: blob:; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; worker-src 'self'; frame-ancestors 'none'";
+/// Nơi duy nhất ngoài máy tính mà trang được hỏi: số bản mới nhất, khi người dùng bấm kiểm tra hoặc đã bật tự kiểm tra.
+const CSP: &str = "default-src 'self' data: blob:; connect-src 'self' data: blob: https://api.github.com/repos/gabeohp91/xuong-firmware-metalio/releases/latest; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; worker-src 'self'; frame-ancestors 'none'";
+
+/// Bản đang chạy thuộc loại nào, để biết phải tải tệp nào khi có bản mới.
+fn kieu_ung_dung() -> &'static str {
+    let Ok(e) = std::env::current_exe() else { return "khac" };
+    if crate::goi::la_ban_chay_thang(&e) { "portable" } else if e.parent().is_some_and(|d| d.join("kem_theo").is_dir()) { "cai" } else { "khac" }
+}
+/// Địa chỉ tải bản mới. Số bản do trang gửi lên nên chỉ nhận đúng dạng x.y.z.
+pub fn noi_tai(kieu: &str, ban: &str) -> Option<String> {
+    let so: Vec<&str> = ban.split('.').collect();
+    if so.len() != 3 || !so.iter().all(|s| (1..=4).contains(&s.len()) && s.bytes().all(|c| c.is_ascii_digit())) { return None; }
+    let kho = LIEN_KET[1].1;
+    Some(match kieu {
+        "portable" => format!("{kho}/releases/download/v{ban}/XuongFirmware-{ban}-portable.exe"),
+        "cai" => format!("{kho}/releases/download/v{ban}/XuongFirmware-{ban}-setup.exe"),
+        _ => format!("{kho}/releases/tag/v{ban}"),
+    })
+}
+
 #[derive(Clone)]
 struct Web { x: Arc<Xuong>, cong: Arc<AtomicU16> }
 
@@ -69,7 +88,7 @@ async fn lam(x: &Arc<Xuong>, la_get: bool, duong: &str, u: Tham, than_q: Body) -
         if let Some((l, b)) = kem::tinh(duong) { return Ok(gui(200, l, b, None)); }
         if let Some(t) = duong.strip_prefix("/chip/") { let t = t.to_string(); return chan(move || kem::chip_cho_trang(&s.goc, &t).map(|(l, b)| gui(200, l, b, None)).ok_or(Loi(404, "Không có tệp này".into()))).await; }
         return match duong {
-            "/api/ung-dung" => Ok(tra(200, &json!({ "phienBan": env!("CARGO_PKG_VERSION"), "goc": x.goc, "pheps": PHEP_THU.map(|p| json!({ "ma": p.0, "ten": p.1 })) }))),
+            "/api/ung-dung" => Ok(tra(200, &json!({ "phienBan": env!("CARGO_PKG_VERSION"), "kieu": kieu_ung_dung(), "goc": x.goc, "pheps": PHEP_THU.map(|p| json!({ "ma": p.0, "ten": p.1 })) }))),
             "/api/thu-vien" => dia!(Ok(s.thu_vien())),
             "/api/fw" => dia!(s.mot_ban(&id)),
             "/api/may" => { let mut v = x.tin_may(); v["phien"] = x.phien.clone().into(); v["ao"] = x.ao.lock().await.as_ref().map_or(Value::Null, |a| json!({ "id": a.id, "ten": a.ten, "kieu": if a.nhanh.is_some() { "nhanh" } else { "chip" } })); Ok(tra(200, &v)) }
@@ -105,6 +124,8 @@ async fn lam(x: &Arc<Xuong>, la_get: bool, duong: &str, u: Tham, than_q: Body) -
         "/api/thung/xoa" => dia!(s.xoa_thung()),
         "/api/thung/tra" => { let m = lay("muc"); dia!(s.tra_thung(&m)) }
         "/api/lien-ket" => { if let Some(d) = LIEN_KET.iter().find(|l| l.0 == lay("toi")) { mo_thu_muc(std::path::Path::new(d.1)); } Ok(tra(200, &json!({}))) }
+        "/api/ban-moi" => { let Some(d) = noi_tai(if u.contains_key("trang") { "khac" } else { kieu_ung_dung() }, &lay("ban")) else { return loi(400, "Số phiên bản không hợp lệ") }; mo_thu_muc(std::path::Path::new(&d)); Ok(tra(200, &json!({}))) }
+        "/api/ban-moi/noi" => { if let Some(d) = std::env::current_exe().ok().as_deref().and_then(std::path::Path::parent) { mo_thu_muc(d); } Ok(tra(200, &json!({}))) }
         "/api/kiem" => dia!(s.dat_kiem(&id)),
         "/api/kiem/lay" => Ok(tra(200, &x.lay_viec())),
         "/api/kiem/nop" => { let b = than(than_q, 32 << 20).await?; let (m, p) = (lay("ma"), lay("phan")); if !la_id(&id) { return loi(404, "Không có bản này"); } dia!(s.nop(&id, &m, &p, &b)) }

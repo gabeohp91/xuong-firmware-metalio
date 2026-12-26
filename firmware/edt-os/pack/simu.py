@@ -490,7 +490,10 @@ def luu(ghi_chu):
     shutil.copy(EXE, tam / "simulator")
     dll = subprocess.run([r"C:\msys64\usr\bin\ldd.exe", str(EXE)], capture_output=True, text=True,
                          env=dict(os.environ, PATH=f"{UCRT};C:\\msys64\\usr\\bin")).stdout
-    for t in re.findall(r"=> /ucrt64/bin/(\S+)", dll):
+    can = set(re.findall(r"=> /ucrt64/bin/(\S+)", dll))
+    if "SDL2.dll" in can and b"SDL3.dll" in (UCRT / "SDL2.dll").read_bytes():
+        can |= {"SDL3.dll", "libiconv-2.dll"}      # SDL2 của MSYS2 chỉ là vỏ, lúc chạy mới gọi SDL3 nên ldd không thấy
+    for t in sorted(can):
         shutil.copy(UCRT / t, tam / "simulator")
     ba_tep_dung(tam / "firmware")
     for b in ra.glob("bang_*.png"):

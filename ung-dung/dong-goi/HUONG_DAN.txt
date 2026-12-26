@@ -33,5 +33,10 @@ DỮ LIỆU NẰM Ở ĐÂU
 MÁY TÍNH CẦN GÌ
    Windows 10 (1809) trở lên, loại 64-bit, và WebView2 của Microsoft (Windows 11 có sẵn). Không cần cài gì thêm.
 
+CÓ BẢN MỚI THÌ LÀM GÌ
+   Mở Giới thiệu ở cuối menu, bấm Kiểm tra cập nhật rồi bấm Tải bản mới.
+   Bản chạy thẳng: đóng ứng dụng, chuyển tệp mới vào thư mục đang chứa ứng dụng rồi mở lên. Bản cài đặt: chạy tệp vừa tải để cài đè.
+   Không bấm và không bật "Tự kiểm tra khi mở ứng dụng" thì ứng dụng không nối mạng.
+
 CHÉP SÁCH, TRUYỆN, NHẠC
    Sách EPUB, TXT, PDF, truyện CBZ, nhạc MP3 thì chép thẳng vào thẻ nhớ, không cần đổi.

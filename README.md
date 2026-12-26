@@ -10,8 +10,8 @@ Chọn **một** trong hai tệp. Hai bản có cùng tính năng, và đều k�
 
 | Bạn muốn | Tải tệp này |
 | :--- | :--- |
-| **Mở là dùng, không cần cài** | [**XuongFirmware-1.3.0-portable.exe**](https://github.com/gabeohp91/xuong-firmware-metalio/releases/download/v1.3.0/XuongFirmware-1.3.0-portable.exe) |
-| **Cài vào máy**, có lối tắt trong menu Start | [**XuongFirmware-1.3.0-setup.exe**](https://github.com/gabeohp91/xuong-firmware-metalio/releases/download/v1.3.0/XuongFirmware-1.3.0-setup.exe) |
+| **Mở là dùng, không cần cài** | [**XuongFirmware-1.4.0-portable.exe**](https://github.com/gabeohp91/xuong-firmware-metalio/releases/download/v1.4.0/XuongFirmware-1.4.0-portable.exe) |
+| **Cài vào máy**, có lối tắt trong menu Start | [**XuongFirmware-1.4.0-setup.exe**](https://github.com/gabeohp91/xuong-firmware-metalio/releases/download/v1.4.0/XuongFirmware-1.4.0-setup.exe) |
 
 [Mọi bản đã phát hành](https://github.com/gabeohp91/xuong-firmware-metalio/releases)
 
@@ -25,7 +25,7 @@ Chọn **một** trong hai tệp. Hai bản có cùng tính năng, và đều k�
 - **Không phải cài thêm** Python, Java, .NET hay trình điều khiển USB.
 - Ứng dụng hiện cửa sổ bằng **WebView2** của Microsoft. Windows 11 có sẵn, phần lớn máy Windows 10 cũng có. Nếu máy bạn thiếu: bộ cài tự tải về giúp; bản chạy thẳng thì báo và mở trang tải của Microsoft.
 - Chỉ lúc nối với máy đọc sách mới cần **cáp USB-C truyền được dữ liệu**. Nhiều cáp chỉ sạc được, không dùng được.
-- **Không cần mạng.** Ứng dụng không gửi gì ra ngoài. Chỉ khi bạn tự mở thời tiết hay Wi-Fi trên máy ảo, hoặc bấm liên kết trong Giới thiệu, thì mới có kết nối.
+- **Không cần mạng.** Ứng dụng không gửi dữ liệu của bạn ra ngoài. Chỉ khi bạn bấm Kiểm tra cập nhật (hoặc bật tự kiểm tra), bấm liên kết trong Giới thiệu, hay tự mở thời tiết, Wi-Fi trên máy ảo thì mới có kết nối.
 
 ## Máy đọc sách nào dùng được?
 
@@ -119,10 +119,18 @@ Bảng cỡ chữ, cỡ nút và giới hạn của máy, dành cho người vi�
 
 | Nút | Để làm gì |
 | :--- | :--- |
-| **Giới thiệu** | Tác giả, trang web, mã nguồn |
+| **Giới thiệu** | **Kiểm tra cập nhật** và tải bản mới; tác giả, trang web, mã nguồn. Có bản mới thì nút này đổi thành "Có bản …" |
 | **Tay phải / Tay trái** | Đổi bên đặt menu cho thuận tay |
 | **Thu gọn** | Thu menu còn biểu tượng |
 | **Máy đang cắm / Chưa cắm máy** | Cho biết ứng dụng đã nhận ra máy đọc sách chưa |
+
+### Cập nhật ứng dụng
+
+1. Mở **Giới thiệu**, bấm **Kiểm tra cập nhật**. Bản 1.3.0 trở về trước chưa có nút này: tải thẳng ở đầu trang.
+2. Có bản mới thì bấm **Tải bản mới**, trình duyệt sẽ tải đúng loại bạn đang dùng.
+3. Đóng ứng dụng. Bản portable: chuyển tệp mới vào thư mục đang chứa ứng dụng rồi mở lên. Bản cài: chạy tệp vừa tải để cài đè.
+
+Firmware trong kho và bản sao lưu máy vẫn còn. Muốn ứng dụng tự hỏi mỗi ngày một lần thì đánh dấu **Tự kiểm tra khi mở ứng dụng**; mặc định ô này tắt.
 
 ## Thêm công cụ, trò chơi vào máy
 
@@ -135,6 +143,7 @@ Từng bước có hình: [Đưa công cụ .lua vào máy](huong-dan/dua-cong-c
 | Hiện tượng | Cách xử lý |
 | :--- | :--- |
 | Nháy đúp mà không thấy cửa sổ | Chờ khoảng 10 giây ở lần mở đầu. Nếu có bảng báo thiếu WebView2, bấm OK để tải của Microsoft |
+| Bấm Bật thì hiện "Failed loading SDL3 library" | Lỗi của bản 1.3.0 trở về trước: gói tải về thiếu thư viện. Tải bản mới, đặt đè lên tệp cũ (hoặc cài đè); dữ liệu và bản sao lưu máy vẫn còn |
 | Cắm cáp mà ứng dụng không thấy máy | Bật máy tới màn chính, tắt chế độ Ổ USB trên máy, đổi cáp khác, cắm thẳng vào máy tính |
 | Không có nút **Cài vào máy** | Bấm **Kiểm thử** trước. Bản có mục hỏng thì không cài được |
 | Đang cài thì tuột cáp | Cắm lại, làm lại đúng bước vừa rồi. Bản cũ vẫn nằm ở ngăn kia |
@@ -147,7 +156,7 @@ Từng bước có hình: [Đưa công cụ .lua vào máy](huong-dan/dua-cong-c
 
 Firmware tiếng Việt cho E-Ink 4 Plus, cùng tác giả, không bắt buộc phải dùng. Đọc truyện tranh và sách chữ, xem ảnh dạng lưới ảnh nhỏ, nghe nhạc và sách nói, đọc sách thành tiếng Việt không cần mạng, tai nghe Bluetooth, thẻ nhanh có mã QR, lịch âm, trò chơi.
 
-Muốn có giọng đọc và công cụ trên máy thật: tải [EDT-OS-1.10.1-the-nho.zip](https://github.com/gabeohp91/xuong-firmware-metalio/releases/download/v1.3.0/EDT-OS-1.10.1-the-nho.zip), giải nén vào gốc thẻ nhớ. Có gì mới: [CHANGELOG](firmware/edt-os/CHANGELOG.md).
+Muốn có giọng đọc và công cụ trên máy thật: tải [EDT-OS-1.10.1-the-nho.zip](https://github.com/gabeohp91/xuong-firmware-metalio/releases/download/v1.4.0/EDT-OS-1.10.1-the-nho.zip), giải nén vào gốc thẻ nhớ. Có gì mới: [CHANGELOG](firmware/edt-os/CHANGELOG.md).
 
 ## Còn hạn chế
 
@@ -173,8 +182,8 @@ Xưởng firmware ("Firmware Workshop") is a free Windows app for the **Metalio 
 
 **Download one of these** (same features, both include the EDT-OS 1.10.1 firmware):
 
-- [XuongFirmware-1.3.0-portable.exe](https://github.com/gabeohp91/xuong-firmware-metalio/releases/download/v1.3.0/XuongFirmware-1.3.0-portable.exe): no installation. Put it in its own folder; its data folder is created next to it.
-- [XuongFirmware-1.3.0-setup.exe](https://github.com/gabeohp91/xuong-firmware-metalio/releases/download/v1.3.0/XuongFirmware-1.3.0-setup.exe): regular installer, no admin rights needed.
+- [XuongFirmware-1.4.0-portable.exe](https://github.com/gabeohp91/xuong-firmware-metalio/releases/download/v1.4.0/XuongFirmware-1.4.0-portable.exe): no installation. Put it in its own folder; its data folder is created next to it.
+- [XuongFirmware-1.4.0-setup.exe](https://github.com/gabeohp91/xuong-firmware-metalio/releases/download/v1.4.0/XuongFirmware-1.4.0-setup.exe): regular installer, no admin rights needed.
 
 **Requirements.** 64-bit Windows 10 (1809) or later. No Python, Java, .NET or USB driver to install. The window uses Microsoft WebView2, which ships with Windows 11 and most Windows 10 PCs; the installer downloads it if missing, and the portable version points you to Microsoft's page. The files are not code-signed, so SmartScreen may warn: choose **More info**, then **Run anyway**.
 
@@ -183,5 +192,7 @@ Xưởng firmware ("Firmware Workshop") is a free Windows app for the **Metalio 
 **Flash in five steps.** (1) **Kho firmware** (Library): press **Kiểm thử** (Test) on a build. (2) Turn the device on and plug it in with a data cable. (3) **Sao lưu, khôi phục** (Backup, restore): press **Sao lưu máy** (Back up). (4) Back in the library press **Cài vào máy** (Install) and follow the orange button. (5) Unplug only when it says it is done.
 
 **Menu.** **Giả lập**: emulator. **Kho firmware**: add, test, install and delete builds. **Nạp**: flash. **Sao lưu, khôi phục**: back up and restore. **Cứu máy**: rescue a device that will not start. **Chuẩn thiết kế**: design reference for developers.
+
+**Updates.** **Giới thiệu** (About), then **Kiểm tra cập nhật** (Check for updates) asks GitHub for the latest version and opens the right download. Automatic checking is off by default.
 
 **Licenses.** The app is MIT. EDT-OS is based on CrossPoint Reader (MIT); its compiled firmware contains wolfSSL and is distributed under GPL 3.0, with complete source in `firmware/edt-os/`. See [GIAY_PHEP.md](GIAY_PHEP.md).
